@@ -483,7 +483,7 @@ export function ManagedOverlay({
         distanceFactor={distanceFactor}
         zIndexRange={zIndexRange}
         style={{
-          pointerEvents: 'auto',
+          pointerEvents: isCollapsed ? 'auto' : 'none',
           userSelect: 'none'
         }}
       >

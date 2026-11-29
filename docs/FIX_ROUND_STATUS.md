@@ -37,4 +37,4 @@
 | R3-1 | Round 3 | PARTIAL | pending | `e2e/burn-phone-layout.spec.js` | Attempt 2 hit `toast vs smokeHud` (`SmokeMeterHUD` ~176px tall); moved mobile burn toast to `top: 236px` and `ConsequenceCallouts` to `top: 288px, right: 12px` (to be verified in final full-suite run). |
 | R3-2 | Round 3 | DONE | pending | `e2e/alt-sequences.spec.js` | Hid farm gate `reputation_flag` `[2.5, 0, 5.0]` during `bale_sell` and restored `bale_sell` yaw `0.24`; added `getPropFarmerOverlapPct` asserting <= 10% farmer coverage. |
 | R3-3 | Round 3 | DONE | pending | `e2e/smoke.spec.js` | Real players could be blocked if dragging on a non-interactive `ManagedOverlay` (`pointerEvents: 'auto'`). Changed `<Html>` `pointerEvents` to `isCollapsed ? 'auto' : 'none'` so drags pass through to `<canvas>`. |
-| R3-4 | Round 3 | NOT DONE | — | — | 50% CRM subsidy Happy Seeder hire cost & ending money (`₹14,469`) test. |
+| R3-4 | Round 3 | DONE | pending | `e2e/crm-subsidy.spec.js` | Passed `crmSubsidyMode` into `startAlternative` & `ConsequenceCallouts` `computeChoiceFinancials`; verified 50% subsidy shows `-₹3,500` hire cost and ends S1 at `₹14,469` matching `scripts/balance-sim.js`. |

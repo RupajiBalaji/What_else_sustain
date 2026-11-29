@@ -233,6 +233,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   const [invertLook, setInvertLook] = useState(false)
   const [crmSubsidyMode, setCrmSubsidyMode] = useState('none')
+  const crmSubsidyModeRef = useRef('none')
+  crmSubsidyModeRef.current = crmSubsidyMode
 
   const triggerHaptic = useCallback((pattern) => {
     if (reducedMotion) return
@@ -653,7 +655,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     const outcome = computeSeasonOutcome(choiceKey, curState, {
       acres,
       isPerfectSow: lastSowingWasPerfectRef.current,
-      crmSubsidyMode
+      crmSubsidyMode: crmSubsidyModeRef.current
     })
 
     const {
@@ -761,7 +763,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     // Advance to season report
     setSeasonPhase('season_report')
     setShowSeasonReport(true)
-  }, [farmConfig?.acres, savePersistentState, checkAndUnlockAchievements, setSeasonPhase])
+  }, [farmConfig?.acres, crmSubsidyMode, savePersistentState, checkAndUnlockAchievements, setSeasonPhase])
 
   // Step E: Next Season Transition
   const nextSeason = useCallback(() => {
@@ -1037,7 +1039,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     // Immediately update farm capital for alternative upfront input costs (from scenarios.json * acres)
     const altFin = computeChoiceFinancials(altKey, {
       acres: farmConfig?.acres || 5,
-      seasonIndex: persistentStateRef.current?.seasonIndex || 1
+      seasonIndex: persistentStateRef.current?.seasonIndex || 1,
+      crmSubsidyMode: crmSubsidyModeRef.current
     })
     const upfrontCost = altFin.upfrontCost
     if (upfrontCost > 0) {
@@ -1125,7 +1128,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       setAltCompleted(true)
       triggerToast('✅ Sequence complete! Tap Continue to Season Report, or What else? to compare.')
     }, durationMs)
-  }, [game, triggerHaptic, triggerToast, farmConfig?.acres])
+  }, [game, triggerHaptic, triggerToast, farmConfig?.acres, crmSubsidyMode])
 
   const handleInteract = useCallback(() => {
     if (!interactionTarget) return

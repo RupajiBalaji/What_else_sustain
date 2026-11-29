@@ -22,7 +22,8 @@ export default function ConsequenceCallouts() {
     showSeasonReport,
     isRewinding,
     farmConfig,
-    persistentState
+    persistentState,
+    crmSubsidyMode
   } = useGame3D()
 
   const isBurnt = burnState === 'consequence'
@@ -81,7 +82,8 @@ export default function ConsequenceCallouts() {
   const choiceKey = isBurnt ? 'burn' : (activeAlternative || 'burn')
   const fin = computeChoiceFinancials(choiceKey, {
     acres: farmConfig?.acres || 5,
-    seasonIndex: persistentState?.seasonIndex || 1
+    seasonIndex: persistentState?.seasonIndex || 1,
+    crmSubsidyMode
   })
   const revSign = fin.decisionRevenue >= 0 ? '+' : '-'
   const absRev = Math.abs(fin.decisionRevenue).toLocaleString('en-IN')

@@ -41,6 +41,7 @@ export default function SmokeMeterHUD() {
 
   return (
     <div
+      data-testid="smoke-meter-hud"
       style={{
         position: 'absolute',
         top: isMobile ? 'calc(54px + env(safe-area-inset-top, 0px))' : 'calc(64px + env(safe-area-inset-top, 0px))',
@@ -60,7 +61,7 @@ export default function SmokeMeterHUD() {
       }}
     >
       {/* Title */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+      <div data-testid="smoke-meter-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
         <span style={{ fontSize: '0.8rem', fontWeight: 900, color: headerColor, letterSpacing: '0.2px' }}>
           💨 {t('game3d.smokeMeterTitle')}
         </span>

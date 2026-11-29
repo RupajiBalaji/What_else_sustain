@@ -28,3 +28,13 @@
 | R2-4 | Round 2 | DONE | pending | `scripts/balance-sim.js`, `npm test` | Flagged ₹0 as FAIL; added switchable `crmSubsidyMode` (`none` default / `individual_50` / `chc_80`). Off: `burn` FAIL S4, `happy_seeder` FAIL S5, `mulch` FAIL S9, `compost` PASS (₹51k), `bale_sell` PASS (₹61k). 50%/80%: all sustainable options PASS (only `burn` FAIL S4). Designer decisions added to `docs/BALANCE_REPORT.md`. |
 | R2-5 | Round 2 | DONE | pending | `npm run lint`, `npm test` | Clarified `bale_sell` in-world callout & counter to say `"Bale & Transport Net Only (excludes grain crop income)"` so it is not confused with the season report total. |
 | R2-6 | Round 2 | DONE | pending | `e2e/overlay-count.spec.js` | Added DOM `getBoundingClientRect`+`getComputedStyle` visible card count test (<= 2) with 3-card injection negative control for `burn` & `happy_seeder` end screens on `360x640`, `390x844`, `1366x768`. |
+
+
+## Fix Round 3: Small, Specific
+
+| ID | Tier | Status | Commit | Test Name | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| R3-1 | Round 3 | PARTIAL | pending | `e2e/burn-phone-layout.spec.js` | Attempt 2 hit `toast vs smokeHud` (`SmokeMeterHUD` ~176px tall); moved mobile burn toast to `top: 236px` and `ConsequenceCallouts` to `top: 288px, right: 12px` (to be verified in final full-suite run). |
+| R3-2 | Round 3 | NOT DONE | — | — | Bale & Sell pole occlusion fix + <= 10% farmer coverage test (`1366x768`). |
+| R3-3 | Round 3 | NOT DONE | — | — | Tablet drag `ManagedOverlay` pointer-events check (`768x1024`). |
+| R3-4 | Round 3 | NOT DONE | — | — | 50% CRM subsidy Happy Seeder hire cost & ending money (`₹14,469`) test. |

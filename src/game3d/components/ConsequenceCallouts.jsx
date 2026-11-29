@@ -155,12 +155,12 @@ export default function ConsequenceCallouts() {
       data-testid="consequence-callout-card"
       style={{
         position: 'absolute',
-        left: isShortLandscape ? 'auto' : (isMobile ? '12px' : '20px'),
-        right: isShortLandscape ? '16px' : 'auto',
+        left: isShortLandscape ? 'auto' : (isMobile ? (isBurnt ? 'auto' : '12px') : '20px'),
+        right: isShortLandscape ? '16px' : (isMobile && isBurnt ? '12px' : 'auto'),
         transform: 'none',
-        top: isShortLandscape ? '56px' : (isMobile ? (isBurnt ? '194px' : 'calc(138px + env(safe-area-inset-top, 0px))') : '190px'),
+        top: isShortLandscape ? '56px' : (isMobile ? (isBurnt ? '288px' : 'calc(138px + env(safe-area-inset-top, 0px))') : '190px'),
         bottom: 'auto',
-        width: isShortLandscape ? '210px' : (isMobile ? 'min(260px, calc(100vw - 80px))' : '290px'),
+        width: isShortLandscape ? '210px' : (isMobile ? (isBurnt ? 'min(210px, calc(100vw - 144px))' : 'min(260px, calc(100vw - 80px))') : '290px'),
         zIndex: 75,
         backgroundColor: 'rgba(22, 28, 34, 0.95)',
         backdropFilter: 'blur(8px)',

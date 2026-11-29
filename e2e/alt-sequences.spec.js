@@ -49,7 +49,8 @@ test.describe('Alternative Sequence Framing, Machine Visibility & Farmer Pose (I
           const camPose = window.__wes_debug?.getCameraPose?.()
           const minColliderDist = window.__wes_debug?.getMinCameraColliderDist?.()
           const poseCheck = window.__wes_debug?.getFarmerPoseHealth?.()
-          return { actionInfo, farmerInfo, camPose, minColliderDist, poseCheck }
+          const propOverlap = window.__wes_debug?.getPropFarmerOverlapPct?.()
+          return { actionInfo, farmerInfo, camPose, minColliderDist, poseCheck, propOverlap }
         }, altKey)
 
         expect(metrics.actionInfo, `${altKey} @ ${tSec}s getAltActionScreenPos missing`).toBeTruthy()
@@ -61,6 +62,10 @@ test.describe('Alternative Sequence Framing, Machine Visibility & Farmer Pose (I
         expect(metrics.minColliderDist, `${altKey} @ ${tSec}s camera < 3.5m from collider`).toBeGreaterThanOrEqual(3.5)
         expect(metrics.poseCheck?.detached, `${altKey} @ ${tSec}s farmer limbs detached`).toBe(false)
         expect(metrics.poseCheck?.insidePile, `${altKey} @ ${tSec}s farmer inside pile`).toBe(false)
+        expect(
+          metrics.propOverlap?.maxOverlapPct ?? 0,
+          `${altKey} @ ${tSec}s foreground prop ${metrics.propOverlap?.blockingProp} covers >10% of farmer`
+        ).toBeLessThanOrEqual(10)
       }
 
       if (vp && altKey === 'happy_seeder') {

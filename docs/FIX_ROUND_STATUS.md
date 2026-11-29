@@ -35,6 +35,6 @@
 | ID | Tier | Status | Commit | Test Name | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | R3-1 | Round 3 | PARTIAL | pending | `e2e/burn-phone-layout.spec.js` | Attempt 2 hit `toast vs smokeHud` (`SmokeMeterHUD` ~176px tall); moved mobile burn toast to `top: 236px` and `ConsequenceCallouts` to `top: 288px, right: 12px` (to be verified in final full-suite run). |
-| R3-2 | Round 3 | NOT DONE | — | — | Bale & Sell pole occlusion fix + <= 10% farmer coverage test (`1366x768`). |
+| R3-2 | Round 3 | DONE | pending | `e2e/alt-sequences.spec.js` | Hid farm gate `reputation_flag` `[2.5, 0, 5.0]` during `bale_sell` and restored `bale_sell` yaw `0.24`; added `getPropFarmerOverlapPct` asserting <= 10% farmer coverage. |
 | R3-3 | Round 3 | NOT DONE | — | — | Tablet drag `ManagedOverlay` pointer-events check (`768x1024`). |
 | R3-4 | Round 3 | NOT DONE | — | — | 50% CRM subsidy Happy Seeder hire cost & ending money (`₹14,469`) test. |

@@ -35,7 +35,7 @@ const PROP_COIN_BOX_GEO = new THREE.BoxGeometry(0.32, 0.16, 0.28)
  * 3. Farmer's Accounting Desk & Coin Chest beside the farmhouse
  */
 export default function InWorldStatusProps() {
-  const { persistentState, scenarioData } = useGame3D()
+  const { persistentState, scenarioData, activeAlternative } = useGame3D()
   const villageHealth = persistentState?.villageHealth ?? 75
   const villageName = scenarioData?.villageName || 'Rupnagar'
   const reputation = persistentState?.reputation ?? 50
@@ -113,7 +113,8 @@ export default function InWorldStatusProps() {
         </ManagedOverlay>
       </group>
 
-      {/* 2. FARM GATE REPUTATION FLAG (Entry to main farm at X=2.5, Z=5.0) */}
+      {/* 2. FARM GATE REPUTATION FLAG (Hidden during bale_sell sequence so pole never blocks camera) */}
+      {activeAlternative !== 'bale_sell' && (
       <group position={[2.5, 0, 5.0]}>
         {/* Flag Pole */}
         <mesh dispose={null} position={[0, 2.4, 0]} geometry={PROP_FLAG_POLE_GEO} castShadow>
@@ -160,6 +161,7 @@ export default function InWorldStatusProps() {
           </div>
         </ManagedOverlay>
       </group>
+      )}
 
       {/* 3. FARMER'S LEDGER & COIN CHEST (Beside Farmhouse at X=11.5, Z=-8.0) */}
       <group position={[11.5, 0, -8.0]}>

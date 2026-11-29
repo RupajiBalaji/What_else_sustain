@@ -307,6 +307,57 @@ export default function CinematicCamera() {
           boundingBox: { minX: Math.round(minX), maxX: Math.round(maxX), minY: Math.round(minY), maxY: Math.round(maxY) }
         }
       }
+      window.__wes_debug.getPropFarmerOverlapPct = () => {
+        const fPos = playerPositionRef?.current || { x: -1.2, y: 0, z: 8.5 }
+        const projectBox = (pts) => {
+          let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+          for (const [px, py, pz] of pts) {
+            const v = new THREE.Vector3(px, py, pz).project(camera)
+            if (v.z > 1) continue
+            const sx = (v.x * 0.5 + 0.5) * size.width
+            const sy = (-v.y * 0.5 + 0.5) * size.height
+            minX = Math.min(minX, sx); maxX = Math.max(maxX, sx)
+            minY = Math.min(minY, sy); maxY = Math.max(maxY, sy)
+          }
+          return minX < maxX && minY < maxY ? { minX, maxX, minY, maxY } : null
+        }
+        const fBox = projectBox([
+          [fPos.x - 0.35, fPos.y, fPos.z - 0.35],
+          [fPos.x + 0.35, fPos.y + 1.75, fPos.z + 0.35]
+        ])
+        if (!fBox) return { maxOverlapPct: 0, blockingProp: null }
+        const fArea = Math.max(1, (fBox.maxX - fBox.minX) * (fBox.maxY - fBox.minY))
+        const fDist = camera.position.distanceTo(new THREE.Vector3(fPos.x, fPos.y + 0.9, fPos.z))
+
+        const props = [
+          { id: 'air_sensor', x: -12.5, z: 32.0, hw: 0.4, h: 5.5 },
+          { id: 'swachh_sign', x: -3.5, z: 36.5, hw: 0.5, h: 4.5 },
+          { id: 'wind_flag', x: 8.0, z: -4.0, hw: 0.35, h: 6.4 }
+        ]
+        if (document.querySelector('[data-overlay-id="reputation_flag"]')) {
+          props.push({ id: 'reputation_flag', x: 2.5, z: 5.0, hw: 0.45, h: 4.8 })
+        }
+
+        let maxOverlapPct = 0
+        let blockingProp = null
+        for (const p of props) {
+          const pDist = camera.position.distanceTo(new THREE.Vector3(p.x, 1.5, p.z))
+          if (pDist >= fDist) continue
+          const pBox = projectBox([
+            [p.x - p.hw, 0, p.z - p.hw],
+            [p.x + p.hw, p.h, p.z + p.hw]
+          ])
+          if (!pBox) continue
+          const ox = Math.max(0, Math.min(fBox.maxX, pBox.maxX) - Math.max(fBox.minX, pBox.minX))
+          const oy = Math.max(0, Math.min(fBox.maxY, pBox.maxY) - Math.max(fBox.minY, pBox.minY))
+          const pct = ((ox * oy) / fArea) * 100
+          if (pct > maxOverlapPct) {
+            maxOverlapPct = pct
+            blockingProp = p.id
+          }
+        }
+        return { maxOverlapPct, blockingProp }
+      }
       window.__wes_debug.setCameraPose = ({ yaw, pitch, distance }) => {
         if (yaw !== undefined) {
           targetYawRef.current = yaw
@@ -372,7 +423,7 @@ export default function CinematicCamera() {
       targetPitchRef.current = isPortrait ? 0.24 : 0.26
       targetDistanceRef.current = 18.2 * distMult
     } else if (activeAlternative === 'bale_sell') {
-      targetYawRef.current = -0.52
+      targetYawRef.current = 0.24
       targetPitchRef.current = isPortrait ? 0.24 : 0.26
       targetDistanceRef.current = 15.0 * distMult
     } else if (activeAlternative === 'mulch') {

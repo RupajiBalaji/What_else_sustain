@@ -1036,14 +1036,16 @@ export default function HUDOverlay({ onSwitchToLite }) {
             bottom: 'auto',
             left: isMobile && (burnState === 'burning' || burnState === 'consequence')
               ? '12px'
-              : isMobile ? 'calc(50% - 22px)' : '50%',
-            transform: isMobile && (burnState === 'burning' || burnState === 'consequence') ? 'none' : 'translateX(-50%)',
+              : !isMobile && (burnState === 'burning' || burnState === 'consequence')
+                ? '292px'
+                : isMobile ? 'calc(50% - 22px)' : '50%',
+            transform: (burnState === 'burning' || burnState === 'consequence') ? 'none' : 'translateX(-50%)',
             backgroundColor: 'rgba(22, 56, 43, 0.94)',
             color: '#FFFFFF',
             border: '2px solid #81C784',
             borderRadius: '16px',
-            padding: isMobile ? '4px 10px' : '8px 18px',
-            fontSize: isMobile ? '0.68rem' : '0.86rem',
+            padding: (isMobile || isShortLandscape) ? '4px 10px' : '8px 18px',
+            fontSize: isMobile ? '0.68rem' : isShortLandscape ? '0.74rem' : '0.86rem',
             fontWeight: 800,
             boxShadow: '0 6px 18px rgba(0,0,0,0.3)',
             zIndex: 110,
@@ -1053,7 +1055,11 @@ export default function HUDOverlay({ onSwitchToLite }) {
             pointerEvents: 'none',
             maxWidth: isMobile && (burnState === 'burning' || burnState === 'consequence')
               ? 'calc(100vw - 24px)'
-              : isMobile ? 'calc(100vw - 112px)' : 'min(90vw, 420px)',
+              : isShortLandscape && (burnState === 'burning' || burnState === 'consequence')
+                ? 'calc(100vw - 578px)'
+                : !isMobile && (burnState === 'burning' || burnState === 'consequence')
+                  ? 'min(420px, calc(100vw - 360px))'
+                  : isMobile ? 'calc(100vw - 112px)' : 'min(90vw, 420px)',
             width: 'max-content',
             whiteSpace: 'normal',
             wordBreak: 'break-word',

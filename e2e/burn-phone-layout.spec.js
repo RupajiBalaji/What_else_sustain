@@ -69,6 +69,7 @@ test.describe('Burn Screen Phone Layout (R3-1)', () => {
         continueBtn: getRect('[data-testid="continue-to-report-button"]'),
         whatElseControls: getRect('[data-testid="what-else-controls"]'),
         joystick: getRect('[data-testid="virtual-joystick"]'),
+        zoomControls: getRect('[data-testid="camera-controls-cluster"]'),
         farmerBox
       }
     })
@@ -97,6 +98,9 @@ test.describe('Burn Screen Phone Layout (R3-1)', () => {
       }
       if (rects.joystick) {
         expect(rectsIntersect(rects.callout, rects.joystick), 'callout vs joystick').toBe(false)
+      }
+      if (rects.zoomControls) {
+        expect(rectsIntersect(rects.callout, rects.zoomControls), 'callout vs zoomControls').toBe(false)
       }
       if (rects.farmerBox) {
         expect(rectsIntersect(rects.callout, rects.farmerBox), 'callout vs farmer').toBe(false)

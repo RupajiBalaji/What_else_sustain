@@ -206,7 +206,7 @@ export default function ConsequenceCallouts() {
       style={{
         position: 'absolute',
         left: isShortLandscape ? 'auto' : (isMobile ? '12px' : '20px'),
-        right: isShortLandscape ? '16px' : 'auto',
+        right: isShortLandscape ? '64px' : 'auto',
         transform: 'none',
         top: isShortLandscape ? '56px' : (isMobile ? (isBurnt ? '318px' : 'calc(138px + env(safe-area-inset-top, 0px))') : (isBurnt ? '256px' : '190px')),
         bottom: 'auto',

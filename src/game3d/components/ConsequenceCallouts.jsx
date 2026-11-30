@@ -32,6 +32,11 @@ export default function ConsequenceCallouts() {
 
   // Step ticker: 0 (idle) -> 1 (Money) -> 2 (Soil) -> 3 (Air) -> 4 (People) -> 0 (finished)
   const [activeStep, setActiveStep] = useState(0)
+  const [expanded, setExpanded] = useState(false)
+
+  useEffect(() => {
+    setExpanded(false)
+  }, [isBurnt, activeStep])
 
   useLayoutEffect(() => {
     overlayManager?.resolveCollisions?.()
@@ -150,19 +155,62 @@ export default function ConsequenceCallouts() {
   const current = calloutData[activeStep]
   if (!current) return null
 
+  // Compact chip on small phones during burn so farmer, smoke HUD, and action buttons stay clear
+  if (isMobile && isBurnt && !expanded) {
+    return (
+      <button
+        type="button"
+        aria-label="Consequence callout"
+        data-testid="consequence-callout-card"
+        onClick={() => setExpanded(true)}
+        style={{
+          position: 'absolute',
+          left: '12px',
+          top: 'calc(318px + env(safe-area-inset-top, 0px))',
+          width: 'auto',
+          maxWidth: '176px',
+          zIndex: 75,
+          backgroundColor: 'rgba(22, 28, 34, 0.95)',
+          backdropFilter: 'blur(8px)',
+          border: `1.5px solid ${current.borderColor}`,
+          borderRadius: '12px',
+          padding: '6px 10px',
+          boxShadow: '0 6px 18px rgba(0,0,0,0.4)',
+          color: '#FFFFFF',
+          fontFamily: 'system-ui, -apple-system, sans-serif',
+          pointerEvents: 'auto',
+          cursor: 'pointer',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: '2px',
+          textAlign: 'left'
+        }}
+      >
+        <div style={{ fontWeight: 900, fontSize: '0.74rem', color: current.color, whiteSpace: 'nowrap' }}>
+          {current.icon} {activeStep === 1 ? `-₹${absRev} (${fin.acres} ac)` : current.title}
+        </div>
+        <div style={{ fontSize: '0.62rem', fontWeight: 700, color: '#CFD8DC', whiteSpace: 'nowrap' }}>
+          {current.tag} • Tap
+        </div>
+      </button>
+    )
+  }
+
   return (
     <div
       role="region"
       aria-label="Consequence callout"
       data-testid="consequence-callout-card"
+      onClick={isMobile && isBurnt ? () => setExpanded(false) : undefined}
       style={{
         position: 'absolute',
-        left: isShortLandscape ? 'auto' : (isMobile ? (isBurnt ? 'auto' : '12px') : '20px'),
-        right: isShortLandscape ? '16px' : (isMobile && isBurnt ? '12px' : 'auto'),
+        left: isShortLandscape ? 'auto' : (isMobile ? '12px' : '20px'),
+        right: isShortLandscape ? '16px' : 'auto',
         transform: 'none',
-        top: isShortLandscape ? '56px' : (isMobile ? (isBurnt ? '288px' : 'calc(138px + env(safe-area-inset-top, 0px))') : '190px'),
+        top: isShortLandscape ? '56px' : (isMobile ? (isBurnt ? '318px' : 'calc(138px + env(safe-area-inset-top, 0px))') : (isBurnt ? '256px' : '190px')),
         bottom: 'auto',
-        width: isShortLandscape ? '210px' : (isMobile ? (isBurnt ? 'min(210px, calc(100vw - 144px))' : 'min(260px, calc(100vw - 80px))') : '290px'),
+        width: isShortLandscape ? '210px' : (isMobile ? 'min(260px, calc(100vw - 80px))' : '290px'),
         zIndex: 75,
         backgroundColor: 'rgba(22, 28, 34, 0.95)',
         backdropFilter: 'blur(8px)',
@@ -172,7 +220,7 @@ export default function ConsequenceCallouts() {
         boxShadow: '0 8px 24px rgba(0,0,0,0.4)',
         color: '#FFFFFF',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        pointerEvents: 'none',
+        pointerEvents: isMobile && isBurnt ? 'auto' : 'none',
         display: 'flex',
         flexDirection: 'column',
         gap: '4px',

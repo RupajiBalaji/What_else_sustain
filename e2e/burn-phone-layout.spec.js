@@ -67,6 +67,8 @@ test.describe('Burn Screen Phone Layout (R3-1)', () => {
         callout: getRect('[data-testid="consequence-callout-card"]'),
         watchBtn: getRect('[data-testid="watch-village-button"]'),
         continueBtn: getRect('[data-testid="continue-to-report-button"]'),
+        whatElseControls: getRect('[data-testid="what-else-controls"]'),
+        joystick: getRect('[data-testid="virtual-joystick"]'),
         farmerBox
       }
     })
@@ -90,6 +92,12 @@ test.describe('Burn Screen Phone Layout (R3-1)', () => {
       expect(rectsIntersect(rects.callout, rects.smokeHud), 'callout vs smokeHud').toBe(false)
       expect(rectsIntersect(rects.callout, rects.watchBtn), 'callout vs watchBtn').toBe(false)
       expect(rectsIntersect(rects.callout, rects.continueBtn), 'callout vs continueBtn').toBe(false)
+      if (rects.whatElseControls) {
+        expect(rectsIntersect(rects.callout, rects.whatElseControls), 'callout vs whatElseControls').toBe(false)
+      }
+      if (rects.joystick) {
+        expect(rectsIntersect(rects.callout, rects.joystick), 'callout vs joystick').toBe(false)
+      }
       if (rects.farmerBox) {
         expect(rectsIntersect(rects.callout, rects.farmerBox), 'callout vs farmer').toBe(false)
       }

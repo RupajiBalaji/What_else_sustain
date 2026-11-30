@@ -759,7 +759,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
           style={{
             position: 'absolute',
             bottom: isTouchDevice
-              ? 'calc(188px + env(safe-area-inset-bottom, 0px))'
+              ? 'calc(196px + env(safe-area-inset-bottom, 0px))'
               : 'calc(76px + env(safe-area-inset-bottom, 0px))',
             left: '50%',
             transform: 'translateX(-50%)',
@@ -767,7 +767,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
             zIndex: 80,
             display: 'flex',
             alignItems: 'center',
-            gap: '12px',
+            gap: isMobile ? '8px' : '12px',
             animation: 'fadeInUp 0.4s ease'
           }}
         >
@@ -777,18 +777,19 @@ export default function HUDOverlay({ onSwitchToLite }) {
               data-testid="watch-village-button"
               onClick={watchVillage}
               style={{
-                minHeight: '48px',
-                padding: '10px 20px',
+                minHeight: '44px',
+                padding: isMobile ? '8px 12px' : '10px 20px',
                 borderRadius: '9999px',
                 backgroundColor: '#1B5E20',
                 color: '#FFFFFF',
                 border: '2px solid #81C784',
                 fontWeight: 900,
-                fontSize: '0.92rem',
+                fontSize: isMobile ? '0.78rem' : '0.92rem',
+                whiteSpace: 'nowrap',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
+                gap: isMobile ? '5px' : '8px',
                 boxShadow: '0 6px 18px rgba(0,0,0,0.3)'
               }}
             >
@@ -802,18 +803,19 @@ export default function HUDOverlay({ onSwitchToLite }) {
             data-testid="continue-to-report-button"
             onClick={proceedToSeasonReport}
             style={{
-              minHeight: '48px',
-              padding: '10px 24px',
+              minHeight: '44px',
+              padding: isMobile ? '8px 14px' : '10px 24px',
               borderRadius: '9999px',
               backgroundColor: '#D84315',
               color: '#FFFFFF',
               border: '2px solid #FFAB91',
               fontWeight: 900,
-              fontSize: '0.95rem',
+              fontSize: isMobile ? '0.8rem' : '0.95rem',
+              whiteSpace: 'nowrap',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
-              gap: '8px',
+              gap: isMobile ? '5px' : '8px',
               boxShadow: '0 6px 18px rgba(0,0,0,0.35)'
             }}
           >
@@ -831,7 +833,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
           data-testid="what-else-controls"
           style={{
             position: 'absolute',
-            bottom: isTouchDevice ? 'calc(135px + env(safe-area-inset-bottom, 0px))' : 'calc(24px + env(safe-area-inset-bottom, 0px))',
+            bottom: isTouchDevice ? 'calc(148px + env(safe-area-inset-bottom, 0px))' : 'calc(24px + env(safe-area-inset-bottom, 0px))',
             left: 'calc(16px + env(safe-area-inset-left, 0px))',
             display: 'flex',
             alignItems: 'center',
@@ -934,8 +936,8 @@ export default function HUDOverlay({ onSwitchToLite }) {
         }}
       />
 
-      {/* BOTTOM TOUCH CONTROLS (for mobile / touchscreens) */}
-      {isTouchDevice && (
+      {/* BOTTOM TOUCH CONTROLS (for mobile / touchscreens; hidden when choice sheet is open) */}
+      {isTouchDevice && !isChoicePanelOpen && (
         <div
           style={{
             display: 'flex',
@@ -948,6 +950,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
         >
           {/* Virtual Joystick (Left) */}
           <div
+            data-testid="virtual-joystick"
             ref={joystickBaseRef}
             onTouchStart={handleJoystickTouchStart}
             onTouchMove={handleJoystickTouchMove}
@@ -1017,7 +1020,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
           style={{
             position: 'absolute',
             top: isMobile && (burnState === 'burning' || burnState === 'consequence')
-              ? 'calc(236px + env(safe-area-inset-top, 0px))'
+              ? 'calc(266px + env(safe-area-inset-top, 0px))'
               : 'calc(58px + env(safe-area-inset-top, 0px))',
             bottom: 'auto',
             left: isMobile && (burnState === 'burning' || burnState === 'consequence')
@@ -1028,8 +1031,8 @@ export default function HUDOverlay({ onSwitchToLite }) {
             color: '#FFFFFF',
             border: '2px solid #81C784',
             borderRadius: '16px',
-            padding: isMobile ? '5px 10px' : '8px 18px',
-            fontSize: isMobile ? '0.72rem' : '0.86rem',
+            padding: isMobile ? '4px 10px' : '8px 18px',
+            fontSize: isMobile ? '0.68rem' : '0.86rem',
             fontWeight: 800,
             boxShadow: '0 6px 18px rgba(0,0,0,0.3)',
             zIndex: 110,

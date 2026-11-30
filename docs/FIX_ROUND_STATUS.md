@@ -47,4 +47,12 @@
 | R4-1 | Round 4 | DONE | `89a48aa` | `e2e/burn-phone-layout.spec.js`, `e2e/overlay-collision.spec.js` | Rendered mobile burn `ConsequenceCallouts` as a compact tap-to-expand 2-line chip at `top: 318px`, hid touch joystick while choice sheet is open, kept `Watch the village`/`Continue` on a single row on `360x640`, and spaced `what-else-controls` clear of joystick. Verified on `360x640` and `390x844`. |
 | R4-2 | Round 4 | DONE | `7147486` | `e2e/playthrough.spec.js` | Centered `what-else-controls` (`bottom: 12px`) and `Watch the village`/`Continue` (`bottom: 56px`) on short landscape (`height < 500`) so `SmokeMeterHUD` (`top: 64..240px`) and bottom controls never collide on `844x390`. |
 | R4-3 | Round 4 | DONE | `d0b099f` | `e2e/smoke.spec.js` | `document.elementFromPoint(345, 256)` on `768x1024` hit `InWorldChoicePanel` (`left: 334..714`). Updated `smoke.spec.js` to pick an open `<canvas>` drag start point (`elementFromPoint === 'CANVAS'`), verifying real tablet drags rotate yaw & pitch. |
-| R4-4 | Round 4 | DONE | `HEAD` | `docs/FIX_ROUND_STATUS.md` | Replaced all `pending` commit hashes with real git hashes and added Round 4 section. |
+| R4-4 | Round 4 | DONE | `d9f7518` | `docs/FIX_ROUND_STATUS.md` | Replaced all `pending` commit hashes with real git hashes and added Round 4 section. |
+
+
+## Fix Round 5: Tiny
+
+| ID | Tier | Status | Commit | Test Name | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| R5-1 | Round 5 | DONE | `a55ba9f` | `e2e/burn-phone-layout.spec.js` | Docked burn `toastNotice` at `left: 292px` on `!isMobile` (`width >= 640`) so it never overlaps `SmokeMeterHUD` (`left: 20..280px`) on `844x390` or `768x1024`. |
+| R5-2 | Round 5 | DONE | `a55ba9f` | `e2e/burn-phone-layout.spec.js` | Moved `ConsequenceCallouts` on `isShortLandscape` (`844x390`) from `right: 16px` to `right: 64px` so it never covers `camera-controls-cluster` zoom buttons (`right: 12px`). |

@@ -83,6 +83,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
   // Mobile virtual joystick state
   const [isTouchDevice, setIsTouchDevice] = useState(false)
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false))
+  const [isShortLandscape, setIsShortLandscape] = useState(() => (typeof window !== 'undefined' ? window.innerHeight < 500 : false))
   const joystickBaseRef = useRef(null)
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 })
   const isDraggingJoystickRef = useRef(false)
@@ -101,7 +102,10 @@ export default function HUDOverlay({ onSwitchToLite }) {
 
   useEffect(() => {
     setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0)
-    const handleResize = () => setIsMobile(window.innerWidth < 640)
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 640)
+      setIsShortLandscape(window.innerHeight < 500)
+    }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
   }, [])
@@ -758,9 +762,11 @@ export default function HUDOverlay({ onSwitchToLite }) {
         <div
           style={{
             position: 'absolute',
-            bottom: isTouchDevice
-              ? 'calc(196px + env(safe-area-inset-bottom, 0px))'
-              : 'calc(76px + env(safe-area-inset-bottom, 0px))',
+            bottom: isShortLandscape
+              ? 'calc(56px + env(safe-area-inset-bottom, 0px))'
+              : isTouchDevice
+                ? 'calc(196px + env(safe-area-inset-bottom, 0px))'
+                : 'calc(76px + env(safe-area-inset-bottom, 0px))',
             left: '50%',
             transform: 'translateX(-50%)',
             pointerEvents: 'auto',
@@ -833,8 +839,13 @@ export default function HUDOverlay({ onSwitchToLite }) {
           data-testid="what-else-controls"
           style={{
             position: 'absolute',
-            bottom: isTouchDevice ? 'calc(148px + env(safe-area-inset-bottom, 0px))' : 'calc(24px + env(safe-area-inset-bottom, 0px))',
-            left: 'calc(16px + env(safe-area-inset-left, 0px))',
+            bottom: isShortLandscape
+              ? 'calc(12px + env(safe-area-inset-bottom, 0px))'
+              : isTouchDevice
+                ? 'calc(148px + env(safe-area-inset-bottom, 0px))'
+                : 'calc(24px + env(safe-area-inset-bottom, 0px))',
+            left: isShortLandscape ? '50%' : 'calc(16px + env(safe-area-inset-left, 0px))',
+            transform: isShortLandscape ? 'translateX(-50%)' : 'none',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',

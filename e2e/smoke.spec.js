@@ -237,9 +237,27 @@ test('Full E2E smoke flow: Quick Play -> Free Camera -> Burn -> Watch Village ->
     if (await dismissHint.isVisible().catch(() => false)) {
       await dismissHint.click({ force: true })
     }
-    // Horizontal drag to rotate yaw (use upper-center open canvas area clear of bottom choice panel)
-    const startX = canvasBox.x + Math.floor(canvasBox.width * 0.45)
-    const startY = canvasBox.y + Math.floor(canvasBox.height * 0.25)
+    // Horizontal drag to rotate yaw (pick an open canvas point clear of the choice panel)
+    const { startX, startY } = await page.evaluate((box) => {
+      const candidates = [
+        [0.45, 0.25],
+        [0.22, 0.35],
+        [0.22, 0.55],
+        [0.5, 0.45]
+      ]
+      for (const [fx, fy] of candidates) {
+        const x = box.x + Math.floor(box.width * fx)
+        const y = box.y + Math.floor(box.height * fy)
+        const el = document.elementFromPoint(x, y)
+        if (el && el.tagName === 'CANVAS') {
+          return { startX: x, startY: y }
+        }
+      }
+      return {
+        startX: box.x + Math.floor(box.width * 0.22),
+        startY: box.y + Math.floor(box.height * 0.35)
+      }
+    }, canvasBox)
     await page.mouse.move(startX, startY)
     await page.mouse.down()
     await page.mouse.move(startX + 140, startY, { steps: 8 })

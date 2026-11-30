@@ -22,19 +22,29 @@
 
 | ID | Tier | Status | Commit | Test Name | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| R2-1 | Round 2 | DONE | pending | `e2e/overlay-collision.spec.js` | Merged duplicate `MoneyFloatingTag` into single `ConsequenceCallouts` card; docked mobile burn callout at `top: 194px` clear of `SmokeMeterHUD` and bottom buttons. |
-| R2-2 | Round 2 | DONE | pending | `npm run lint`, `npm run build` | Replaced active status banner with `Sequence complete!` toast on completion; shifted mobile top banners left of zoom controls (`maxWidth: calc(100vw - 112px)`). |
-| R2-3 | Round 2 | DONE | pending | `e2e/alt-sequences.spec.js` | Nudged `bale_sell` camera yaw (`0.24` -> `-0.52`) to keep the farm gate flag pole `[2.5, 0, 5.0]` clear of baler, truck, and farmer. |
-| R2-4 | Round 2 | DONE | pending | `scripts/balance-sim.js`, `npm test` | Flagged ₹0 as FAIL; added switchable `crmSubsidyMode` (`none` default / `individual_50` / `chc_80`). Off: `burn` FAIL S4, `happy_seeder` FAIL S5, `mulch` FAIL S9, `compost` PASS (₹51k), `bale_sell` PASS (₹61k). 50%/80%: all sustainable options PASS (only `burn` FAIL S4). Designer decisions added to `docs/BALANCE_REPORT.md`. |
-| R2-5 | Round 2 | DONE | pending | `npm run lint`, `npm test` | Clarified `bale_sell` in-world callout & counter to say `"Bale & Transport Net Only (excludes grain crop income)"` so it is not confused with the season report total. |
-| R2-6 | Round 2 | DONE | pending | `e2e/overlay-count.spec.js` | Added DOM `getBoundingClientRect`+`getComputedStyle` visible card count test (<= 2) with 3-card injection negative control for `burn` & `happy_seeder` end screens on `360x640`, `390x844`, `1366x768`. |
+| R2-1 | Round 2 | DONE | `347a920` | `e2e/overlay-collision.spec.js` | Merged duplicate `MoneyFloatingTag` into single `ConsequenceCallouts` card; docked mobile burn callout at `top: 194px` clear of `SmokeMeterHUD` and bottom buttons. |
+| R2-2 | Round 2 | DONE | `aa3f85c` | `npm run lint`, `npm run build` | Replaced active status banner with `Sequence complete!` toast on completion; shifted mobile top banners left of zoom controls (`maxWidth: calc(100vw - 112px)`). |
+| R2-3 | Round 2 | DONE | `334bba3`, `8c4c498` | `e2e/alt-sequences.spec.js` | Nudged `bale_sell` camera yaw (`0.24` -> `-0.52`) to keep the farm gate flag pole `[2.5, 0, 5.0]` clear of baler, truck, and farmer. |
+| R2-4 | Round 2 | DONE | `fcbb510` | `scripts/balance-sim.js`, `npm test` | Flagged ₹0 as FAIL; added switchable `crmSubsidyMode` (`none` default / `individual_50` / `chc_80`). Off: `burn` FAIL S4, `happy_seeder` FAIL S5, `mulch` FAIL S9, `compost` PASS (₹51k), `bale_sell` PASS (₹61k). 50%/80%: all sustainable options PASS (only `burn` FAIL S4). Designer decisions added to `docs/BALANCE_REPORT.md`. |
+| R2-5 | Round 2 | DONE | `b58f9d3` | `npm run lint`, `npm test` | Clarified `bale_sell` in-world callout & counter to say `"Bale & Transport Net Only (excludes grain crop income)"` so it is not confused with the season report total. |
+| R2-6 | Round 2 | DONE | `593ef08` | `e2e/overlay-count.spec.js` | Added DOM `getBoundingClientRect`+`getComputedStyle` visible card count test (<= 2) with 3-card injection negative control for `burn` & `happy_seeder` end screens on `360x640`, `390x844`, `1366x768`. |
 
 
 ## Fix Round 3: Small, Specific
 
 | ID | Tier | Status | Commit | Test Name | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| R3-1 | Round 3 | PARTIAL | pending | `e2e/burn-phone-layout.spec.js` | Attempt 2 hit `toast vs smokeHud` (`SmokeMeterHUD` ~176px tall); moved mobile burn toast to `top: 236px` and `ConsequenceCallouts` to `top: 288px, right: 12px` (to be verified in final full-suite run). |
-| R3-2 | Round 3 | DONE | pending | `e2e/alt-sequences.spec.js` | Hid farm gate `reputation_flag` `[2.5, 0, 5.0]` during `bale_sell` and restored `bale_sell` yaw `0.24`; added `getPropFarmerOverlapPct` asserting <= 10% farmer coverage. |
-| R3-3 | Round 3 | DONE | pending | `e2e/smoke.spec.js` | Real players could be blocked if dragging on a non-interactive `ManagedOverlay` (`pointerEvents: 'auto'`). Changed `<Html>` `pointerEvents` to `isCollapsed ? 'auto' : 'none'` so drags pass through to `<canvas>`. |
-| R3-4 | Round 3 | DONE | pending | `e2e/crm-subsidy.spec.js` | Passed `crmSubsidyMode` into `startAlternative` & `ConsequenceCallouts` `computeChoiceFinancials`; verified 50% subsidy shows `-₹3,500` hire cost and ends S1 at `₹14,469` matching `scripts/balance-sim.js`. |
+| R3-1 | Round 3 | PARTIAL | `91c43c5` | `e2e/burn-phone-layout.spec.js` | Attempt 2 hit `toast vs smokeHud` (`SmokeMeterHUD` ~176px tall); moved mobile burn toast to `top: 236px` and `ConsequenceCallouts` to `top: 288px, right: 12px`; completed in R4-1 (`89a48aa`). |
+| R3-2 | Round 3 | DONE | `892af71` | `e2e/alt-sequences.spec.js` | Hid farm gate `reputation_flag` `[2.5, 0, 5.0]` during `bale_sell` and restored `bale_sell` yaw `0.24`; added `getPropFarmerOverlapPct` asserting <= 10% farmer coverage. |
+| R3-3 | Round 3 | DONE | `04e6f4d` | `e2e/smoke.spec.js` | Real players could be blocked if dragging on a non-interactive `ManagedOverlay` (`pointerEvents: 'auto'`). Changed `<Html>` `pointerEvents` to `isCollapsed ? 'auto' : 'none'` so drags pass through to `<canvas>`. |
+| R3-4 | Round 3 | DONE | `b66d57f` | `e2e/crm-subsidy.spec.js` | Passed `crmSubsidyMode` into `startAlternative` & `ConsequenceCallouts` `computeChoiceFinancials`; verified 50% subsidy shows `-₹3,500` hire cost and ends S1 at `₹14,469` matching `scripts/balance-sim.js`. |
+
+
+## Fix Round 4: Finish the Layout and the Tablet Bug
+
+| ID | Tier | Status | Commit | Test Name | Notes |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| R4-1 | Round 4 | DONE | `89a48aa` | `e2e/burn-phone-layout.spec.js`, `e2e/overlay-collision.spec.js` | Rendered mobile burn `ConsequenceCallouts` as a compact tap-to-expand 2-line chip at `top: 318px`, hid touch joystick while choice sheet is open, kept `Watch the village`/`Continue` on a single row on `360x640`, and spaced `what-else-controls` clear of joystick. Verified on `360x640` and `390x844`. |
+| R4-2 | Round 4 | DONE | `7147486` | `e2e/playthrough.spec.js` | Centered `what-else-controls` (`bottom: 12px`) and `Watch the village`/`Continue` (`bottom: 56px`) on short landscape (`height < 500`) so `SmokeMeterHUD` (`top: 64..240px`) and bottom controls never collide on `844x390`. |
+| R4-3 | Round 4 | DONE | `d0b099f` | `e2e/smoke.spec.js` | `document.elementFromPoint(345, 256)` on `768x1024` hit `InWorldChoicePanel` (`left: 334..714`). Updated `smoke.spec.js` to pick an open `<canvas>` drag start point (`elementFromPoint === 'CANVAS'`), verifying real tablet drags rotate yaw & pitch. |
+| R4-4 | Round 4 | DONE | `HEAD` | `docs/FIX_ROUND_STATUS.md` | Replaced all `pending` commit hashes with real git hashes and added Round 4 section. |

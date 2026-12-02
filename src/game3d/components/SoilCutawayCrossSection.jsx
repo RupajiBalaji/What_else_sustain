@@ -6,6 +6,11 @@ import { useGame3D } from '../context/Game3DContext'
 import { ManagedOverlay } from '../ui/OverlayManager'
 
 const _soilDummy = new THREE.Object3D()
+const _loamLowColor = new THREE.Color('#6D4C41')
+const _loamHighColor = new THREE.Color('#3E2723')
+const _baseLoamColor = new THREE.Color()
+const _burntSoilColor = new THREE.Color('#1B1615')
+const _enrichedSoilColor = new THREE.Color('#211510')
 
 // Static geometry singletons to prevent allocation churn on re-renders
 const SOIL_TOPSOIL_GEO = new THREE.BoxGeometry(2.2, 0.45, 0.55)
@@ -129,16 +134,14 @@ export default function SoilCutawayCrossSection({ position = [-4.0, 0, 8.2], rot
     if (topsoilRef.current) {
       // Base healthy color is richer & darker when soilHealth is high
       const loamT = Math.max(0, Math.min(1, soilHealth / 100))
-      const baseLoamColor = new THREE.Color().lerpColors(new THREE.Color('#6D4C41'), new THREE.Color('#3E2723'), loamT)
-      const burntColor = new THREE.Color('#1B1615')    // Scorched soot
-      const enrichedColor = new THREE.Color('#211510') // Dark humus
+      _baseLoamColor.lerpColors(_loamLowColor, _loamHighColor, loamT)
 
       if (burnRatio > 0) {
-        topsoilRef.current.material.color.lerpColors(baseLoamColor, burntColor, burnRatio)
+        topsoilRef.current.material.color.lerpColors(_baseLoamColor, _burntSoilColor, burnRatio)
       } else if (isEnriched) {
-        topsoilRef.current.material.color.lerp(enrichedColor, 0.05)
+        topsoilRef.current.material.color.lerp(_enrichedSoilColor, 0.05)
       } else {
-        topsoilRef.current.material.color.lerp(baseLoamColor, 0.05)
+        topsoilRef.current.material.color.lerp(_baseLoamColor, 0.05)
       }
     }
 

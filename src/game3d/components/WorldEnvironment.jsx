@@ -3,6 +3,16 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 
+const _skyNormalTop = new THREE.Color('#3572A5')
+const _skyNormalBottom = new THREE.Color('#FFE8C5')
+const _skySmogTop = new THREE.Color('#4E342E')
+const _skySmogBottom = new THREE.Color('#796D61')
+const _sunNormalColor = new THREE.Color('#FFF4CC')
+const _sunSmogColor = new THREE.Color('#FFAB91')
+const _fogNormalColor = new THREE.Color('#FCE5B5')
+const _fogSmogColor = new THREE.Color('#D7CCC8')
+const _fogCurrentColor = new THREE.Color()
+
 /**
  * Procedural Gradient Sky Dome with Sun Disc & Atmospheric Halo
  */
@@ -57,13 +67,8 @@ function GoldenHourSkyDome({ burnProgress = 0, sunPosition, isPaused = false }) 
 
   useFrame(() => {
     if (!skyShader.uniforms) return
-    const normalTop = new THREE.Color('#3572A5')
-    const normalBottom = new THREE.Color('#FFE8C5')
-    const smogTop = new THREE.Color('#4E342E')
-    const smogBottom = new THREE.Color('#796D61')
-
-    skyShader.uniforms.topColor.value.lerpColors(normalTop, smogTop, burnProgress)
-    skyShader.uniforms.bottomColor.value.lerpColors(normalBottom, smogBottom, burnProgress)
+    skyShader.uniforms.topColor.value.lerpColors(_skyNormalTop, _skySmogTop, burnProgress)
+    skyShader.uniforms.bottomColor.value.lerpColors(_skyNormalBottom, _skySmogBottom, burnProgress)
 
     if (sunPosition) {
       skyShader.uniforms.sunDirection.value.copy(sunPosition).normalize()
@@ -220,16 +225,11 @@ export default function WorldEnvironment() {
     // Dim sun intensity and shift to smoky warm tone as fire spreads (crisp contrast)
     const baseIntensity = 1.35 * (1.0 - effectiveProgress * 0.32)
     sunLightRef.current.intensity = Math.max(0.85, baseIntensity)
-
-    const normalSun = new THREE.Color('#FFF4CC')
-    const smogSun = new THREE.Color('#FFAB91')
-    sunLightRef.current.color.lerpColors(normalSun, smogSun, effectiveProgress)
+    sunLightRef.current.color.lerpColors(_sunNormalColor, _sunSmogColor, effectiveProgress)
   })
 
   // Distance fog: tinted to warm atmospheric haze, maintaining visibility for village houses & plume
-  const normalFogColor = new THREE.Color('#FCE5B5')
-  const smogFogColor = new THREE.Color('#D7CCC8')
-  const currentFogColor = new THREE.Color().lerpColors(normalFogColor, smogFogColor, effectiveProgress)
+  const currentFogColor = _fogCurrentColor.lerpColors(_fogNormalColor, _fogSmogColor, effectiveProgress)
 
   const fogNear = THREE.MathUtils.lerp(
     qualityConfig.shadows ? 40 : 32,

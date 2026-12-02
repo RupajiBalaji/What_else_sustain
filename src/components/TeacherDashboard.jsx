@@ -504,8 +504,29 @@ export default function TeacherDashboard({ onExitToGame }) {
                     })}
                   </div>
                 </div>
-              </>
-            )}
+
+                {/* By-Role & Age Band Summary */}
+                <div style={{ backgroundColor: 'rgba(20, 26, 32, 0.96)', borderRadius: '14px', border: '1px solid rgba(255,255,255,0.12)', padding: '18px' }}>
+                  <h4 style={{ margin: '0 0 12px 0', fontSize: '0.94rem', fontWeight: 800, color: '#A5D6A7' }}>
+                    Participants by Role & Age Band
+                  </h4>
+                  {dashboardData.total_players === 0 ? (
+                    <div style={{ fontSize: '0.85rem', color: '#90A4AE' }}>No data yet</div>
+                  ) : (
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '0.84rem', color: '#E0E0E0' }}>
+                      <div>
+                        <strong>Roles:</strong>{' '}
+                        {Object.entries(dashboardData.role_counts || {}).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'No data yet'}
+                      </div>
+                      <div>
+                        <strong>Age bands:</strong>{' '}
+                        {Object.entries(dashboardData.age_band_counts || {}).map(([k, v]) => `${k}: ${v}`).join(' · ') || 'No data yet'}
+                      </div>
+                    </div>
+                  )}
+                  </div>
+                </>
+              )}
           </div>
         )}
       </div>

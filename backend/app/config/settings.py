@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     )
     PORT: int = 8000
     DATABASE_URL: str = "sqlite:///./local.db"
+    OWNER_DASHBOARD_TOKEN: str = ""
 
     def get_database_url(self) -> str:
         """Returns normalized database URL with postgresql:// driver scheme and sqlite fallback."""

@@ -1,4 +1,5 @@
 import csv
+import hashlib
 import io
 import json
 import secrets
@@ -29,7 +30,10 @@ from ..models.schemas import (
     ClassCreateRequest,
     ClassCreateResponse,
     ClassValidateResponse,
-    ClassDashboardResponse
+    ClassDashboardResponse,
+    SessionProfileRequest,
+    SessionProfileResponse,
+    OverviewResponse
 )
 
 
@@ -294,6 +298,15 @@ def get_class_dashboard(db: Session, class_code: str, token: str) -> ClassDashbo
     durations = [s.session_duration_sec for s in sessions if s.session_duration_sec > 0]
     avg_duration = round(sum(durations) / len(durations), 1) if durations else 0.0
 
+    # Role & age_band breakdown
+    role_counts: Dict[str, int] = {}
+    age_band_counts: Dict[str, int] = {}
+    for s in sessions:
+        r_key = s.role or "unspecified"
+        a_key = s.age_band or "unspecified"
+        role_counts[r_key] = role_counts.get(r_key, 0) + 1
+        age_band_counts[a_key] = age_band_counts.get(a_key, 0) + 1
+
     return ClassDashboardResponse(
         class_code=code,
         name=cls.name,
@@ -305,7 +318,9 @@ def get_class_dashboard(db: Session, class_code: str, token: str) -> ClassDashbo
         avg_quiz_post=avg_post,
         avg_quiz_delta=avg_delta,
         rank_distribution=ranks,
-        avg_session_time_sec=avg_duration
+        avg_session_time_sec=avg_duration,
+        role_counts=role_counts,
+        age_band_counts=age_band_counts
     )
 
 
@@ -340,7 +355,9 @@ def export_class_csv(db: Session, class_code: str, token: str) -> str:
         "Quiz Score Delta",
         "Duration (seconds)",
         "Device Class",
-        "Quality Tier"
+        "Quality Tier",
+        "Role",
+        "Age Band"
     ])
 
     for s in sessions:
@@ -358,7 +375,9 @@ def export_class_csv(db: Session, class_code: str, token: str) -> str:
             delta,
             round(s.session_duration_sec, 1),
             s.device_class,
-            s.quality_tier
+            s.quality_tier,
+            s.role or "unspecified",
+            s.age_band or "unspecified"
         ])
 
     return output.getvalue()
@@ -428,4 +447,98 @@ def compute_aggregate_stats(db: Session) -> StatsResponse:
         choice_counts=choice_counts,
         language_counts=language_counts,
         avg_quiz_improvement=avg_improvement,
+    )
+
+
+# ==========================================
+# 4. ROUND 6: PROFILE, DELETION & OWNER OVERVIEW
+# ==========================================
+
+def upsert_session_profile(db: Session, req: SessionProfileRequest) -> SessionProfileResponse:
+    """Saves anonymous role & profile fields onto SessionRecord, enforcing Under-13 minimization."""
+    is_under_13 = req.age_band == "under_13"
+    session = db.query(SessionRecord).filter(SessionRecord.session_id == req.session_id).first()
+    if not session:
+        session = SessionRecord(session_id=req.session_id)
+        db.add(session)
+
+    session.role = req.role
+    session.age_band = req.age_band
+    session.language = req.language
+
+    if is_under_13:
+        # COPPA / DPDP Under-13 protection: store role & age_band only; strip optional fields & nickname
+        session.state = None
+        session.place_type = None
+        session.crop = None
+        session.acres = None
+        session.class_code = None
+        session.nickname_hash = None
+    else:
+        session.state = req.state.strip() if req.state else None
+        session.place_type = req.place_type
+        session.crop = req.crop.strip() if req.crop else None
+        session.acres = req.acres
+        session.class_code = req.class_code.strip().upper() if req.class_code else None
+        clean_nick = (req.nickname or "").strip()
+        session.nickname_hash = hashlib.sha256(clean_nick.encode("utf-8")).hexdigest() if clean_nick else None
+
+    db.commit()
+    db.refresh(session)
+    return SessionProfileResponse(
+        status="saved",
+        session_id=session.session_id,
+        role=session.role,
+        age_band=session.age_band,
+        under_13_protected=is_under_13,
+    )
+
+
+def delete_session_data(db: Session, session_id: str) -> dict:
+    """Deletes all session profile, events, and quiz attempts for a given session_id."""
+    events_deleted = db.query(SessionEventRecord).filter(SessionEventRecord.session_id == session_id).delete()
+    quizzes_deleted = db.query(QuizAttemptRecord).filter(QuizAttemptRecord.session_id == session_id).delete()
+    sessions_deleted = db.query(SessionRecord).filter(SessionRecord.session_id == session_id).delete()
+    db.commit()
+    return {
+        "status": "deleted",
+        "session_id": session_id,
+        "sessions_deleted": sessions_deleted,
+        "events_deleted": events_deleted,
+        "quizzes_deleted": quizzes_deleted,
+    }
+
+
+def compute_overview_stats(db: Session) -> OverviewResponse:
+    """Computes anonymous owner-only aggregate overview across all sessions."""
+    sessions = db.query(SessionRecord).all()
+    total_sessions = len(sessions)
+    role_counts: Dict[str, int] = {}
+    choice_counts: Dict[str, int] = {}
+
+    for s in sessions:
+        r_key = s.role or "unspecified"
+        role_counts[r_key] = role_counts.get(r_key, 0) + 1
+        if s.first_choice:
+            choice_counts[s.first_choice] = choice_counts.get(s.first_choice, 0) + 1
+
+    # Also aggregate choice_made events
+    choice_events = db.query(SessionEventRecord).filter(SessionEventRecord.event_type == "choice_made").all()
+    for ev in choice_events:
+        ch = ev.payload.get("choice") or ev.payload.get("option")
+        if ch:
+            choice_counts[ch] = choice_counts.get(ch, 0) + 1
+
+    # Average quiz delta across sessions with both pre and post
+    quizzes = db.query(QuizAttemptRecord).all()
+    pre_map = {q.session_id: q.score for q in quizzes if q.stage == "pre"}
+    post_map = {q.session_id: q.score for q in quizzes if q.stage == "post"}
+    deltas = [post_map[sid] - pre_map[sid] for sid in pre_map if sid in post_map]
+    avg_delta = round(sum(deltas) / len(deltas), 2) if deltas else 0.0
+
+    return OverviewResponse(
+        total_sessions=total_sessions,
+        role_counts=role_counts,
+        choice_counts=choice_counts,
+        avg_quiz_delta=avg_delta,
     )

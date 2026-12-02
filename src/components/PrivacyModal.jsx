@@ -1,6 +1,29 @@
-import React from 'react'
+import React, { useState } from 'react'
+import { clearUserProfile, getOrCreateSessionId } from '../utils/profileStorage'
 
 export function PrivacyModal({ onClose }) {
+  const [deleted, setDeleted] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  const handleDeleteMyData = async () => {
+    setDeleting(true)
+    const sid = getOrCreateSessionId()
+    try {
+      await fetch(`/api/sessions/${encodeURIComponent(sid)}`, { method: 'DELETE' })
+    } catch {
+      // Safe offline fallback
+    }
+    try {
+      clearUserProfile()
+      localStorage.removeItem('wes_session_id')
+      localStorage.removeItem('wes_student_class_code')
+      localStorage.removeItem('wes_farm_config')
+    } catch {
+      // Safe fallback
+    }
+    setDeleting(false)
+    setDeleted(true)
+  }
   return (
     <div
       style={{
@@ -67,10 +90,10 @@ export function PrivacyModal({ onClose }) {
           </p>
 
           <h4 style={{ margin: '0 0 6px 0', color: '#2E7D32', fontSize: '0.95rem' }}>
-            2. Anonymous Telemetry
+            2. What Is Collected
           </h4>
           <p style={{ margin: '0 0 14px 0' }}>
-            Gameplay choices (e.g. Happy Seeder vs Burning) and quiz question score deltas are linked only to random, temporary session IDs (e.g. <code>wes_...</code>) or optional 6-character classroom codes.
+            We store only anonymous session fields: your selected role (Farmer, Student, or Citizen), age band, optional state/crop/acres or place type, optional class code, a one-way hashed nickname (never stored or sent for Under-13 users), gameplay events (choices, rewinds, comparisons, season completion), and pre/post quiz scores linked to a random session ID (<code>wes_...</code>).
           </p>
 
           <h4 style={{ margin: '0 0 6px 0', color: '#2E7D32', fontSize: '0.95rem' }}>
@@ -95,7 +118,25 @@ export function PrivacyModal({ onClose }) {
           </p>
         </div>
 
-        <div style={{ padding: '12px 20px', backgroundColor: '#F5F5F5', display: 'flex', justifyContent: 'flex-end' }}>
+        <div style={{ padding: '12px 20px', backgroundColor: '#F5F5F5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            data-testid="privacy-delete-data-button"
+            onClick={handleDeleteMyData}
+            disabled={deleting || deleted}
+            style={{
+              padding: '8px 14px',
+              backgroundColor: deleted ? '#E8F5E9' : '#FFFFFF',
+              color: deleted ? '#2E7D32' : '#B71C1C',
+              border: `1px solid ${deleted ? '#81C784' : '#E57373'}`,
+              borderRadius: '8px',
+              fontWeight: 700,
+              fontSize: '0.82rem',
+              cursor: deleted ? 'default' : 'pointer'
+            }}
+          >
+            {deleted ? 'Session data deleted' : deleting ? 'Deleting...' : 'Delete my data'}
+          </button>
           <button
             onClick={onClose}
             style={{

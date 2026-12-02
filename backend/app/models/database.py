@@ -1,7 +1,7 @@
 import json
 from datetime import datetime, timezone
 from typing import Generator
-from sqlalchemy import create_engine, text, Column, Integer, String, Float, Text, DateTime, ForeignKey
+from sqlalchemy import create_engine, text, inspect, Column, Integer, String, Float, Text, DateTime, ForeignKey
 from sqlalchemy.orm import declarative_base, sessionmaker, Session, relationship
 from ..config.settings import settings
 
@@ -100,6 +100,14 @@ class SessionRecord(Base):
     rank = Column(String(8), nullable=True)
     net_balance = Column(Integer, default=0, nullable=False)
     session_duration_sec = Column(Float, default=0.0, nullable=False)
+    role = Column(String(24), nullable=True)
+    age_band = Column(String(16), nullable=True)
+    state = Column(String(64), nullable=True)
+    place_type = Column(String(32), nullable=True)
+    crop = Column(String(64), nullable=True)
+    acres = Column(Float, nullable=True)
+    language = Column(String(8), default="en", nullable=False)
+    nickname_hash = Column(String(64), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), nullable=False)
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc), nullable=False)
 
@@ -183,9 +191,33 @@ def get_db_info() -> dict:
         return {"db_type": db_type, "db_status": f"error: {str(e)}"}
 
 
+def migrate_sessions_profile_columns(bind_engine=None):
+    """Idempotently adds Round 6 profile columns to an existing sessions table (SQLite & Postgres)."""
+    target = bind_engine or engine
+    insp = inspect(target)
+    if not insp.has_table("sessions"):
+        return
+    existing = {col["name"] for col in insp.get_columns("sessions")}
+    columns_to_add = [
+        ("role", "VARCHAR(24)"),
+        ("age_band", "VARCHAR(16)"),
+        ("state", "VARCHAR(64)"),
+        ("place_type", "VARCHAR(32)"),
+        ("crop", "VARCHAR(64)"),
+        ("acres", "FLOAT"),
+        ("language", "VARCHAR(8) DEFAULT 'en'"),
+        ("nickname_hash", "VARCHAR(64)"),
+    ]
+    with target.begin() as conn:
+        for col_name, col_type in columns_to_add:
+            if col_name not in existing:
+                conn.execute(text(f"ALTER TABLE sessions ADD COLUMN {col_name} {col_type}"))
+
+
 def init_db():
     """Idempotently ensures all application tables are migrated and present."""
     Base.metadata.create_all(bind=engine)
+    migrate_sessions_profile_columns(engine)
 
 
 def get_db() -> Generator[Session, None, None]:

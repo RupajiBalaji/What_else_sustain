@@ -10,6 +10,7 @@ import {
 } from '../state/rewindSnapshot'
 import { useGame } from '../../context/GameContext'
 import { simulateSmokeApi, recordPlaySession } from '../../utils/api'
+import { logSessionEvent } from '../../utils/profileStorage'
 import { getQualityConfig, autoDetectQualityTier } from '../config/qualityConfig'
 import { GAME_BALANCE, getSeasonEvent } from '../config/gameBalance'
 import {
@@ -306,7 +307,10 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   const isNoFpsFallback = useMemo(() => {
     try {
-      return typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('noFpsFallback')
+      return typeof window !== 'undefined' && (
+        new URLSearchParams(window.location.search).has('noFpsFallback') ||
+        sessionStorage.getItem('wes_no_fps_fallback') === '1'
+      )
     } catch {
       return false
     }
@@ -450,6 +454,11 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   const [rupeeCount, setRupeeCount] = useState(0)
 
   const [showComparison, setShowComparison] = useState(false)
+  useEffect(() => {
+    if (showComparison) {
+      logSessionEvent('comparison_opened', {})
+    }
+  }, [showComparison])
   const [showPledgeModal, setShowPledgeModal] = useState(false)
   const [quizState, setQuizState] = useState({ isOpen: false, mode: 'pre' })
 
@@ -766,6 +775,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     })
 
     // Advance to season report
+    logSessionEvent('season_completed', { choice: choiceKey, rank: rank.rank, netSeasonBalance })
     setSeasonPhase('season_report')
     setShowSeasonReport(true)
   }, [farmConfig?.acres, crmSubsidyMode, savePersistentState, checkAndUnlockAchievements, setSeasonPhase])
@@ -810,6 +820,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Replay Current Season (Rewind & Try Alternate Choice)
   const replaySeason = useCallback(() => {
+    logSessionEvent('rewind_used', {})
     isRewindingRef.current = true
     setShowSeasonReport(false)
     setShowComparison(false)
@@ -914,6 +925,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     setHasMadeChoice(true)
     setSeasonPhase('consequence')
     setTriedChoices((prev) => [...new Set([...prev, 'burn'])])
+    logSessionEvent('choice_made', { choice: 'burn' })
     const targetPile = pile || activePile || interactionTarget || STRAW_PILES_DATA[0]
     setActivePile(targetPile)
     const targetPileId = targetPile?.id || 'straw_1'
@@ -1033,6 +1045,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     setHasMadeChoice(true)
     setSeasonPhase('consequence')
     setTriedChoices((prev) => [...new Set([...prev, altKey])])
+    logSessionEvent('choice_made', { choice: altKey })
     sound.initAudio()
     sound.playTap()
     audioManager.setMusicState('hopeful')

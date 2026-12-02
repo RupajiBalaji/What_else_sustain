@@ -202,3 +202,39 @@ class ClassDashboardResponse(BaseModel):
     avg_quiz_delta: float
     rank_distribution: Dict[str, int]
     avg_session_time_sec: float
+    role_counts: Dict[str, int] = Field(default_factory=dict)
+    age_band_counts: Dict[str, int] = Field(default_factory=dict)
+
+
+class SessionProfileRequest(BaseModel):
+    session_id: str = Field(..., min_length=1, max_length=128)
+    role: str = Field(..., pattern="^(farmer|student|citizen)$")
+    age_band: Optional[str] = Field(default=None, pattern="^(under_13|13_17|18_24|25_plus)$")
+    state: Optional[str] = Field(default=None, max_length=64)
+    place_type: Optional[str] = Field(default=None, pattern="^(City|Town|Village)$")
+    crop: Optional[str] = Field(default=None, max_length=64)
+    acres: Optional[float] = Field(default=None, ge=1.0, le=500.0)
+    language: str = Field(default="en", pattern="^(en|te|hi)$")
+    class_code: Optional[str] = Field(default=None, max_length=8)
+    nickname: Optional[str] = Field(default=None, max_length=20)
+
+
+class SessionProfileResponse(BaseModel):
+    status: str = "saved"
+    session_id: str
+    role: str
+    age_band: Optional[str] = None
+    under_13_protected: bool = False
+
+
+class SessionEventByIdRequest(BaseModel):
+    session_id: str = Field(..., min_length=1, max_length=128)
+    event_type: str = Field(..., min_length=1, max_length=64)
+    payload: Dict[str, Any] = Field(default_factory=dict)
+
+
+class OverviewResponse(BaseModel):
+    total_sessions: int
+    role_counts: Dict[str, int]
+    choice_counts: Dict[str, int]
+    avg_quiz_delta: float

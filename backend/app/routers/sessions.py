@@ -1,7 +1,9 @@
+import os
 from typing import Union, Optional, Dict, Any
 from fastapi import APIRouter, Depends, status, Response, Query, Request, HTTPException
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
+from ..config.settings import settings
 from ..models.database import get_db
 from ..models.schemas import (
     SessionCreateRequest,
@@ -11,7 +13,11 @@ from ..models.schemas import (
     SessionInitResponse,
     SessionUnifiedRequest,
     SessionEventCreate,
+    SessionEventByIdRequest,
     SessionEventResponse,
+    SessionProfileRequest,
+    SessionProfileResponse,
+    OverviewResponse,
     QuizAttemptCreate,
     QuizAttemptResponse,
     SessionSummaryResponse,
@@ -30,7 +36,10 @@ from ..services.session_service import (
     create_class,
     validate_class,
     get_class_dashboard,
-    export_class_csv
+    export_class_csv,
+    upsert_session_profile,
+    delete_session_data,
+    compute_overview_stats
 )
 
 router = APIRouter(tags=["Sessions & Classes"])
@@ -157,3 +166,42 @@ async def get_stats(db: Session = Depends(get_db)):
     Aggregate gameplay metrics across all anonymous sessions.
     """
     return compute_aggregate_stats(db)
+
+
+@router.post("/sessions/profile", response_model=SessionProfileResponse, status_code=status.HTTP_200_OK)
+async def save_session_profile(
+    body: SessionProfileRequest,
+    db: Session = Depends(get_db)
+):
+    """Save anonymous role & profile fields for a session (Under-13 minimized)."""
+    return upsert_session_profile(db, body)
+
+
+@router.post("/sessions/events", response_model=SessionEventResponse, status_code=status.HTTP_201_CREATED)
+async def post_event_by_body(
+    body: SessionEventByIdRequest,
+    db: Session = Depends(get_db)
+):
+    """Append an anonymous game event when session_id is supplied in body."""
+    return add_session_event(db, body.session_id, SessionEventCreate(event_type=body.event_type, payload=body.payload))
+
+
+@router.delete("/sessions/{session_id}")
+async def remove_session_data(
+    session_id: str,
+    db: Session = Depends(get_db)
+):
+    """Delete all stored profile, event, and quiz data for a session_id."""
+    return delete_session_data(db, session_id)
+
+
+@router.get("/overview", response_model=OverviewResponse)
+async def get_owner_overview(
+    token: str = Query(..., description="Owner dashboard secret token"),
+    db: Session = Depends(get_db)
+):
+    """Owner-only anonymous aggregate overview (counts by role, choices, avg quiz change)."""
+    expected = (os.getenv("OWNER_DASHBOARD_TOKEN") or settings.OWNER_DASHBOARD_TOKEN or "").strip()
+    if not expected or token != expected:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid owner overview token")
+    return compute_overview_stats(db)

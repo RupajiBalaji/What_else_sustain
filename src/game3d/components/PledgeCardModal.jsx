@@ -4,10 +4,13 @@ import { useGame3D } from '../context/Game3DContext'
 import { shareOrDownloadCard } from '../../utils/shareCard'
 import { sound } from '../../game/soundManager'
 import { safeStorage } from '../../utils/safeStorage'
+import { loadUserProfile, getRoleFraming } from '../../utils/profileStorage'
+import { useLanguage } from '../../context/LanguageContext'
 
 const PLEDGES_STORAGE_KEY = 'wes_pledges_v1'
 
 export default function PledgeCardModal({ isOpen, onClose }) {
+  const { t } = useLanguage()
   const { persistentState, rupeeCount, farmBalance, activeAlternative } = useGame3D()
 
   const [hasPledged, setHasPledged] = useState(() => {
@@ -150,7 +153,7 @@ export default function PledgeCardModal({ isOpen, onClose }) {
           }}
         >
           <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#E8F5E9', lineHeight: 1.5 }}>
-            “I pledge to choose sustainable alternatives to open stubble burning — nurturing microbial topsoil, keeping our village air clean, and championing regenerative farming.”
+            “{getRoleFraming(loadUserProfile()?.role || 'farmer', t).pledgeText}”
           </div>
           <div style={{ fontSize: '0.75rem', color: '#81C784', marginTop: '8px', fontWeight: 700 }}>
             {hasPledged ? '✓ Pledged by you this season' : 'Ready to commit for the upcoming harvest'}

@@ -5,8 +5,11 @@ import { useGame3D } from '../context/Game3DContext'
 import { GAME_BALANCE } from '../config/gameBalance'
 import { sound } from '../../game/soundManager'
 import { shareOrDownloadCard } from '../../utils/shareCard'
+import { loadUserProfile, getRoleFraming } from '../../utils/profileStorage'
+import { useLanguage } from '../../context/LanguageContext'
 
 export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpenAchievements }) {
+  const { t } = useLanguage()
   const {
     seasonReportData,
     persistentState,
@@ -114,7 +117,7 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
               Season {persistentState?.seasonIndex || 1} Report
             </div>
             <h2 style={{ margin: '2px 0 0 0', fontSize: '1.25rem', fontWeight: 900, lineHeight: 1.2 }}>
-              Harvest Complete!
+              {getRoleFraming(loadUserProfile()?.role || 'farmer', t).reportHeadline}
             </h2>
           </div>
 

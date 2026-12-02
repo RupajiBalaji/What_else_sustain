@@ -8,8 +8,12 @@ import ScenarioList from './components/ScenarioList'
 import Footer from './components/Footer'
 import scenariosData from './data/scenarios.json'
 
-// 3D Game World Mode (Code-split for instant Lite mode loading)
+// 3D Game World Mode (Code-split; not mounted until Enter/ProfileGate completes)
 const FarmScene = lazy(() => import('./game3d/FarmScene'))
+const IntroPage = lazy(() => import('./components/intro/IntroPage'))
+const ProfileGate = lazy(() => import('./components/intro/ProfileGate'))
+const PrivacyModal = lazy(() => import('./components/PrivacyModal').then((m) => ({ default: m.PrivacyModal })))
+import { loadUserProfile, clearUserProfile, logSessionEvent } from './utils/profileStorage'
 
 // Lite Mode (2D Cartoon Map & Playable Scenarios — lazy-loaded only when Lite mode is active)
 const VillageMapHome = lazy(() => import('./game/VillageMapHome'))
@@ -83,6 +87,23 @@ function MainContent() {
   const [isTeacherRoute, setIsTeacherRoute] = useState(() => {
     return typeof window !== 'undefined' && window.location.pathname.startsWith('/teacher')
   })
+  const [showPrivacyModal, setShowPrivacyModal] = useState(false)
+  const [existingProfile, setExistingProfile] = useState(() => loadUserProfile())
+  const [entryStage, setEntryStage] = useState(() => {
+    if (typeof window === 'undefined') return 'intro'
+    const params = new URLSearchParams(window.location.search)
+    if (
+      params.get('demo') === '1' ||
+      params.get('demo') === 'true' ||
+      params.get('noFpsFallback') === '1' ||
+      params.get('quickplay') === '1' ||
+      params.get('play') === '1' ||
+      params.get('skipIntro') === '1'
+    ) {
+      return 'game'
+    }
+    return 'intro'
+  })
 
   useEffect(() => {
     const handlePopState = () => {
@@ -153,6 +174,61 @@ function MainContent() {
           }}
         />
       </Suspense>
+    )
+  }
+
+  // Intro & Profile Gate (route "/" before entering 3D world; bypassed by ?demo=1, ?noFpsFallback=1, or Quick Play deep links)
+  if (entryStage === 'intro') {
+    return (
+      <>
+        <Suspense fallback={<LoadingFallback />}>
+          <IntroPage
+            existingProfile={existingProfile}
+            onEnter={() => setEntryStage('profile')}
+            onContinueExisting={() => {
+              logSessionEvent('game_started', { role: existingProfile?.role || 'farmer', returning: true })
+              setEntryStage('game')
+            }}
+            onResetProfile={() => {
+              clearUserProfile()
+              setExistingProfile(null)
+              setEntryStage('profile')
+            }}
+            onWatchDemo={() => {
+              try {
+                const url = new URL(window.location.href)
+                url.searchParams.set('demo', '1')
+                window.history.replaceState({}, '', url.toString())
+              } catch {}
+              setEntryStage('game')
+            }}
+            onOpenPrivacy={() => setShowPrivacyModal(true)}
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          {showPrivacyModal && <PrivacyModal onClose={() => setShowPrivacyModal(false)} />}
+        </Suspense>
+      </>
+    )
+  }
+
+  if (entryStage === 'profile') {
+    return (
+      <>
+        <Suspense fallback={<LoadingFallback />}>
+          <ProfileGate
+            onBack={() => setEntryStage('intro')}
+            onComplete={(saved) => {
+              setExistingProfile(saved)
+              setEntryStage('game')
+            }}
+            onOpenPrivacy={() => setShowPrivacyModal(true)}
+          />
+        </Suspense>
+        <Suspense fallback={null}>
+          {showPrivacyModal && <PrivacyModal onClose={() => setShowPrivacyModal(false)} />}
+        </Suspense>
+      </>
     )
   }
 

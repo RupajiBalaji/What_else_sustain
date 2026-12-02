@@ -4,6 +4,7 @@ import { useLanguage } from '../../context/LanguageContext'
 import { useGame3D } from '../context/Game3DContext'
 import { sound } from '../../game/soundManager'
 import { CHOICE_ECONOMICS, computeChoiceFinancials, getSeasonGoal } from '../config/economy'
+import { loadUserProfile, getRoleFraming } from '../../utils/profileStorage'
 
 /**
  * 5 Crop Residue Choices:
@@ -260,7 +261,7 @@ export default function InWorldChoicePanel() {
           <span style={{ fontSize: '1.15rem' }}>🌾</span>
           <div>
             <div style={{ fontSize: '0.65rem', textTransform: 'uppercase', color: '#A5D6A7', fontWeight: 900, letterSpacing: '0.04em' }}>
-              Crop Residue Decision • {farmConfig?.acres || 5} ac
+              {getRoleFraming(loadUserProfile()?.role || 'farmer', t).decisionHeadline} • {farmConfig?.acres || 5} ac
             </div>
             <div style={{ fontSize: '0.86rem', fontWeight: 900 }}>
               Choose what to do with the straw

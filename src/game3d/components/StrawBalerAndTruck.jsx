@@ -5,21 +5,17 @@ import { useGame3D } from '../context/Game3DContext'
 import { STRAW_PILES_DATA } from './StrawPiles'
 import ModelWithFallback from '../assets/ModelLoader'
 
+const BALE_CYL_GEO = new THREE.CylinderGeometry(0.7, 0.7, 1.4, 12)
+const BALE_TORUS_GEO = new THREE.TorusGeometry(0.71, 0.02, 6, 16)
+const BALE_BODY_MAT = new THREE.MeshStandardMaterial({ color: '#F5B041', roughness: 0.9 })
+const BALE_STRAP_MAT = new THREE.MeshBasicMaterial({ color: '#212121' })
+
 function ProceduralRoundBale({ scale = 1.0, isHigh }) {
   return (
     <group scale={scale}>
-      <mesh rotation={[0, 0, Math.PI / 2]} position={[0, 0.65, 0]} castShadow={isHigh} receiveShadow={isHigh}>
-        <cylinderGeometry args={[0.7, 0.7, 1.4, 12]} />
-        <meshStandardMaterial color="#F5B041" roughness={0.9} />
-      </mesh>
-      <mesh rotation={[0, 0, Math.PI / 2]} position={[-0.35, 0.65, 0]}>
-        <torusGeometry args={[0.71, 0.02, 6, 16]} />
-        <meshBasicMaterial color="#212121" />
-      </mesh>
-      <mesh rotation={[0, 0, Math.PI / 2]} position={[0.35, 0.65, 0]}>
-        <torusGeometry args={[0.71, 0.02, 6, 16]} />
-        <meshBasicMaterial color="#212121" />
-      </mesh>
+      <mesh dispose={null} rotation={[0, 0, Math.PI / 2]} position={[0, 0.65, 0]} castShadow={isHigh} receiveShadow={isHigh} geometry={BALE_CYL_GEO} material={BALE_BODY_MAT} />
+      <mesh dispose={null} rotation={[0, 0, Math.PI / 2]} position={[-0.35, 0.65, 0]} geometry={BALE_TORUS_GEO} material={BALE_STRAP_MAT} />
+      <mesh dispose={null} rotation={[0, 0, Math.PI / 2]} position={[0.35, 0.65, 0]} geometry={BALE_TORUS_GEO} material={BALE_STRAP_MAT} />
     </group>
   )
 }

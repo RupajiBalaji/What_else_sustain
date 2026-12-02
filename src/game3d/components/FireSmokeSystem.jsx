@@ -348,14 +348,16 @@ export default function FireSmokeSystem() {
 
   return (
     <group name="FireSmokeSystemGroup">
-      {/* 1. Flickering Point Light (rich warm amber flame illuminating surroundings) */}
-      <pointLight
-        ref={lightRef}
-        color="#E65100"
-        intensity={0}
-        distance={12}
-        decay={2}
-      />
+      {/* 1. Flickering Point Light (High Tier Only to avoid multi-light shader cost on Low/Medium) */}
+      {qualityConfig?.tier === 'high' && (
+        <pointLight
+          ref={lightRef}
+          color="#E65100"
+          intensity={0}
+          distance={12}
+          decay={2}
+        />
+      )}
 
       {/* 2. Layered Fire Particles with Billboarding and Normal Blending (No Additive Blowout) */}
       <instancedMesh

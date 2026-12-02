@@ -88,11 +88,16 @@ function FarmSceneInner({ onSwitchToLite }) {
     return params.get('demo') === '1' || params.get('demo') === 'true'
   })
 
-  // Dynamic pixel ratio based on quality tier cap * dynamic resolution scale
+  // Dynamic pixel ratio based on quality tier cap * dynamic resolution scale (phones <= 1.5, low <= 1.0)
   const dpr = useMemo(() => {
     if (typeof window === 'undefined') return 1.0
     const nativeDpr = window.devicePixelRatio || 1
-    const maxCap = qualityConfig.maxPixelRatio || 1.25
+    const isPhone = window.innerWidth < 768 || 'ontouchstart' in window || navigator.maxTouchPoints > 0
+    const maxCap = qualityConfig.tier === 'low'
+      ? 1.0
+      : isPhone
+        ? Math.min(qualityConfig.maxPixelRatio || 1.25, 1.5)
+        : (qualityConfig.maxPixelRatio || 1.25)
     return Math.min(nativeDpr, maxCap) * (dprScale || 1.0)
   }, [qualityConfig, dprScale])
 

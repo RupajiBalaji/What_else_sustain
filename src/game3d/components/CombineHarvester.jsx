@@ -73,8 +73,8 @@ export function ProceduralHarvesterMesh({ isHigh, reelRef }) {
         <meshStandardMaterial color="#212121" roughness={0.9} />
       </mesh>
 
-      {/* 6. Straw Discharge Particle Glow at Rear */}
-      <pointLight position={[0, 0.8, -2.4]} intensity={0.5} color="#FFD54F" distance={4} />
+      {/* 6. Straw Discharge Particle Glow at Rear (High Tier Only) */}
+      {isHigh && <pointLight position={[0, 0.8, -2.4]} intensity={0.5} color="#FFD54F" distance={4} />}
     </>
   )
 }

@@ -140,12 +140,14 @@ export default function AirSensorPole({ position = [-8.5, 0, 38.0] }) {
             emissiveIntensity={1.2}
           />
         </mesh>
-        <pointLight
-          ref={beaconLightRef}
-          color={isHazardous ? '#FF1744' : '#00E676'}
-          intensity={1.2}
-          distance={12}
-        />
+        {quality === 'high' && (
+          <pointLight
+            ref={beaconLightRef}
+            color={isHazardous ? '#FF1744' : '#00E676'}
+            intensity={1.2}
+            distance={12}
+          />
+        )}
       </group>
 
       {/* 6. World-Space Digital Meter Display attached to pole */}

@@ -12,6 +12,11 @@ const WORMS_DATA = [
   { id: 'w6', x: -6, z: 22, rot: 0.5 }
 ]
 
+const WORM_BODY_GEO = new THREE.CylinderGeometry(0.06, 0.06, 0.7, 8)
+const WORM_HEAD_GEO = new THREE.SphereGeometry(0.07, 8, 8)
+const WORM_BODY_MAT = new THREE.MeshStandardMaterial({ color: '#F48FB1', roughness: 0.7 })
+const WORM_HEAD_MAT = new THREE.MeshStandardMaterial({ color: '#EC407A', roughness: 0.6 })
+
 function WigglingEarthworm({ data, progress, quality }) {
   const wormRef = useRef(null)
 
@@ -34,15 +39,9 @@ function WigglingEarthworm({ data, progress, quality }) {
       rotation={[0, data.rot, 0]}
     >
       {/* Segmented earthworm body (warm pink/rose) */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow={quality === 'high'}>
-        <cylinderGeometry args={[0.06, 0.06, 0.7, 8]} />
-        <meshStandardMaterial color="#F48FB1" roughness={0.7} />
-      </mesh>
+      <mesh dispose={null} rotation={[Math.PI / 2, 0, 0]} castShadow={quality === 'high'} geometry={WORM_BODY_GEO} material={WORM_BODY_MAT} />
       {/* Worm head */}
-      <mesh position={[0, 0, 0.38]}>
-        <sphereGeometry args={[0.07, 8, 8]} />
-        <meshStandardMaterial color="#EC407A" roughness={0.6} />
-      </mesh>
+      <mesh dispose={null} position={[0, 0, 0.38]} geometry={WORM_HEAD_GEO} material={WORM_HEAD_MAT} />
     </group>
   )
 }

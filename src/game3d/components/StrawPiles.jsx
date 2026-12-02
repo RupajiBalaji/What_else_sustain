@@ -152,14 +152,7 @@ function BurningPileFlames({ isBurning, burnProgress = 0 }) {
         </group>
       ))}
 
-      {/* Warm gentle flickering ground fire light (clamped to prevent over-exposure) */}
-      <pointLight
-        color="#E65100"
-        intensity={1.35 * Math.max(0.3, 1.0 - burnProgress * 0.4)}
-        distance={8}
-        decay={2}
-        position={[0, 0.5, 0]}
-      />
+      {/* Warm ground glow handled by FireSmokeSystem on High tier; avoid dynamic pointLight shader recompile on burn */}
     </group>
   )
 }

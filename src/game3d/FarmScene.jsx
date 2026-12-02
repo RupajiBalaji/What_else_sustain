@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react'
 import * as THREE from 'three'
-import { Canvas } from '@react-three/fiber'
+import { Canvas, useThree } from '@react-three/fiber'
 import { Game3DProvider, useGame3D } from './context/Game3DContext'
+import { SHARED_FLAME_MATERIAL } from './components/StrawPiles'
 import WorldEnvironment from './components/WorldEnvironment'
 import FarmField from './components/FarmField'
 import GrassTufts from './components/GrassTufts'
@@ -36,11 +37,37 @@ import PerformanceGovernor from './perf/PerformanceGovernor'
 import MemoryStatsOverlay, { MemoryStatsSampler } from './perf/MemoryStatsOverlay'
 import { OverlayManagerProvider } from './ui/OverlayManager'
 
+const PREWARM_PLANE_GEO = new THREE.PlaneGeometry(0.01, 0.01)
+
+function ShaderPrewarmer() {
+  const { gl, scene, camera } = useThree()
+  useEffect(() => {
+    const id = setTimeout(() => {
+      try {
+        gl.compile(scene, camera)
+      } catch {
+        // Safe fallback
+      }
+    }, 80)
+    return () => clearTimeout(id)
+  }, [gl, scene, camera])
+  return (
+    <mesh
+      position={[0, -100, 0]}
+      geometry={PREWARM_PLANE_GEO}
+      material={SHARED_FLAME_MATERIAL}
+      frustumCulled={false}
+      dispose={null}
+    />
+  )
+}
+
 function SceneContent() {
   const { activeAlternative } = useGame3D()
 
   return (
     <OverlayManagerProvider>
+      <ShaderPrewarmer />
       <PerformanceGovernor />
       <MemoryStatsSampler />
       <WorldEnvironment />

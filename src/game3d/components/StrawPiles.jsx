@@ -27,6 +27,64 @@ const EMBER_RING_GEO = new THREE.RingGeometry(1.2, 1.6, 16)
   g.dispose = () => {}
 })
 
+export const SHARED_FLAME_MATERIAL = new THREE.ShaderMaterial({
+  uniforms: {
+    uTime: { value: 0 },
+    uProgress: { value: 0 },
+    uCoreColor: { value: new THREE.Color('#FF6D00') },
+    uFlameColor: { value: new THREE.Color('#FF9800') },
+    uTipColor: { value: new THREE.Color('#FFC107') },
+    uEdgeColor: { value: new THREE.Color('#D84315') }
+  },
+  vertexShader: `
+    uniform float uTime;
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      vec3 pos = position;
+      float wave = sin(pos.y * 7.0 - uTime * 17.0) * 0.12 * vUv.y;
+      float sway = cos(pos.y * 5.0 - uTime * 12.0) * 0.09 * vUv.y;
+      pos.x += wave;
+      pos.z += sway;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime;
+    uniform float uProgress;
+    uniform vec3 uCoreColor;
+    uniform vec3 uFlameColor;
+    uniform vec3 uTipColor;
+    uniform vec3 uEdgeColor;
+    varying vec2 vUv;
+
+    void main() {
+      float widthAtY = (1.0 - pow(vUv.y, 1.25)) * pow(max(0.01, vUv.y), 0.32) * 1.9;
+      float distFromCenter = abs(vUv.x - 0.5) * 2.0;
+      float flicker = sin(uTime * 19.0 + vUv.y * 15.0) * 0.08 * vUv.y;
+      float flameShape = widthAtY + flicker - distFromCenter;
+      float alpha = smoothstep(-0.02, 0.20, flameShape);
+
+      if (alpha <= 0.01) discard;
+
+      vec3 col = mix(uCoreColor, uFlameColor, smoothstep(0.05, 0.40, vUv.y));
+      col = mix(col, uTipColor, smoothstep(0.40, 0.88, vUv.y));
+
+      float edgeFactor = smoothstep(0.12, 0.0, flameShape);
+      col = mix(col, uEdgeColor, edgeFactor * 0.65);
+
+      col = clamp(col, vec3(0.0), vec3(0.92, 0.72, 0.04));
+
+      float intensity = smoothstep(1.0, 0.80, uProgress) * 0.85 + 0.15;
+      gl_FragColor = vec4(col, alpha * 0.92 * intensity);
+    }
+  `,
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.NormalBlending,
+  side: THREE.DoubleSide
+})
+
 /**
  * Animated Layered Flames directly attached to burning piles.
  * Guarantees dynamic leaping tongues of fire on every quality tier,
@@ -48,71 +106,7 @@ function BurningPileFlames({ isBurning, burnProgress = 0 }) {
     }
   }, [isBurning])
 
-  const flameMaterial = useMemo(() => {
-    return new THREE.ShaderMaterial({
-      uniforms: {
-        uTime: { value: 0 },
-        uProgress: { value: burnProgress },
-        uCoreColor: { value: new THREE.Color('#FF6D00') }, // Vivid deep fiery orange core (no white/cream)
-        uFlameColor: { value: new THREE.Color('#FF9800') }, // Fiery amber-orange body
-        uTipColor: { value: new THREE.Color('#FFC107') }, // Pure golden yellow tips
-        uEdgeColor: { value: new THREE.Color('#D84315') } // Crimson red-orange edges
-      },
-      vertexShader: `
-        uniform float uTime;
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          vec3 pos = position;
-          // Turbulent vertical wave flutter
-          float wave = sin(pos.y * 7.0 - uTime * 17.0) * 0.12 * vUv.y;
-          float sway = cos(pos.y * 5.0 - uTime * 12.0) * 0.09 * vUv.y;
-          pos.x += wave;
-          pos.z += sway;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform float uTime;
-        uniform float uProgress;
-        uniform vec3 uCoreColor;
-        uniform vec3 uFlameColor;
-        uniform vec3 uTipColor;
-        uniform vec3 uEdgeColor;
-        varying vec2 vUv;
-
-        void main() {
-          // Flame tongue shape: organic teardrop tapering to zero at tips and edges
-          float widthAtY = (1.0 - pow(vUv.y, 1.25)) * pow(max(0.01, vUv.y), 0.32) * 1.9;
-          float distFromCenter = abs(vUv.x - 0.5) * 2.0;
-          float flicker = sin(uTime * 19.0 + vUv.y * 15.0) * 0.08 * vUv.y;
-          float flameShape = widthAtY + flicker - distFromCenter;
-          float alpha = smoothstep(-0.02, 0.20, flameShape);
-
-          if (alpha <= 0.01) discard;
-
-          // Color gradient: deep orange core -> amber body -> yellow tips only
-          vec3 col = mix(uCoreColor, uFlameColor, smoothstep(0.05, 0.40, vUv.y));
-          col = mix(col, uTipColor, smoothstep(0.40, 0.88, vUv.y));
-
-          // Edge rim with red-orange crimson
-          float edgeFactor = smoothstep(0.12, 0.0, flameShape);
-          col = mix(col, uEdgeColor, edgeFactor * 0.65);
-
-          // Strictly clamp color values: zero pixels reach pure white (all channels capped <= 0.90)
-          col = clamp(col, vec3(0.0), vec3(0.92, 0.72, 0.04));
-
-          // Gradually subsides in the very last quarter as pile turns to ash
-          float intensity = smoothstep(1.0, 0.80, uProgress) * 0.85 + 0.15;
-          gl_FragColor = vec4(col, alpha * 0.92 * intensity);
-        }
-      `,
-      transparent: true,
-      depthWrite: false,
-      blending: THREE.NormalBlending,
-      side: THREE.DoubleSide
-    })
-  }, [])
+  const flameMaterial = SHARED_FLAME_MATERIAL
 
   useFrame(({ clock }) => {
     if (typeof window !== 'undefined' && window.__wes_debug) {

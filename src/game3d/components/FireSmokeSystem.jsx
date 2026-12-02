@@ -1,6 +1,6 @@
 import React, { useMemo, useRef, useEffect } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
+import { useFrame, useThree } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import { STRAW_PILES_DATA } from './StrawPiles'
 
@@ -335,14 +335,22 @@ export default function FireSmokeSystem() {
     }
   })
 
-  // Texture cleanup on unmount
+  // Pre-upload particle textures behind loading screen and dispose on unmount
+  const { gl } = useThree()
   useEffect(() => {
+    try {
+      gl.initTexture(fireTexture)
+      gl.initTexture(smokeTexture)
+      gl.initTexture(emberTexture)
+    } catch {
+      // Safe fallback
+    }
     return () => {
       fireTexture.dispose()
       smokeTexture.dispose()
       emberTexture.dispose()
     }
-  }, [fireTexture, smokeTexture, emberTexture])
+  }, [gl, fireTexture, smokeTexture, emberTexture])
 
   const leadPile = STRAW_PILES_DATA.find((p) => ignitedPiles.includes(p.id)) || STRAW_PILES_DATA[0]
 

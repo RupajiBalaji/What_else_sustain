@@ -147,7 +147,7 @@ export default function MemoryStatsOverlay() {
       <div>FPS: <strong style={{ color: '#4ADE80' }}>{stats.fps}</strong> | p95: <strong>{stats.p95Ms}ms</strong> | max5s: <strong style={{ color: '#FACC15' }}>{stats.maxMs}ms</strong></div>
       <div>Calls: <strong style={{ color: '#FACC15' }}>{stats.calls}</strong> | Tris: <strong style={{ color: '#4ADE80' }}>{stats.triangles.toLocaleString()}</strong></div>
       <div>Geom: <strong>{stats.geometries}</strong> | Tex: <strong>{stats.textures}</strong> | Overlays: <strong>{stats.activeOverlays}</strong></div>
-      <div>JS Heap: <strong>{stats.jsHeapMb !== null ? `${stats.jsHeapMb} MB` : 'N/A'}</strong> | DPR: <strong>{Math.round(dprScale * 100)}%</strong></div>
+      <div>JS Heap: <strong>{stats.jsHeapMb !== null ? `${stats.jsHeapMb} MB` : 'N/A'}</strong> | DPR: <strong>{Math.round(dprScale * 100)}%</strong> | Tier: <strong data-testid="perf-tier-value" style={{ color: '#60A5FA', textTransform: 'uppercase' }}>{quality}</strong></div>
     </div>
   )
 }

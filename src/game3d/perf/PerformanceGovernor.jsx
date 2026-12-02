@@ -37,6 +37,7 @@ export default function PerformanceGovernor() {
   const mountTimeRef = useRef(performance.now())
   const belowTargetDurationRef = useRef(0)
   const aboveTargetDurationRef = useRef(0)
+  const lastDowngradeTimeRef = useRef(0)
 
   // Target determination
   const isMobile = typeof window !== 'undefined' && (
@@ -90,14 +91,14 @@ export default function PerformanceGovernor() {
 
     const deltaSec = deltaMs / 1000
 
-    // Strict Requirement: Require sustained low frames (average under 24 fps for 5 seconds) before downgrading
-    if (currentFps < 24 && currentFps > 5) {
+    // Hysteresis: downgrade when < 22 fps for 3s; upgrade only when >= 36 fps for 3s (and 8s after any downgrade)
+    if (currentFps < 22 && currentFps > 5) {
       belowTargetDurationRef.current += deltaSec
       aboveTargetDurationRef.current = 0
 
-      // Stays below 24 fps for 5.0 consecutive seconds: step down one tier at a time
-      if (belowTargetDurationRef.current >= 5.0) {
+      if (belowTargetDurationRef.current >= 3.0) {
         belowTargetDurationRef.current = 0
+        lastDowngradeTimeRef.current = now
 
         // Step down one tier at a time
         if (dprScale > 0.85) {
@@ -113,12 +114,12 @@ export default function PerformanceGovernor() {
           triggerToast('Adjusted graphics for smooth play')
         }
       }
-    } else if (currentFps >= 32) {
+    } else if (currentFps >= 36 && (now - lastDowngradeTimeRef.current) >= 8000) {
       aboveTargetDurationRef.current += deltaSec
       belowTargetDurationRef.current = 0
 
-      // Stable above target for 10 consecutive seconds: step up carefully
-      if (aboveTargetDurationRef.current >= 10.0) {
+      // Stable above hysteresis ceiling for 3.0 consecutive seconds: step up carefully
+      if (aboveTargetDurationRef.current >= 3.0) {
         aboveTargetDurationRef.current = 0
 
         if (dprScale < 1.0) {

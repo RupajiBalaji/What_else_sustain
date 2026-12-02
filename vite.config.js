@@ -22,7 +22,8 @@ export default defineConfig({
         manualChunks: {
           'vendor-framer': ['framer-motion'],
           'vendor-howler': ['howler'],
-          'vendor-three': ['three', '@react-three/fiber', '@react-three/drei']
+          'vendor-three': ['three'],
+          'vendor-r3f': ['@react-three/fiber', '@react-three/drei']
         }
       }
     }

@@ -11,11 +11,11 @@ import scenariosData from './data/scenarios.json'
 // 3D Game World Mode (Code-split for instant Lite mode loading)
 const FarmScene = lazy(() => import('./game3d/FarmScene'))
 
-// Lite Mode (2D Cartoon Map & Playable Scenarios)
-import VillageMapHome from './game/VillageMapHome'
-import PlayableFarmScenario from './game/PlayableFarmScenario'
-import PlayablePlasticScenario from './game/PlayablePlasticScenario'
-import KidPledgeScreen from './game/KidPledgeScreen'
+// Lite Mode (2D Cartoon Map & Playable Scenarios — lazy-loaded only when Lite mode is active)
+const VillageMapHome = lazy(() => import('./game/VillageMapHome'))
+const PlayableFarmScenario = lazy(() => import('./game/PlayableFarmScenario'))
+const PlayablePlasticScenario = lazy(() => import('./game/PlayablePlasticScenario'))
+const KidPledgeScreen = lazy(() => import('./game/KidPledgeScreen'))
 
 // Lazy-load sub-screens for fast first load on slow 3G networks
 const ScenarioPlayer = lazy(() => import('./components/ScenarioPlayer'))

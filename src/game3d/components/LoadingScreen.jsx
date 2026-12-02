@@ -19,10 +19,9 @@ const SUSTAINABILITY_TIPS = [
 export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, setFarmConfig, scenarioData }) {
   const { t } = useLanguage()
   const [showYourFarm, setShowYourFarm] = useState(false)
-  const { progress: dreiProgress, active } = useProgress()
+  const { progress: dreiProgress, active, total } = useProgress()
   const [tipIndex, setTipIndex] = useState(0)
   const [isTouchDevice, setIsTouchDevice] = useState(false)
-  const [minProgress, setMinProgress] = useState(15)
   const [classCode, setClassCode] = useState(() => {
     try {
       return safeStorage.getItem('wes_student_class_code') || ''
@@ -34,7 +33,6 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
 
   const [forceReady, setForceReady] = useState(false)
 
-  // Smoothly increment a baseline floor so the bar looks lively while downloading
   useEffect(() => {
     setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0)
 
@@ -42,24 +40,19 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
       setTipIndex((prev) => (prev + 1) % SUSTAINABILITY_TIPS.length)
     }, 3800)
 
-    const progressTimer = setInterval(() => {
-      setMinProgress((p) => (p < 100 ? p + 8 : 100))
-    }, 200)
-
     const forceTimer = setTimeout(() => {
       setForceReady(true)
     }, 6000)
 
     return () => {
       clearInterval(tipTimer)
-      clearInterval(progressTimer)
       clearTimeout(forceTimer)
     }
   }, [])
 
-  // Calculate actual combined progress
-  const actualProgress = Math.max(minProgress, Math.round(dreiProgress || 0))
-  const isReady = forceReady || actualProgress >= 100 || (!active && actualProgress >= 75)
+  // Honest progress from THREE.DefaultLoadingManager (no fake timer delay)
+  const actualProgress = !active || total === 0 ? 100 : Math.min(100, Math.round(dreiProgress || 0))
+  const isReady = forceReady || !active || actualProgress >= 100
 
   const handleClassCodeChange = async (val) => {
     const clean = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)

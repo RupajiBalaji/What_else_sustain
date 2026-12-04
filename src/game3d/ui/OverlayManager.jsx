@@ -437,8 +437,11 @@ export function ManagedOverlay({
     id === 'reputation_flag'
   )
 
-  // Hide completely while ANY modal, season report, or rewind effect is active
+  // Hide completely while ANY modal, season report, rewind effect, or ?hideUi=1 is active
   if (isRewinding || isAnyModalOpen || showSeasonReport || !visible) {
+    return null
+  }
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hideUi') === '1') {
     return null
   }
 

@@ -203,6 +203,7 @@ export default function InWorldChoicePanel() {
   }, [isVisible, activeOption, setSelectedId])
 
   if (!isVisible || typeof document === 'undefined') return null
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hideUi') === '1') return null
 
   // Fixed screen position: Right card on desktop, bottom sheet on mobile.
   // Dark, calm, minimal aesthetic matching serious product direction (Zero white box!).

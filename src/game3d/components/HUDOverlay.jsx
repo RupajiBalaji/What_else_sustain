@@ -244,6 +244,10 @@ export default function HUDOverlay({ onSwitchToLite }) {
     }
   }
 
+  if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hideUi') === '1') {
+    return null
+  }
+
   return (
     <div
       style={{

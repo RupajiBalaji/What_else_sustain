@@ -93,10 +93,10 @@ body.lang-hi {
 @media screen and (min-width: 600px) {
   body {
     background: radial-gradient(circle at 50% 20%, #E3DEC9, #D4CEB6);
-    padding: 20px 0;
   }
 
   .app-container {
+    margin: 20px auto;
     border-radius: 28px;
     box-shadow: 0 12px 40px rgba(11, 61, 46, 0.18);
     border: 1.5px solid var(--color-border);

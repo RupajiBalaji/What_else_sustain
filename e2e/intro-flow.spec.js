@@ -71,6 +71,8 @@ test.describe('Round 6 Intro & Profile Flow', () => {
     // 1. Visit "/" -> IntroPage must paint without loading FarmScene, vendor-three, or vendor-r3f
     await page.goto('/')
     await page.locator('[data-testid="intro-page"]').waitFor({ state: 'visible', timeout: 15000 })
+    const introTop = await page.locator('[data-testid="intro-page"]').evaluate((el) => el.getBoundingClientRect().top)
+    expect(introTop, 'IntroPage must start at y=0 with no top cream strip').toBe(0)
     await expect(page.locator('[data-testid="intro-tagline"]')).toContainText('Make the mistake. Understand it. Choose what else.')
     await expect(page.locator('[data-testid="intro-verified-stat"]')).toContainText('NPMCR')
     expect(hasForbidden3DChunk(early3DRequests), `3D chunks must NOT load before Enter/idle prefetch: ${early3DRequests.join(', ')}`).toBe(false)

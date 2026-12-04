@@ -12,6 +12,7 @@ Measured on commit `6507e01` using `?perf=1&noFpsFallback=1` and `PerformanceObs
   - `vendor-r3f-*.js`: `476.27 KB` (`151.65 KB` gzip) — parallel chunk
   - `FarmScene-*.js`: `331.79 KB` (`92.23 KB` gzip)
   - `index-*.js`: `103.84 KB` (`30.51 KB` gzip) — **down 34.5%** from `158.51 KB` after lazy-loading Lite mode
+- **Intro Page (`/`) Initial Transferred KB** (before Enter / 3s idle prefetch): **`115.23 KB`** (down from **`382.94 KB`**, `-69.9%`; `vendor-three`, `vendor-r3f`, and `FarmScene` are NOT preloaded or fetched until 3s idle or Enter hover/click)
 - **Time to Start button**: **`820 ms`** (Phone `360x640`, down from `4,126 ms`), **`1,006 ms`** (Desktop `1366x768`, down from `6,112 ms`)
 - **Time to First Interactive (`in-world-choice-panel`)**: **`6,607 ms`** (Phone `360x640`, down from `9,388 ms`), **`15,135 ms`** (Desktop `1366x768`, down from `16,232 ms`)
 

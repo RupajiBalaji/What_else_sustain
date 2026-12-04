@@ -49,10 +49,14 @@ test.describe('Round 6 Intro & Profile Flow', () => {
   test('intro paints without loading FarmScene, checks layout, completes Farmer/Student/Citizen forms, and supports returning user & bypass links', async ({ page }) => {
     test.setTimeout(120000)
 
-    const chunkRequests = []
+    const hasForbidden3DChunk = (urls) =>
+      urls.some((u) => /FarmScene|vendor-three|vendor-r3f/i.test(u))
+
+    const early3DRequests = []
+    let trackEarly = true
     page.on('request', (req) => {
-      if (req.url().includes('FarmScene')) {
-        chunkRequests.push(req.url())
+      if (trackEarly && /FarmScene|vendor-three|vendor-r3f/i.test(req.url())) {
+        early3DRequests.push(req.url())
       }
     })
 
@@ -64,12 +68,16 @@ test.describe('Round 6 Intro & Profile Flow', () => {
       try { localStorage.clear(); sessionStorage.clear(); sessionStorage.setItem('wes_no_fps_fallback', '1') } catch {}
     })
 
-    // 1. Visit "/" -> IntroPage must paint without loading FarmScene chunk
+    // 1. Visit "/" -> IntroPage must paint without loading FarmScene, vendor-three, or vendor-r3f
     await page.goto('/')
     await page.locator('[data-testid="intro-page"]').waitFor({ state: 'visible', timeout: 15000 })
     await expect(page.locator('[data-testid="intro-tagline"]')).toContainText('Make the mistake. Understand it. Choose what else.')
     await expect(page.locator('[data-testid="intro-verified-stat"]')).toContainText('NPMCR')
-    expect(chunkRequests.length, 'FarmScene must NOT load before Enter').toBe(0)
+    expect(hasForbidden3DChunk(early3DRequests), `3D chunks must NOT load before Enter/idle prefetch: ${early3DRequests.join(', ')}`).toBe(false)
+    // Negative control: check must fail when vendor-three or vendor-r3f is present
+    expect(hasForbidden3DChunk(['/assets/vendor-three-test.js'])).toBe(true)
+    expect(hasForbidden3DChunk(['/assets/vendor-r3f-test.js'])).toBe(true)
+    trackEarly = false
 
     await checkVisibleElementsNoOverlapOrClip(page)
 

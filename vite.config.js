@@ -17,13 +17,31 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 1400,
+    modulePreload: {
+      resolveDependencies: (_filename, deps) =>
+        deps.filter((d) => !/vendor-three|vendor-r3f|FarmScene/i.test(d))
+    },
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-framer': ['framer-motion'],
-          'vendor-howler': ['howler'],
-          'vendor-three': ['three'],
-          'vendor-r3f': ['@react-three/fiber', '@react-three/drei']
+        manualChunks(id) {
+          if (id.includes('preload-helper')) return 'vendor-react'
+          if (!id.includes('node_modules')) return undefined
+          if (/[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/.test(id)) {
+            return 'vendor-react'
+          }
+          if (/[\\/]node_modules[\\/]three[\\/]/.test(id)) {
+            return 'vendor-three'
+          }
+          if (/[\\/]node_modules[\\/]@react-three[\\/]/.test(id)) {
+            return 'vendor-r3f'
+          }
+          if (/[\\/]node_modules[\\/]framer-motion[\\/]/.test(id)) {
+            return 'vendor-framer'
+          }
+          if (/[\\/]node_modules[\\/]howler[\\/]/.test(id)) {
+            return 'vendor-howler'
+          }
+          return undefined
         }
       }
     }

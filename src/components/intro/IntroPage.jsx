@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import scenariosData from '../../data/scenarios.json'
 import { useLanguage } from '../../context/LanguageContext'
 import { logSessionEvent } from '../../utils/profileStorage'
@@ -31,6 +31,13 @@ export default function IntroPage({
 }) {
   const { language, setLanguage, t } = useLanguage()
   const [backendReady, setBackendReady] = useState(true)
+  const prefetchedRef = useRef(false)
+
+  const prefetch3D = useCallback(() => {
+    if (prefetchedRef.current) return
+    prefetchedRef.current = true
+    import('../../game3d/FarmScene').catch(() => {})
+  }, [])
 
   const verifiedStat = useMemo(() => extractVerifiedBurnStat(scenariosData), [])
 
@@ -41,6 +48,9 @@ export default function IntroPage({
     const timer = setTimeout(() => {
       if (!cancelled) setBackendReady(false)
     }, 350)
+    const prefetchTimer = setTimeout(() => {
+      if (!cancelled) prefetch3D()
+    }, 3000)
 
     fetch('/api/health', { signal: controller.signal })
       .then((res) => {
@@ -54,9 +64,10 @@ export default function IntroPage({
     return () => {
       cancelled = true
       clearTimeout(timer)
+      clearTimeout(prefetchTimer)
       controller.abort()
     }
-  }, [language])
+  }, [language, prefetch3D])
 
   return (
     <div
@@ -171,6 +182,8 @@ export default function IntroPage({
                   type="button"
                   data-testid="intro-continue-button"
                   onClick={onContinueExisting}
+                  onMouseEnter={prefetch3D}
+                  onFocus={prefetch3D}
                   style={{
                     backgroundColor: '#E09F3E',
                     color: '#0E1216',
@@ -207,6 +220,8 @@ export default function IntroPage({
                 type="button"
                 data-testid="intro-enter-button"
                 onClick={onEnter}
+                onMouseEnter={prefetch3D}
+                onFocus={prefetch3D}
                 style={{
                   backgroundColor: '#E09F3E',
                   color: '#0E1216',

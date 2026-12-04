@@ -1,4 +1,4 @@
-import { safeStorage } from './safeStorage'
+import { safeStorage } from './safeStorage.js'
 
 const PROFILE_STORAGE_KEY = 'wes_user_profile'
 const SESSION_ID_KEY = 'wes_session_id'

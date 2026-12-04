@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useMemo } from 'react'
+import React, { useRef, useEffect, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
@@ -118,6 +118,9 @@ export default function CinematicCamera() {
     ignitedPiles,
     seasonPhase,
     activeAlternative,
+    isWatchingVillage,
+    setIsWatchingVillage,
+    isRewinding,
     playerPositionRef,
     registerCameraControls,
     invertLook,
@@ -146,6 +149,19 @@ export default function CinematicCamera() {
   // "Watch the village" timer and state
   const watchVillageEndTimeRef = useRef(0)
   const isWatchingVillageRef = useRef(false)
+  const prevAltRef = useRef(null)
+
+  const endWatchVillage = useCallback(() => {
+    const wasWatching = isWatchingVillageRef.current || watchVillageEndTimeRef.current > 0
+    isWatchingVillageRef.current = false
+    watchVillageEndTimeRef.current = 0
+    if (wasWatching) {
+      targetYawRef.current = 0.0
+      targetPitchRef.current = 0.32
+      targetDistanceRef.current = 5.8
+      setIsWatchingVillage?.(false)
+    }
+  }, [setIsWatchingVillage])
 
   // Input drag tracking
   const isDraggingRef = useRef(false)
@@ -174,13 +190,13 @@ export default function CinematicCamera() {
       rotate: (deltaYaw) => {
         isEasingPhaseRef.current = false
         hasUserInteractedRef.current = true
-        watchVillageEndTimeRef.current = 0
+        endWatchVillage()
         targetYawRef.current += deltaYaw
       },
       pitch: (deltaPitch) => {
         isEasingPhaseRef.current = false
         hasUserInteractedRef.current = true
-        watchVillageEndTimeRef.current = 0
+        endWatchVillage()
         targetPitchRef.current = Math.max(-0.1745, Math.min(1.0472, targetPitchRef.current + deltaPitch))
       },
       zoom: (deltaDist) => {
@@ -190,8 +206,7 @@ export default function CinematicCamera() {
       reset: () => {
         isEasingPhaseRef.current = false
         hasUserInteractedRef.current = true
-        isWatchingVillageRef.current = false
-        watchVillageEndTimeRef.current = 0
+        endWatchVillage()
         targetYawRef.current = 0.0
         targetPitchRef.current = 0.32
         targetDistanceRef.current = 5.8
@@ -385,6 +400,7 @@ export default function CinematicCamera() {
   useEffect(() => {
     if (seasonPhase !== lastPhaseRef.current) {
       lastPhaseRef.current = seasonPhase
+      endWatchVillage()
       if (seasonPhase === 'decision') {
         hasUserInteractedRef.current = false
         isEasingPhaseRef.current = true
@@ -408,10 +424,19 @@ export default function CinematicCamera() {
         }
       }
     }
-  }, [seasonPhase, size.width, size.height])
+  }, [seasonPhase, size.width, size.height, endWatchVillage])
 
   useEffect(() => {
-    if (!activeAlternative) return
+    const prevAlt = prevAltRef.current
+    prevAltRef.current = activeAlternative
+    if (!activeAlternative) {
+      if (prevAlt && seasonPhase !== 'decision') {
+        targetYawRef.current = 0.0
+        targetPitchRef.current = 0.32
+        targetDistanceRef.current = 5.8
+      }
+      return
+    }
     isEasingPhaseRef.current = true
     easingEndTimeRef.current = performance.now() + 2000
     const isPortrait = size.width < size.height
@@ -442,6 +467,9 @@ export default function CinematicCamera() {
     if (burnState !== lastBurnStateRef.current) {
       const prevBurn = lastBurnStateRef.current
       lastBurnStateRef.current = burnState
+      if (prevBurn === 'consequence' && burnState !== 'consequence') {
+        endWatchVillage()
+      }
       // Only ease camera when initially entering the burn sequence from non-burn state
       if ((burnState === 'lighting' || burnState === 'burning') && prevBurn !== 'lighting' && prevBurn !== 'burning') {
         isEasingPhaseRef.current = true
@@ -456,7 +484,24 @@ export default function CinematicCamera() {
         springArmDistRef.current = targetDistanceRef.current
       }
     }
-  }, [burnState, size.width, size.height])
+  }, [burnState, size.width, size.height, endWatchVillage])
+
+  // Sync with context isWatchingVillage & rewind, and clear on unmount
+  useEffect(() => {
+    if (!isWatchingVillage && isWatchingVillageRef.current) {
+      endWatchVillage()
+    }
+  }, [isWatchingVillage, endWatchVillage])
+
+  useEffect(() => {
+    if (isRewinding) {
+      endWatchVillage()
+    }
+  }, [isRewinding, endWatchVillage])
+
+  useEffect(() => {
+    return () => endWatchVillage()
+  }, [endWatchVillage])
 
   // Mouse drag, wheel zoom, touch drag, and R-key listener
   useEffect(() => {
@@ -471,7 +516,7 @@ export default function CinematicCamera() {
       lastPointerRef.current = { x: e.clientX, y: e.clientY }
       // User manual interaction cancels any active auto-easing
       isEasingPhaseRef.current = false
-      watchVillageEndTimeRef.current = 0
+      endWatchVillage()
     }
 
     const handlePointerMove = (e) => {
@@ -526,7 +571,7 @@ export default function CinematicCamera() {
       if (e.code === 'KeyR') {
         isEasingPhaseRef.current = false
         hasUserInteractedRef.current = true
-        watchVillageEndTimeRef.current = 0
+        endWatchVillage()
         targetYawRef.current = 0.0
         targetPitchRef.current = 0.32
         targetDistanceRef.current = 5.8
@@ -651,7 +696,7 @@ export default function CinematicCamera() {
 
     // Check if "Watch the village" timer expired
     if (watchVillageEndTimeRef.current > 0 && now > watchVillageEndTimeRef.current) {
-      watchVillageEndTimeRef.current = 0
+      endWatchVillage()
     }
 
     // 2. SMOOTH ORBIT CAMERA DAMPING (Frame-rate independent damping)
@@ -674,7 +719,7 @@ export default function CinematicCamera() {
       hasUserInteractedRef.current = true
     }
 
-    if (isWatchingVillageRef.current) {
+    if (isWatchingVillageRef.current && watchVillageEndTimeRef.current > 0 && now <= watchVillageEndTimeRef.current) {
       _lookTarget.set(-3.5, 2.0, 44.0)
     } else if (activeAlternative) {
       if (activeAlternative === 'happy_seeder') {
@@ -698,7 +743,7 @@ export default function CinematicCamera() {
       // During decision phase initial framing, adjust look target to frame both straw pile and choice panel cleanly
       const isMobile = size.width < 680
       if (isMobile) {
-        _lookTarget.set(-2.2, -1.6, 11.5)
+        _lookTarget.set(-1.8, 0.0, 11.2)
       } else if (size.width < 900) {
         _lookTarget.set(-5.2, 1.4, 10.0)
       } else {

@@ -775,6 +775,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     })
 
     // Advance to season report
+    setIsWatchingVillage(false)
+    setWatchVillageProgress(0)
     logSessionEvent('season_completed', { choice: choiceKey, rank: rank.rank, netSeasonBalance })
     setSeasonPhase('season_report')
     setShowSeasonReport(true)
@@ -1277,6 +1279,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         resetCamera,
         watchVillage,
         isWatchingVillage,
+        setIsWatchingVillage,
         watchVillageProgress,
         burnState,
         burnProgress,

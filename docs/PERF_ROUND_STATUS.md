@@ -14,4 +14,4 @@ Base commit: `a367e66`
 | P5 | DONE | `add5ec5` | 10s upgrade, 24/32fps threshold, no tier in `?perf=1` | 3s stable upgrade (`>=36fps`), `<22fps` downgrade, 8s cooldown, tier in `?perf=1` | Added hysteresis & cooldown in `PerformanceGovernor.jsx`; added `perf-tier-value` to `MemoryStatsOverlay.jsx`. |
 | P6 | DONE | `6507e01` | First-burn `maxFrameMs`: 922.7 ms (Phone) / 640.4 ms (Desktop) | First-burn `maxFrameMs`: 71.1 ms (Phone) / 355.0 ms (Desktop) | Hoisted `SHARED_FLAME_MATERIAL` + `ShaderPrewarmer` `gl.compile` + `gl.initTexture` behind loading screen. |
 | P7 | DONE | `7c673eb` | — | `docs/PERF_AFTER.md` + `e2e/perf-caps.spec.js` + `tests/unit/perfCaps.test.js` | Recorded after-numbers with software-rendering disclaimer; added draw-call & particle-cap regression tests. |
-| P8 | DONE | `HEAD` | — | Full 6-viewport suite run at end | Reported below and in `docs/PERF_ROUND_STATUS.md`. |
+| P8 | DONE | `e8b3c33` | — | Full 6-viewport suite run at end | Reported below and in `docs/PERF_ROUND_STATUS.md`. |

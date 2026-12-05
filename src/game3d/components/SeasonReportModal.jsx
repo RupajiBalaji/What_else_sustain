@@ -7,6 +7,7 @@ import { sound } from '../../game/soundManager'
 import { shareOrDownloadCard } from '../../utils/shareCard'
 import { loadUserProfile, getRoleFraming } from '../../utils/profileStorage'
 import { useLanguage } from '../../context/LanguageContext'
+import { formatSignedRupees } from '../../utils/formatCurrency'
 
 export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpenAchievements }) {
   const { t } = useLanguage()
@@ -175,7 +176,7 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#37474F', marginBottom: '3px' }}>
               <span>Crop Harvest Sale:</span>
-              <strong style={{ color: '#2E7D32' }}>+₹{Math.round(cropRevenue * (counterAnim / 100)).toLocaleString('en-IN')}</strong>
+              <strong style={{ color: '#2E7D32' }}>{formatSignedRupees(Math.round(cropRevenue * (counterAnim / 100)))}</strong>
             </div>
             {operatingCost > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.82rem', color: '#37474F', marginBottom: '3px' }}>

@@ -21,6 +21,7 @@ import {
 import { STRAW_PILES_DATA } from '../config/strawData'
 import { useLanguage } from '../../context/LanguageContext'
 import { fetchScenarioDirector, REGIONAL_DEFAULTS } from '../../services/directorClient'
+import { formatSignedRupees } from '../../utils/formatCurrency'
 
 const Game3DContext = createContext(null)
 
@@ -708,14 +709,13 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     else if (compositeScore >= GAME_BALANCE.RANKS.A.minScore) rank = GAME_BALANCE.RANKS.A
     else if (compositeScore >= GAME_BALANCE.RANKS.B.minScore) rank = GAME_BALANCE.RANKS.B
 
-    const baleSign = decisionRevenue >= 0 ? '+' : ''
     const summaryText =
       choiceKey === 'burn'
         ? `Stubble was burnt. Heavy smog drifted into the village, and soil microbes perished (-₹${Math.abs(decisionRevenue).toLocaleString('en-IN')} fertilizer drain, game estimate).`
         : choiceKey === 'happy_seeder'
         ? `Happy Seeder zero-till drilling preserved field moisture and kept the village skies pure (-₹${Math.abs(decisionRevenue).toLocaleString('en-IN')} hire across ${acres} ac, game estimate).`
         : choiceKey === 'bale_sell'
-        ? `Residue was baled and sold to the bio-energy refinery (${baleSign}₹${decisionRevenue.toLocaleString('en-IN')} net across ${acres} ac; Punjab range -₹200 to +₹800/ac, Source: PAU & MNRE).`
+        ? `Residue was baled and sold to the bio-energy refinery (${formatSignedRupees(decisionRevenue)} net across ${acres} ac; Punjab range -₹200 to +₹800/ac, Source: PAU & MNRE).`
         : choiceKey === 'mulch'
         ? `Mulching shielded topsoil moisture, nurtured earthworms, and boosted next season root vitality (-₹${Math.abs(decisionRevenue).toLocaleString('en-IN')} across ${acres} ac, game estimate).`
         : `Compost (bio-decomposer) converted straw into fertile organic humus (-₹${Math.abs(decisionRevenue).toLocaleString('en-IN')} across ${acres} ac, game estimate).`

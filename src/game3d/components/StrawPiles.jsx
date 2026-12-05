@@ -359,7 +359,7 @@ export default function StrawPiles() {
 
   return (
     <group name="StrawPilesGroup">
-      {STRAW_PILES_DATA.map((pile) => {
+      {STRAW_PILES_DATA.map((pile, idx) => {
         const isSelected = interactionTarget?.id === pile.id
         const isNearest = nearestPileInfo?.id === pile.id
         const isIgnited = ignitedPiles?.length
@@ -377,6 +377,15 @@ export default function StrawPiles() {
           heightScale = Math.max(0.2, 1.0 - (alternativeProgress || 0) * 0.8)
         } else if (isComposting) {
           heightScale = Math.max(0.35, 1.0 - (alternativeProgress || 0) * 0.65)
+        } else if (activeAlternative === 'bale_sell' && idx < 6) {
+          const p = alternativeProgress || 0
+          const visitP = ((idx + 0.5) / 6) * 0.32
+          if (p >= visitP + 0.025) {
+            return null
+          }
+          if (p >= visitP) {
+            heightScale = Math.max(0.05, 1.0 - (p - visitP) / 0.025)
+          }
         }
 
         // Palette: Rich golden straw normally, charred ash when burnt (no neon orange cone)
@@ -396,8 +405,8 @@ export default function StrawPiles() {
           ? '#FFB74D'
           : '#E59866'
 
-        // Hide original piles during Bale & Sell as they are replaced by round bales
-        if (activeAlternative === 'bale_sell' && (alternativeProgress || 0) > 0.45) {
+        // Hide remaining background piles mid-way through Bale & Sell
+        if (activeAlternative === 'bale_sell' && idx >= 6 && (alternativeProgress || 0) > 0.45) {
           return null
         }
 

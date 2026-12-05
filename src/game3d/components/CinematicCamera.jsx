@@ -725,7 +725,16 @@ export default function CinematicCamera() {
       if (activeAlternative === 'happy_seeder') {
         _lookTarget.set(-2.6, 1.0, 12.2)
       } else if (activeAlternative === 'bale_sell') {
-        _lookTarget.set(0.8, 1.1, 12.5)
+        const altTarget = typeof window !== 'undefined' ? window.__wes_alt_targets?.bale_sell : null
+        if (altTarget) {
+          _lookTarget.set(
+            altTarget.x * 0.58 + pPos.x * 0.42,
+            1.15,
+            altTarget.z * 0.58 + pPos.z * 0.42
+          )
+        } else {
+          _lookTarget.set(0.8, 1.1, 12.5)
+        }
       } else if (activeAlternative === 'mulch') {
         _lookTarget.set(-3.2, 0.9, 12.2)
       } else {

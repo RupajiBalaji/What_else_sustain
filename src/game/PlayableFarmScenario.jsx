@@ -5,6 +5,7 @@ import { useGame } from '../context/GameContext'
 import SproutMascot from './SproutMascot'
 import { sound } from './soundManager'
 import scenariosData from '../data/scenarios.json'
+import { formatSignedRupees } from '../utils/formatCurrency'
 import './cartoonGame.css'
 
 export default function PlayableFarmScenario({ onExit, onTakePledge }) {
@@ -504,7 +505,7 @@ export default function PlayableFarmScenario({ onExit, onTakePledge }) {
                 <div style={{ flex: 1 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 800 }}>
                     <span>{language === 'te' ? 'ఆదా అయిన డబ్బు' : 'Money Saved & Earned'}</span>
-                    <span style={{ color: '#2E7D32' }}>+₹2,000 Profit</span>
+                    <span style={{ color: '#2E7D32' }}>{formatSignedRupees(2000)} Profit</span>
                   </div>
                   <div className="kid-meter-bar-track">
                     <div className="kid-meter-bar-fill" style={{ width: '85%', backgroundColor: '#FFB300' }} />

@@ -78,14 +78,18 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
     }
   }
 
-  const handleStart = async (mode = 'sowing') => {
+  const handleStart = (mode = 'sowing') => {
     try {
-      await audioManager.unlock()
+      Promise.resolve(audioManager.unlock()).catch(() => {})
     } catch {
       // Safe fallback
     }
-    sound.initAudio()
-    sound.playTap()
+    try {
+      sound.initAudio()
+      sound.playTap()
+    } catch {
+      // Safe fallback
+    }
     onStart(mode)
   }
 
@@ -99,13 +103,25 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        justifyContent: 'center',
-        padding: 'calc(16px + env(safe-area-inset-top, 0px)) 20px calc(16px + env(safe-area-inset-bottom, 0px)) 20px',
+        justifyContent: 'flex-start',
+        padding: 'calc(16px + env(safe-area-inset-top, 0px)) 20px calc(24px + env(safe-area-inset-bottom, 0px)) 20px',
         fontFamily: 'system-ui, -apple-system, sans-serif',
         textAlign: 'center',
-        overflow: 'hidden'
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        WebkitOverflowScrolling: 'touch'
       }}
     >
+      <div
+        style={{
+          margin: 'auto 0',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          width: '100%',
+          maxWidth: '400px'
+        }}
+      >
       <SproutMascot
         expression={isReady ? 'cheering' : 'happy'}
         speech={
@@ -117,9 +133,9 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
         bubblePosition="top"
       />
 
-      <div style={{ marginTop: '16px', maxWidth: '380px', width: '100%' }}>
+      <div style={{ marginTop: '12px', maxWidth: '380px', width: '100%' }}>
         <h2 style={{ fontSize: '1.35rem', fontWeight: 900, color: '#16382B', margin: '0 0 6px 0' }}>
-          {t('game3d.loadingTitle')}
+          {isReady ? '3D Village Ready!' : t('game3d.loadingTitle')}
         </h2>
 
         {/* Sustainability Tip Carousel */}
@@ -216,28 +232,30 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
           )}
         </div>
 
-        {/* Progress Bar Track */}
-        <div
-          style={{
-            width: '100%',
-            height: '14px',
-            backgroundColor: '#E0D0B0',
-            borderRadius: '9999px',
-            overflow: 'hidden',
-            border: '2px solid #8D6E63',
-            marginBottom: '18px'
-          }}
-        >
+        {/* Progress Bar Track (hidden once ready so screen doesn't look stuck loading) */}
+        {!isReady && (
           <div
             style={{
-              width: `${actualProgress}%`,
-              height: '100%',
-              backgroundColor: '#4CAF50',
+              width: '100%',
+              height: '14px',
+              backgroundColor: '#E0D0B0',
               borderRadius: '9999px',
-              transition: 'width 0.25s ease'
+              overflow: 'hidden',
+              border: '2px solid #8D6E63',
+              marginBottom: '18px'
             }}
-          />
-        </div>
+          >
+            <div
+              style={{
+                width: `${actualProgress}%`,
+                height: '100%',
+                backgroundColor: '#4CAF50',
+                borderRadius: '9999px',
+                transition: 'width 0.25s ease'
+              }}
+            />
+          </div>
+        )}
 
         {/* Start Button Options: Quick play (default) vs Full season */}
         {isReady ? (
@@ -430,6 +448,7 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
           isSettings={true}
         />
       )}
+      </div>
     </div>
   )
 }

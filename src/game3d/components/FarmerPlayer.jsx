@@ -87,7 +87,9 @@ export function resetPlayerInput() {
   playerInput.lookDeltaY = 0
 }
 
-export default function FarmerPlayer({ initialPosition = [-1.2, 0, 10.0] }) {
+const FARMER_START = [-1.2, 0, 10.0]
+
+export default function FarmerPlayer({ initialPosition = FARMER_START }) {
   const {
     quality,
     setInteractionTarget,
@@ -115,7 +117,8 @@ export default function FarmerPlayer({ initialPosition = [-1.2, 0, 10.0] }) {
   const torsoRef = useRef(null)
 
   // Player state & smooth velocity lerp (acceleration / deceleration)
-  const posRef = useRef(new THREE.Vector3(...initialPosition))
+  const startPosRef = useRef(initialPosition || FARMER_START)
+  const posRef = useRef(new THREE.Vector3(...startPosRef.current))
   const currentVelRef = useRef(new THREE.Vector3(0, 0, 0))
   const targetVelRef = useRef(new THREE.Vector3(0, 0, 0))
   const yawRef = useRef(0) // Player orientation angle
@@ -125,6 +128,9 @@ export default function FarmerPlayer({ initialPosition = [-1.2, 0, 10.0] }) {
   const lastNavUpdateRef = useRef(0)
   const simTimeRef = useRef(0)
   const lastTargetIdRef = useRef(null)
+  const lastNearestPileRef = useRef({ id: null, distBucket: null, angleBucket: null })
+  const isAnyModalOpenRef = useRef(isAnyModalOpen)
+  isAnyModalOpenRef.current = isAnyModalOpen
 
   const isHigh = quality === 'high'
   const hasFarmerModel = useModelAvailability('/models/farmer.glb')
@@ -237,19 +243,20 @@ export default function FarmerPlayer({ initialPosition = [-1.2, 0, 10.0] }) {
     }
   }, [])
 
-  // Reset player position and rotation when rewinding
+  // Reset player position and rotation when rewinding (depends ONLY on playerResetTrigger)
   useEffect(() => {
     if (playerResetTrigger > 0) {
-      posRef.current.set(...initialPosition)
+      const [sx, sy, sz] = startPosRef.current
+      posRef.current.set(sx, sy, sz)
       yawRef.current = 0
       lastHeadingYawRef.current = 0
       resetPlayerInput()
       if (playerRef.current) {
-        playerRef.current.position.set(...initialPosition)
+        playerRef.current.position.set(sx, sy, sz)
         playerRef.current.rotation.y = 0
       }
     }
-  }, [playerResetTrigger, initialPosition])
+  }, [playerResetTrigger])
 
   // Desktop keyboard listeners
   useEffect(() => {
@@ -261,7 +268,7 @@ export default function FarmerPlayer({ initialPosition = [-1.2, 0, 10.0] }) {
         e.preventDefault()
       }
 
-      if (isAnyModalOpen) return
+      if (isAnyModalOpenRef.current) return
 
       switch (e.code) {
         case 'KeyW':
@@ -503,11 +510,21 @@ export default function FarmerPlayer({ initialPosition = [-1.2, 0, 10.0] }) {
         const worldAngle = Math.atan2(dx, dz)
         const relAngleRad = worldAngle - lastHeadingYawRef.current
         const relAngleDeg = (relAngleRad * 180) / Math.PI
-        setNearestPileInfo({
-          id: absoluteClosest.id,
-          distance: absoluteMinDist,
-          angleDeg: relAngleDeg
-        })
+        const distBucket = Math.round(absoluteMinDist * 2) / 2
+        const angleBucket = Math.round(relAngleDeg / 10) * 10
+        const prev = lastNearestPileRef.current
+        if (
+          prev.id !== absoluteClosest.id ||
+          prev.distBucket !== distBucket ||
+          prev.angleBucket !== angleBucket
+        ) {
+          lastNearestPileRef.current = { id: absoluteClosest.id, distBucket, angleBucket }
+          setNearestPileInfo({
+            id: absoluteClosest.id,
+            distance: distBucket,
+            angleDeg: angleBucket
+          })
+        }
       }
     }
 

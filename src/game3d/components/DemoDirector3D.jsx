@@ -17,6 +17,8 @@ export default function DemoDirector3D({ enabled = false, onStopDemo }) {
   const [elapsed, setElapsed] = useState(0)
   const startTimeRef = useRef(null)
   const timersRef = useRef([])
+  const onStopDemoRef = useRef(onStopDemo)
+  onStopDemoRef.current = onStopDemo
 
   useEffect(() => {
     if (!enabled) {
@@ -69,7 +71,7 @@ export default function DemoDirector3D({ enabled = false, onStopDemo }) {
     const t6 = setTimeout(() => {
       proceedToSeasonReport?.()
       setActive(false)
-      onStopDemo?.()
+      onStopDemoRef.current?.()
     }, 90000)
 
     timersRef.current = [t1, t2, t3, t4, t5, t6]
@@ -88,15 +90,14 @@ export default function DemoDirector3D({ enabled = false, onStopDemo }) {
     triggerRewind,
     startAlternative,
     proceedToSeasonReport,
-    setSeasonPhase,
-    onStopDemo
+    setSeasonPhase
   ])
 
   const handleTakeControl = () => {
     timersRef.current.forEach((t) => clearTimeout(t))
     timersRef.current = []
     setActive(false)
-    onStopDemo?.()
+    onStopDemoRef.current?.()
   }
 
   if (!active) return null

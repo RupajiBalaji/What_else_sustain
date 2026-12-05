@@ -319,7 +319,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   const lastFpsStateUpdateRef = useRef(0)
   const reportFps = useCallback((currentFps, frameTime) => {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
-    if ((showFps || showDevStats) && now - lastFpsStateUpdateRef.current >= 250) {
+    if (showFps && now - lastFpsStateUpdateRef.current >= 500) {
       lastFpsStateUpdateRef.current = now
       setFps(currentFps)
       setFrameTimeMs(frameTime)

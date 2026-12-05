@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
 import { Game3DProvider, useGame3D } from './context/Game3DContext'
@@ -34,7 +34,7 @@ import InWorldStatusProps from './components/InWorldStatusProps'
 import CinematicCamera from './components/CinematicCamera'
 import DemoDirector3D from './components/DemoDirector3D'
 import PerformanceGovernor from './perf/PerformanceGovernor'
-import MemoryStatsOverlay, { MemoryStatsSampler } from './perf/MemoryStatsOverlay'
+import MemoryStatsOverlay, { MemoryStatsSampler, recordComponentRender } from './perf/MemoryStatsOverlay'
 import { OverlayManagerProvider } from './ui/OverlayManager'
 
 const PREWARM_PLANE_GEO = new THREE.PlaneGeometry(0.01, 0.01)
@@ -61,6 +61,11 @@ function ShaderPrewarmer() {
     />
   )
 }
+
+const FARMER_START = [-1.2, 0, 10.0]
+const AIR_SENSOR_POS = [-8.5, 0, 38.0]
+const SOIL_CUTAWAY_POS = [-4.0, 0, 8.2]
+const SOIL_CUTAWAY_ROT = [0, 0.25, 0]
 
 function SceneContent() {
   const { activeAlternative } = useGame3D()
@@ -89,11 +94,11 @@ function SceneContent() {
       <TreesInstanced />
       <VillageHousesInstanced />
       <Villagers />
-      <AirSensorPole position={[-8.5, 0, 38.0]} />
-      <SoilCutawayCrossSection position={[-4.0, 0, 8.2]} rotation={[0, 0.25, 0]} />
+      <AirSensorPole position={AIR_SENSOR_POS} />
+      <SoilCutawayCrossSection position={SOIL_CUTAWAY_POS} rotation={SOIL_CUTAWAY_ROT} />
       <InWorldStatusProps />
       <WindFlag />
-      <FarmerPlayer initialPosition={[-1.2, 0, 10.0]} />
+      <FarmerPlayer initialPosition={FARMER_START} />
       {/* Render camera after FarmerPlayer to guarantee camera reads post-movement player position in same frame */}
       <CinematicCamera />
       <FireSmokeSystem />
@@ -103,6 +108,7 @@ function SceneContent() {
 }
 
 function FarmSceneInner({ onSwitchToLite }) {
+  recordComponentRender('FarmScene')
   const { qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData } = useGame3D()
   const [isDemoMode, setIsDemoMode] = useState(() => {
     if (typeof window === 'undefined') return false
@@ -114,6 +120,8 @@ function FarmSceneInner({ onSwitchToLite }) {
     const params = new URLSearchParams(window.location.search)
     return params.get('demo') === '1' || params.get('demo') === 'true'
   })
+
+  const handleStopDemo = useCallback(() => setIsDemoMode(false), [])
 
   // Dynamic pixel ratio based on quality tier cap * dynamic resolution scale (phones <= 1.5, low <= 1.0)
   const dpr = useMemo(() => {
@@ -227,7 +235,7 @@ function FarmSceneInner({ onSwitchToLite }) {
       )}
 
       {/* Scripted 90s Demo Mode Director (?demo=1) */}
-      <DemoDirector3D enabled={isDemoMode && hasStarted} onStopDemo={() => setIsDemoMode(false)} />
+      <DemoDirector3D enabled={isDemoMode && hasStarted} onStopDemo={handleStopDemo} />
 
       {/* Memory & Render Stats Overlay (toggled with G) */}
       <MemoryStatsOverlay />

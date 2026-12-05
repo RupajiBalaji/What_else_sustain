@@ -49,3 +49,14 @@ Measured on commit `6507e01` using `?perf=1&noFpsFallback=1` and `PerformanceObs
 - **Idle draw calls / triangles**: `134 calls / 73,090 tris` -> **`80 calls / 41,318 tris`** (`-40.3%` calls, `-43.5%` tris)
 - **Burn draw calls / triangles**: `147 calls / 76,748 tris` -> **`95 calls / 43,282 tris`** (`-35.4%` calls, `-43.6%` tris)
 - **Software WebGL FPS (Phone)**: `13.4` (idle) / `6.2` (burn) -> **`20.7`** (idle) / **`19.5`** (burn)
+
+## 4. Idle React Re-Render Rate (`?perf=1`, Round 9 R9-4)
+
+Measured at idle on the Season 1 decision screen (`Phone 360x640`, 6 samples at 500 ms intervals via `window.__WES_RENDER_STATS__`):
+
+- **Before (`nearestPileInfo` updated every ~80 ms & `reportFps` updated state at 4 Hz under `?perf=1`)**:
+  - `HUDOverlay` renders/sec: `4–5` (`[5, 5, 4, 4, 5, 5]`)
+  - `FarmScene` renders/sec: `4–5` (`[5, 5, 4, 4, 5, 5]`)
+- **After (`0.5 m` distance bucket & `10°` angle bucket in `FarmerPlayer.jsx` + `reportFps` state scoped to `showFps`)**:
+  - `HUDOverlay` renders/sec: **`0–1` (steady state `0/s`)** (`[1, 1, 0, 0, 0, 0]`) — meets `< 3/s` target
+  - `FarmScene` renders/sec: **`0–1` (steady state `0/s`)** (`[1, 1, 0, 0, 0, 0]`) — meets `< 3/s` target

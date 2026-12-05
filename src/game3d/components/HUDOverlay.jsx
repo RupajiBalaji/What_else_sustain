@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useCallback } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { useGame3D } from '../context/Game3DContext'
 import { playerInput } from './FarmerPlayer'
@@ -19,8 +19,10 @@ import SeasonalEventModal from './SeasonalEventModal'
 import SeasonReportModal from './SeasonReportModal'
 import AchievementsPanel from './AchievementsPanel'
 import { HINT_TEXTS } from '../../services/directorClient'
+import { recordComponentRender } from '../perf/MemoryStatsOverlay'
 
 export default function HUDOverlay({ onSwitchToLite }) {
+  recordComponentRender('HUDOverlay')
   const { t, language = 'en' } = useLanguage()
   const {
     persistentState,
@@ -79,6 +81,10 @@ export default function HUDOverlay({ onSwitchToLite }) {
     dismissedDirectorHint,
     setDismissedDirectorHint
   } = useGame3D()
+
+  const handleGrowingComplete = useCallback(() => {
+    resolveSeasonalEvent(null)
+  }, [resolveSeasonalEvent])
 
   // Mobile virtual joystick state
   const [isTouchDevice, setIsTouchDevice] = useState(false)
@@ -1222,7 +1228,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
       {seasonPhase === 'sowing' && <SowingMiniGame />}
 
       {/* GROWING TIME-LAPSE & SEASONAL WEATHER CYCLE */}
-      <GrowingTimeLapse onComplete={() => resolveSeasonalEvent(null)} />
+      <GrowingTimeLapse onComplete={handleGrowingComplete} />
 
       {/* SEASONAL RANDOM EVENT MODAL */}
       <SeasonalEventModal

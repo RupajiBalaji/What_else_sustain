@@ -14,7 +14,44 @@ export const renderStatsRef = {
   lines: 0,
   points: 0,
   activeOverlays: 0,
-  jsHeapMb: null
+  jsHeapMb: null,
+  hudRendersPerSec: 0,
+  farmSceneRendersPerSec: 0
+}
+
+const renderBuckets = {
+  HUDOverlay: [],
+  FarmScene: []
+}
+
+export function recordComponentRender(name) {
+  if (typeof performance === 'undefined') return
+  const bucket = renderBuckets[name]
+  if (!bucket) return
+  const now = performance.now()
+  bucket.push(now)
+  const cutoff = now - 1000
+  while (bucket.length > 0 && bucket[0] < cutoff) {
+    bucket.shift()
+  }
+  if (name === 'HUDOverlay') {
+    renderStatsRef.hudRendersPerSec = bucket.length
+  } else if (name === 'FarmScene') {
+    renderStatsRef.farmSceneRendersPerSec = bucket.length
+  }
+}
+
+function refreshRenderRates() {
+  if (typeof performance === 'undefined') return
+  const cutoff = performance.now() - 1000
+  for (const key of Object.keys(renderBuckets)) {
+    const bucket = renderBuckets[key]
+    while (bucket.length > 0 && bucket[0] < cutoff) {
+      bucket.shift()
+    }
+  }
+  renderStatsRef.hudRendersPerSec = renderBuckets.HUDOverlay.length
+  renderStatsRef.farmSceneRendersPerSec = renderBuckets.FarmScene.length
 }
 
 /**
@@ -48,6 +85,7 @@ export function MemoryStatsSampler() {
       if (typeof performance !== 'undefined' && performance.memory) {
         renderStatsRef.jsHeapMb = Math.round(performance.memory.usedJSHeapSize / 1048576)
       }
+      refreshRenderRates()
       if (typeof window !== 'undefined') {
         window.__WES_RENDER_STATS__ = { ...renderStatsRef }
       }
@@ -83,7 +121,8 @@ export default function MemoryStatsOverlay() {
       `What Else Sustain Perf Report (${vp}, tier=${quality}, dpr=${Math.round(dprScale * 100)}%)`,
       `FPS: ${stats.fps} | p95: ${stats.p95Ms}ms | max(5s): ${stats.maxMs}ms`,
       `Calls: ${stats.calls} | Tris: ${stats.triangles} | Geom: ${stats.geometries} | Tex: ${stats.textures}`,
-      `Overlays: ${stats.activeOverlays} | JS Heap: ${stats.jsHeapMb !== null ? `${stats.jsHeapMb} MB` : 'N/A'}`
+      `Overlays: ${stats.activeOverlays} | JS Heap: ${stats.jsHeapMb !== null ? `${stats.jsHeapMb} MB` : 'N/A'}`,
+      `Renders/s: HUD=${stats.hudRendersPerSec} | Scene=${stats.farmSceneRendersPerSec}`
     ].join('\n')
   }
 
@@ -148,6 +187,7 @@ export default function MemoryStatsOverlay() {
       <div>Calls: <strong style={{ color: '#FACC15' }}>{stats.calls}</strong> | Tris: <strong style={{ color: '#4ADE80' }}>{stats.triangles.toLocaleString()}</strong></div>
       <div>Geom: <strong>{stats.geometries}</strong> | Tex: <strong>{stats.textures}</strong> | Overlays: <strong>{stats.activeOverlays}</strong></div>
       <div>JS Heap: <strong>{stats.jsHeapMb !== null ? `${stats.jsHeapMb} MB` : 'N/A'}</strong> | DPR: <strong>{Math.round(dprScale * 100)}%</strong> | Tier: <strong data-testid="perf-tier-value" style={{ color: '#60A5FA', textTransform: 'uppercase' }}>{quality}</strong></div>
+      <div>Renders/s: HUD=<strong data-testid="perf-hud-renders">{stats.hudRendersPerSec}</strong> | Scene=<strong data-testid="perf-scene-renders">{stats.farmSceneRendersPerSec}</strong></div>
     </div>
   )
 }

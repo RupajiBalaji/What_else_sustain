@@ -84,7 +84,7 @@ export default function FireSmokeSystem() {
     burnState,
     windState,
     ignitedPiles,
-    setIgnitedPiles,
+    ignitedAtMapRef,
     qualityConfig
   } = useGame3D()
 
@@ -152,43 +152,9 @@ export default function FireSmokeSystem() {
     }))
   }, [])
 
-  // Spreading grid logic: ignite piles based on wind direction & speed
-  useEffect(() => {
-    if (!isBurning) return
-
-    const initialPile = STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
-    const windRad = ((windState?.directionDeg ?? 75) * Math.PI) / 180
-    const windVec = new THREE.Vector2(Math.sin(windRad), Math.cos(windRad)).normalize()
-    const windSpeed = windState?.speedMs ?? 3.8
-
-    const timeouts = STRAW_PILES_DATA.map((pile) => {
-      if (pile.id === initialPile.id) return null
-
-      const dx = pile.x - initialPile.x
-      const dz = pile.z - initialPile.z
-      const dist = Math.sqrt(dx * dx + dz * dz)
-      const dot = (dx * windVec.x + dz * windVec.y) / (dist || 1)
-
-      const speedFactor = Math.max(0.35, 1.0 + dot * 0.65 * (windSpeed / 3.0))
-      const delayMs = Math.min(13000, 1500 + (dist / (speedFactor * 3.2)) * 1000)
-
-      return setTimeout(() => {
-        setIgnitedPiles((prev) => (prev.includes(pile.id) ? prev : [...prev, pile.id]))
-      }, delayMs)
-    })
-
-    return () => {
-      timeouts.forEach((t) => t && clearTimeout(t))
-    }
-  }, [isBurning, windState, setIgnitedPiles])
-
   const activePilesList = useMemo(() => {
-    const list = STRAW_PILES_DATA.filter((p) => ignitedPiles.includes(p.id))
-    if (list.length === 0 && (isBurning || isSmokeActive)) {
-      list.push(STRAW_PILES_DATA[0])
-    }
-    return list
-  }, [ignitedPiles, isBurning, isSmokeActive])
+    return STRAW_PILES_DATA.filter((p) => ignitedPiles.includes(p.id))
+  }, [ignitedPiles])
 
   // Frame update: animate fire, embers, smoke, and flickering point light (zero per-frame allocations)
   useFrame(({ clock, camera }, delta) => {
@@ -221,13 +187,14 @@ export default function FireSmokeSystem() {
       if (isBurning && hasPiles) {
         const count = Math.min(maxFire, fireParticles.length)
         fireMeshRef.current.count = count
+        const nowMs = Date.now()
         for (let i = 0; i < count; i++) {
           const p = fireParticles[i]
           p.life += delta
+          const pile = activePilesList[i % activePilesList.length]
           if (p.life >= p.maxLife) {
             p.life = 0
             p.pileIndex = i % activePilesList.length
-            const pile = activePilesList[p.pileIndex]
             const angle = Math.random() * Math.PI * 2
             const rad = Math.random() * 0.45
             p.x = pile.x + Math.cos(angle) * rad
@@ -242,8 +209,10 @@ export default function FireSmokeSystem() {
           p.y += p.vy * delta
           p.z += p.vz * delta
 
+          const ignitedAt = ignitedAtMapRef?.current?.[pile.id] || nowMs
+          const flameRamp = Math.min(1, Math.max(0.15, (nowMs - ignitedAt) / 400))
           const progress = p.life / p.maxLife
-          const size = Math.max(0.35, Math.sin(progress * Math.PI) * 0.85 + 0.35)
+          const size = Math.max(0.2, (Math.sin(progress * Math.PI) * 0.85 + 0.35) * flameRamp)
 
           _particleDummy.position.set(p.x, p.y, p.z)
           _particleDummy.quaternion.copy(camera.quaternion)

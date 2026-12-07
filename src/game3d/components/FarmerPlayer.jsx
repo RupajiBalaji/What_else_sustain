@@ -18,6 +18,9 @@ const _scratchNextPos = new THREE.Vector3()
 const _scratchCamTarget = new THREE.Vector3()
 const _scratchPile = new THREE.Vector3()
 const _scratchCamDir = new THREE.Vector3()
+const _scratchHandWorld = new THREE.Vector3()
+const _scratchTorchWorld = new THREE.Vector3()
+const _scratchNozzleWorld = new THREE.Vector3()
 
 // Static geometry singletons for procedural farmer to prevent re-allocation churn on season changes
 const FP_TORSO_GEO = new THREE.BoxGeometry(0.52, 0.74, 0.32)
@@ -104,7 +107,10 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
     reducedMotion,
     playerPositionRef,
     isAnyModalOpen,
-    isChoicePanelOpen
+    isChoicePanelOpen,
+    isTourActive,
+    pileTourRef,
+    onTourPileAct
   } = useGame3D()
   const { camera } = useThree()
 
@@ -114,7 +120,10 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
   const rightLegRef = useRef(null)
   const leftArmRef = useRef(null)
   const rightArmRef = useRef(null)
+  const rightHandRef = useRef(null)
   const torsoRef = useRef(null)
+  const torchTipRef = useRef(null)
+  const sprayNozzleRef = useRef(null)
 
   // Player state & smooth velocity lerp (acceleration / deceleration)
   const startPosRef = useRef(initialPosition || FARMER_START)
@@ -205,9 +214,9 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
     }
   }, [camera])
 
-  // Position farmer clear of straw piles & facing the action when an alternative sequence starts
+  // Position farmer clear of straw piles & facing the action when an alternative sequence starts (except compost tour)
   useEffect(() => {
-    if (!activeAlternative) return
+    if (!activeAlternative || activeAlternative === 'compost') return
     posRef.current.set(-1.2, 0, 8.5)
     if (playerRef.current) {
       playerRef.current.position.set(-1.2, 0, 8.5)
@@ -215,7 +224,6 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
     currentVelRef.current.set(0, 0, 0)
     targetVelRef.current.set(0, 0, 0)
     if (activeAlternative === 'bale_sell') yawRef.current = 0.35
-    else if (activeAlternative === 'compost') yawRef.current = -0.45
     else yawRef.current = -0.35
   }, [activeAlternative])
 
@@ -402,63 +410,201 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
       inputRight += playerInput.joystickX
     }
 
-    // Single source of truth for camera-relative movement (supports debug negative control)
-    const moveVec = (typeof window !== 'undefined' && window.__wes_debug?.useOldMovement)
-      ? getOldMoveVector(headingYaw, inputForward, inputRight)
-      : getMoveVector(headingYaw, inputForward, inputRight)
-    const hasInput = moveVec.magnitude > 0.08
+    const tour = pileTourRef?.current
+    let isMoving = false
 
-    if (hasInput) {
-      // Body faces movement direction
-      yawRef.current = Math.atan2(moveVec.x, moveVec.z)
+    if (tour?.active) {
+      // Disable manual movement while pile tour is running
+      resetPlayerInput()
+      const currentPile = tour.piles[tour.currentIndex]
+      const isFrozen = typeof window !== 'undefined' && Boolean(window.__wes_debug?.freezeTourWalking)
 
-      const targetSpeed = 5.5 * moveVec.magnitude
-      targetVelRef.current.set(
-        moveVec.x * targetSpeed,
-        0,
-        moveVec.z * targetSpeed
-      )
-      // Accelerate towards target velocity with frame-rate independent damping (0.1s clamp matches integration step)
-      const accelAlpha = 1 - Math.exp(-14.0 * Math.min(delta, 0.1))
-      currentVelRef.current.lerp(targetVelRef.current, accelAlpha)
-    } else {
-      targetVelRef.current.set(0, 0, 0)
-      // Decelerate smoothly to stop with frame-rate independent damping
-      const decelAlpha = 1 - Math.exp(-16.0 * Math.min(delta, 0.1))
-      currentVelRef.current.lerp(targetVelRef.current, decelAlpha)
-    }
+      if (currentPile && !isFrozen) {
+        tour.currentPileId = currentPile.id
+        const dxToPile = currentPile.x - posRef.current.x
+        const dzToPile = currentPile.z - posRef.current.z
+        const distToPile = Math.hypot(dxToPile, dzToPile)
 
-    const currentSpeed = currentVelRef.current.length()
-    const isMoving = currentSpeed > 0.15
-    isMovingRef.current = isMoving
+        // Compute stopping point ~1.8m from the pile along the approach vector
+        const invDist = distToPile > 0.01 ? 1 / distToPile : 0
+        const dirToFarmerX = distToPile > 0.01 ? -dxToPile * invDist : 0
+        const dirToFarmerZ = distToPile > 0.01 ? -dzToPile * invDist : 1
+        const stopX = currentPile.x + dirToFarmerX * 1.8
+        const stopZ = currentPile.z + dirToFarmerZ * 1.8
+        const dxStop = stopX - posRef.current.x
+        const dzStop = stopZ - posRef.current.z
+        const distToStop = Math.hypot(dxStop, dzStop)
+        const nowMs = Date.now()
 
-    if (isMoving) {
-      const curPos = posRef.current
-      // Clamp delta used for position integration (Math.min(delta, 0.05)) and sub-step collision checks
-      integratePlayerPosition(
-        curPos,
-        currentVelRef.current,
-        delta,
-        (testPos) => {
-          _scratchNextPos.set(testPos.x, testPos.y, testPos.z)
-          return checkCollisions(_scratchNextPos)
-        },
-        0.1,
-        4
-      )
+        if (currentPile.status === 'walking') {
+          if (distToStop <= 0.35 || distToPile <= 1.95) {
+            currentPile.status = 'acting'
+            tour.phaseStartMs = nowMs
+            currentVelRef.current.set(0, 0, 0)
+            targetVelRef.current.set(0, 0, 0)
+            yawRef.current = Math.atan2(dxToPile, dzToPile)
+          } else {
+            const walkSpeed = 4.9
+            const invStop = 1 / distToStop
+            const vx = dxStop * invStop * walkSpeed
+            const vz = dzStop * invStop * walkSpeed
+            currentVelRef.current.set(vx, 0, vz)
+            yawRef.current = Math.atan2(dxStop, dzStop)
+            isMoving = true
 
-      walkTimeRef.current += Math.min(delta, 0.1) * (currentSpeed * 1.65)
+            const curPos = posRef.current
+            const prevX = curPos.x
+            const prevZ = curPos.z
+            const watchdogExceeded = nowMs - tour.phaseStartMs >= 6000
 
-      // Surface detection for footsteps: dirt (field), grass (border/canal), road (gravel/stone)
-      let surface = 'dirt'
-      if (curPos.x >= -2 && curPos.x <= 5 && curPos.z >= 0 && curPos.z <= 50) {
-        surface = 'road'
-      } else if (curPos.x <= -28 || curPos.z < -5 || curPos.z > 35) {
-        surface = 'grass'
+            if (watchdogExceeded) {
+              // 6s watchdog: steer straight to stopping point ignoring colliders (still walking)
+              const step = Math.min(delta, 0.8) * walkSpeed
+              const moveLen = Math.min(step, distToStop)
+              curPos.x += dxStop * invStop * moveLen
+              curPos.z += dzStop * invStop * moveLen
+            } else {
+              const clampedTourDt = Math.min(delta, 0.8)
+              integratePlayerPosition(
+                curPos,
+                currentVelRef.current,
+                clampedTourDt,
+                (testPos) => {
+                  _scratchNextPos.set(testPos.x, testPos.y, testPos.z)
+                  return checkCollisions(_scratchNextPos)
+                },
+                0.8,
+                16
+              )
+              // If blocked by another pile, try tangential slide around obstacle
+              if (Math.hypot(curPos.x - prevX, curPos.z - prevZ) < 0.01) {
+                currentVelRef.current.set(-vz, 0, vx)
+                integratePlayerPosition(
+                  curPos,
+                  currentVelRef.current,
+                  clampedTourDt,
+                  (testPos) => {
+                    _scratchNextPos.set(testPos.x, testPos.y, testPos.z)
+                    return checkCollisions(_scratchNextPos)
+                  },
+                  0.8,
+                  16
+                )
+              }
+            }
+
+            walkTimeRef.current += Math.min(delta, 0.1) * (walkSpeed * 1.8)
+            const stepPhase = Math.sin(walkTimeRef.current)
+            if (Math.abs(stepPhase) < 0.18) {
+              audioManager.playFootstep('dirt')
+            }
+          }
+        } else if (currentPile.status === 'acting') {
+          yawRef.current = Math.atan2(dxToPile, dzToPile)
+          currentVelRef.current.set(0, 0, 0)
+          const actElapsedSec = (nowMs - tour.phaseStartMs) / 1000
+
+          if (tour.mode === 'burn') {
+            tour.isSpraying = false
+            if (!currentPile.acted && actElapsedSec >= 0.25) {
+              currentPile.acted = true
+              currentPile.actedAtMs = nowMs
+              currentPile.actedFrames = 0
+              onTourPileAct?.(currentPile.id)
+            } else if (currentPile.acted) {
+              currentPile.actedFrames = (currentPile.actedFrames || 0) + 1
+            }
+            if (actElapsedSec >= 0.90 && (currentPile.actedFrames || 0) >= 3) {
+              currentPile.status = 'done'
+              tour.currentIndex += 1
+              if (tour.piles[tour.currentIndex]) {
+                tour.piles[tour.currentIndex].status = 'walking'
+                tour.phaseStartMs = nowMs
+                tour.currentPileId = tour.piles[tour.currentIndex].id
+              }
+            }
+          } else if (tour.mode === 'compost') {
+            tour.isSpraying = true
+            currentPile.sprayProgress = Math.min(1, actElapsedSec / 1.2)
+            if (actElapsedSec >= 1.2) {
+              currentPile.sprayProgress = 1
+              currentPile.acted = true
+              currentPile.status = 'done'
+              currentPile.actedAtMs = nowMs
+              tour.isSpraying = false
+              tour.currentIndex += 1
+              if (tour.piles[tour.currentIndex]) {
+                tour.piles[tour.currentIndex].status = 'walking'
+                tour.phaseStartMs = nowMs
+                tour.currentPileId = tour.piles[tour.currentIndex].id
+              }
+              onTourPileAct?.(currentPile.id)
+            }
+          }
+        }
+      } else if (isFrozen) {
+        tour.isSpraying = false
       }
-      const stepPhase = Math.sin(walkTimeRef.current)
-      if (Math.abs(stepPhase) < 0.18) {
-        audioManager.playFootstep(surface)
+      isMovingRef.current = isMoving
+    } else {
+      // Single source of truth for camera-relative movement (supports debug negative control)
+      const moveVec = (typeof window !== 'undefined' && window.__wes_debug?.useOldMovement)
+        ? getOldMoveVector(headingYaw, inputForward, inputRight)
+        : getMoveVector(headingYaw, inputForward, inputRight)
+      const hasInput = moveVec.magnitude > 0.08
+
+      if (hasInput) {
+        // Body faces movement direction
+        yawRef.current = Math.atan2(moveVec.x, moveVec.z)
+
+        const targetSpeed = 5.5 * moveVec.magnitude
+        targetVelRef.current.set(
+          moveVec.x * targetSpeed,
+          0,
+          moveVec.z * targetSpeed
+        )
+        // Accelerate towards target velocity with frame-rate independent damping (0.1s clamp matches integration step)
+        const accelAlpha = 1 - Math.exp(-14.0 * Math.min(delta, 0.1))
+        currentVelRef.current.lerp(targetVelRef.current, accelAlpha)
+      } else {
+        targetVelRef.current.set(0, 0, 0)
+        // Decelerate smoothly to stop with frame-rate independent damping
+        const decelAlpha = 1 - Math.exp(-16.0 * Math.min(delta, 0.1))
+        currentVelRef.current.lerp(targetVelRef.current, decelAlpha)
+      }
+
+      const currentSpeed = currentVelRef.current.length()
+      isMoving = currentSpeed > 0.15
+      isMovingRef.current = isMoving
+
+      if (isMoving) {
+        const curPos = posRef.current
+        // Clamp delta used for position integration (Math.min(delta, 0.05)) and sub-step collision checks
+        integratePlayerPosition(
+          curPos,
+          currentVelRef.current,
+          delta,
+          (testPos) => {
+            _scratchNextPos.set(testPos.x, testPos.y, testPos.z)
+            return checkCollisions(_scratchNextPos)
+          },
+          0.1,
+          4
+        )
+
+        walkTimeRef.current += Math.min(delta, 0.1) * (currentSpeed * 1.65)
+
+        // Surface detection for footsteps: dirt (field), grass (border/canal), road (gravel/stone)
+        let surface = 'dirt'
+        if (curPos.x >= -2 && curPos.x <= 5 && curPos.z >= 0 && curPos.z <= 50) {
+          surface = 'road'
+        } else if (curPos.x <= -28 || curPos.z < -5 || curPos.z > 35) {
+          surface = 'grass'
+        }
+        const stepPhase = Math.sin(walkTimeRef.current)
+        if (Math.abs(stepPhase) < 0.18) {
+          audioManager.playFootstep(surface)
+        }
       }
     }
 
@@ -532,9 +678,33 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
     const t = walkTimeRef.current
     const elapsed = clock.getElapsedTime()
 
-    if (burnState === 'lighting') {
+    if (isMoving) {
+      if (torsoRef.current) {
+        torsoRef.current.rotation.x = 0
+        torsoRef.current.rotation.y = 0
+        torsoRef.current.position.y = 1.05 + Math.abs(Math.sin(t)) * 0.08
+      }
+      const swing = Math.sin(t) * 0.65
+      if (leftLegRef.current) {
+        leftLegRef.current.rotation.x = swing
+        leftLegRef.current.position.y = 0.58
+      }
+      if (rightLegRef.current) {
+        rightLegRef.current.rotation.x = -swing
+        rightLegRef.current.position.y = 0.58
+      }
+      if (leftArmRef.current) {
+        leftArmRef.current.rotation.x = -swing * 0.7
+        leftArmRef.current.rotation.z = 0
+      }
+      if (rightArmRef.current) {
+        rightArmRef.current.rotation.x = tour?.active ? -0.55 + swing * 0.25 : swing * 0.7
+        rightArmRef.current.rotation.y = 0
+        rightArmRef.current.rotation.z = 0
+      }
+    } else if (burnState === 'lighting' || (tour?.active && tour.mode === 'burn')) {
       // 1. Burn: Torch lighting animation (lean forward, extend torch arm down to pile)
-      if (activePile) {
+      if (activePile && !tour?.active) {
         const dx = activePile.x - posRef.current.x
         const dz = activePile.z - posRef.current.z
         yawRef.current = Math.atan2(dx, dz)
@@ -640,30 +810,6 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
         rightLegRef.current.rotation.x = 0
         rightLegRef.current.position.y = 0.58
       }
-    } else if (isMoving) {
-      if (torsoRef.current) {
-        torsoRef.current.rotation.x = 0
-        torsoRef.current.rotation.y = 0
-        torsoRef.current.position.y = 1.05 + Math.abs(Math.sin(t)) * 0.08
-      }
-      const swing = Math.sin(t) * 0.65
-      if (leftLegRef.current) {
-        leftLegRef.current.rotation.x = swing
-        leftLegRef.current.position.y = 0.58
-      }
-      if (rightLegRef.current) {
-        rightLegRef.current.rotation.x = -swing
-        rightLegRef.current.position.y = 0.58
-      }
-      if (leftArmRef.current) {
-        leftArmRef.current.rotation.x = -swing * 0.7
-        leftArmRef.current.rotation.z = 0
-      }
-      if (rightArmRef.current) {
-        rightArmRef.current.rotation.x = swing * 0.7
-        rightArmRef.current.rotation.y = 0
-        rightArmRef.current.rotation.z = 0
-      }
     } else {
       // Idle breathing
       if (torsoRef.current) {
@@ -695,6 +841,51 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
     // Update player position ref for centralized OrbitCameraController
     if (playerPositionRef && playerPositionRef.current) {
       playerPositionRef.current.copy(posRef.current)
+    }
+
+    // Update tour world transforms (hand, torch tip, spray nozzle) with zero allocations
+    if (tour) {
+      tour.farmerPos[0] = posRef.current.x
+      tour.farmerPos[1] = posRef.current.z
+      playerRef.current.updateMatrixWorld(true)
+
+      if (rightHandRef.current) {
+        rightHandRef.current.getWorldPosition(_scratchHandWorld)
+        tour.handPos[0] = _scratchHandWorld.x
+        tour.handPos[1] = _scratchHandWorld.y
+        tour.handPos[2] = _scratchHandWorld.z
+      } else if (rightArmRef.current) {
+        rightArmRef.current.getWorldPosition(_scratchHandWorld)
+        tour.handPos[0] = _scratchHandWorld.x
+        tour.handPos[1] = _scratchHandWorld.y - 0.35
+        tour.handPos[2] = _scratchHandWorld.z
+      } else {
+        tour.handPos[0] = posRef.current.x + Math.cos(yawRef.current) * 0.34
+        tour.handPos[1] = 0.95
+        tour.handPos[2] = posRef.current.z - Math.sin(yawRef.current) * 0.34
+      }
+
+      if (torchTipRef.current) {
+        torchTipRef.current.getWorldPosition(_scratchTorchWorld)
+        tour.torchTip[0] = _scratchTorchWorld.x
+        tour.torchTip[1] = _scratchTorchWorld.y
+        tour.torchTip[2] = _scratchTorchWorld.z
+      } else {
+        tour.torchTip[0] = tour.handPos[0] + Math.sin(yawRef.current) * 0.35
+        tour.torchTip[1] = tour.handPos[1] + 0.1
+        tour.torchTip[2] = tour.handPos[2] + Math.cos(yawRef.current) * 0.35
+      }
+
+      if (sprayNozzleRef.current) {
+        sprayNozzleRef.current.getWorldPosition(_scratchNozzleWorld)
+        tour.sprayOrigin[0] = _scratchNozzleWorld.x
+        tour.sprayOrigin[1] = _scratchNozzleWorld.y
+        tour.sprayOrigin[2] = _scratchNozzleWorld.z
+      } else {
+        tour.sprayOrigin[0] = tour.handPos[0] + Math.sin(yawRef.current) * 0.35
+        tour.sprayOrigin[1] = tour.handPos[1] + 0.05
+        tour.sprayOrigin[2] = tour.handPos[2] + Math.cos(yawRef.current) * 0.35
+      }
     }
   })
 
@@ -754,9 +945,10 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
             <mesh dispose={null} position={[0, -0.28, 0]} geometry={FP_ARM_GEO} castShadow={isHigh}>
               <meshStandardMaterial color="#8D6E63" />
             </mesh>
+            <group ref={rightHandRef} position={[0, -0.54, 0.05]} />
 
-            {/* Flaming Torch when lighting the pile */}
-            {burnState === 'lighting' && (
+            {/* Flaming Torch when lighting piles during Burn tour */}
+            {(burnState === 'lighting' || (burnState === 'burning' && isTourActive)) && (
               <group position={[0, -0.58, 0.15]} rotation={[0.4, 0, 0]}>
                 {/* Torch wooden handle */}
                 <mesh dispose={null} position={[0, -0.12, 0]} geometry={FP_TORCH_HANDLE_GEO}>
@@ -767,7 +959,7 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
                   <meshStandardMaterial color="#212121" metalness={0.8} />
                 </mesh>
                 {/* Torch Flame */}
-                <mesh dispose={null} position={[0, 0.22, 0]} geometry={FP_TORCH_FLAME_GEO}>
+                <mesh ref={torchTipRef} dispose={null} position={[0, 0.22, 0]} geometry={FP_TORCH_FLAME_GEO}>
                   <meshBasicMaterial color="#FF5722" />
                 </mesh>
               </group>
@@ -779,7 +971,7 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
                 <mesh dispose={null} position={[0, 0, 0]} geometry={FP_SPRAYER_WAND_GEO}>
                   <meshStandardMaterial color="#37474F" metalness={0.8} />
                 </mesh>
-                <mesh dispose={null} position={[0, 0.35, 0]} geometry={FP_SPRAYER_NOZZLE_GEO}>
+                <mesh ref={sprayNozzleRef} dispose={null} position={[0, 0.35, 0]} geometry={FP_SPRAYER_NOZZLE_GEO}>
                   <meshStandardMaterial color="#FFB300" />
                 </mesh>
               </group>

@@ -7,58 +7,86 @@ const MIST_PARTICLE_COUNT = 80
 const _mistDummy = new THREE.Object3D()
 
 export default function CompostSprayEffect() {
-  const { activeAlternative, alternativeProgress, quality } = useGame3D()
+  const { activeAlternative, pileTourRef } = useGame3D()
   const mistMeshRef = useRef(null)
 
   const isActive = activeAlternative === 'compost'
 
-  // Particles spraying from farmer hand towards nearby pile
+  // Pooled particle buffer (zero allocations in useFrame, capped at 80)
   const mistParticles = useMemo(() => {
     return Array.from({ length: MIST_PARTICLE_COUNT }, () => ({
       x: 0,
-      y: 1.2,
-      z: 8.5,
-      vx: (Math.random() - 0.5) * 0.8 - 0.3,
-      vy: -1.4 - Math.random() * 0.8,
-      vz: 1.5 + Math.random() * 1.2,
-      life: Math.random(),
-      maxLife: 0.7 + Math.random() * 0.3
+      y: -10,
+      z: 0,
+      vx: 0,
+      vy: 0,
+      vz: 0,
+      life: Math.random() * 0.7,
+      maxLife: 0.55 + Math.random() * 0.25,
+      active: false
     }))
   }, [])
 
   useFrame((_, delta) => {
     if (!mistMeshRef.current || !isActive) return
+    const tour = pileTourRef?.current
+    const currentPile = tour?.piles?.[tour.currentIndex] || tour?.piles?.[tour.piles.length - 1]
+    const isSpraying = Boolean(tour?.active && tour?.isSpraying && currentPile)
+    const origin = tour?.sprayOrigin || tour?.handPos
 
     for (let i = 0; i < MIST_PARTICLE_COUNT; i++) {
       const p = mistParticles[i]
       p.life += delta
 
       if (p.life >= p.maxLife) {
-        // Reset at player spray nozzle
-        p.x = 0.45 + (Math.random() - 0.5) * 0.1
-        p.y = 1.0 + (Math.random() - 0.5) * 0.1
-        p.z = 8.4 + (Math.random() - 0.5) * 0.1
-        p.vx = (Math.random() - 0.5) * 0.9 - 0.4
-        p.vy = -1.2 - Math.random() * 0.6
-        p.vz = 1.6 + Math.random() * 1.2
-        p.life = 0
-      } else {
+        if (isSpraying && origin && currentPile) {
+          p.x = origin[0] + (Math.random() - 0.5) * 0.08
+          p.y = origin[1] + (Math.random() - 0.5) * 0.08
+          p.z = origin[2] + (Math.random() - 0.5) * 0.08
+
+          const targetX = currentPile.x + (Math.random() - 0.5) * 0.65
+          const targetY = 0.85 + (Math.random() - 0.5) * 0.35
+          const targetZ = currentPile.z + (Math.random() - 0.5) * 0.65
+          const invT = 1 / p.maxLife
+
+          p.vx = (targetX - p.x) * invT
+          p.vy = (targetY - p.y) * invT
+          p.vz = (targetZ - p.z) * invT
+          p.life = 0
+          p.active = true
+        } else {
+          p.active = false
+        }
+      }
+
+      if (p.active) {
         p.x += p.vx * delta
         p.y += p.vy * delta
         p.z += p.vz * delta
-
-        const prog = p.life / p.maxLife
-        const scale = 0.08 + prog * 0.2
+        const prog = Math.min(1, p.life / p.maxLife)
+        const scale = 0.09 + prog * 0.18
         _mistDummy.position.set(p.x, p.y, p.z)
         _mistDummy.scale.set(scale, scale, scale)
-        _mistDummy.updateMatrix()
-        mistMeshRef.current.setMatrixAt(i, _mistDummy.matrix)
+      } else {
+        _mistDummy.position.set(0, -20, 0)
+        _mistDummy.scale.set(0, 0, 0)
       }
+      _mistDummy.updateMatrix()
+      mistMeshRef.current.setMatrixAt(i, _mistDummy.matrix)
     }
+
     mistMeshRef.current.instanceMatrix.needsUpdate = true
-    if (typeof window !== 'undefined') {
+
+    if (typeof window !== 'undefined' && currentPile) {
       if (!window.__wes_alt_targets) window.__wes_alt_targets = {}
-      window.__wes_alt_targets.compost = { x: -3.2, y: 0.9, z: 12.5, halfW: 1.8, halfH: 1.2, halfD: 1.8 }
+      window.__wes_alt_targets.compost = {
+        x: currentPile.x,
+        y: 0.9,
+        z: currentPile.z,
+        halfW: 1.8,
+        halfH: 1.2,
+        halfD: 1.8
+      }
     }
   })
 
@@ -66,7 +94,6 @@ export default function CompostSprayEffect() {
 
   return (
     <group name="CompostSpraySystem">
-      {/* 1. Fine Decomposer Liquid Spray Mist */}
       <instancedMesh
         ref={mistMeshRef}
         args={[undefined, undefined, MIST_PARTICLE_COUNT]}
@@ -76,23 +103,10 @@ export default function CompostSprayEffect() {
         <meshBasicMaterial
           color="#81D4FA"
           transparent
-          opacity={0.55}
+          opacity={0.6}
           depthWrite={false}
         />
       </instancedMesh>
-
-      {/* 2. Organic Compost Pit Base */}
-      <mesh
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[-3.2, 0.03, 12.5]}
-        receiveShadow={quality === 'high'}
-      >
-        <circleGeometry args={[2.5, 16]} />
-        <meshStandardMaterial
-          color="#2E1E11" // Dark rich decomposed compost
-          roughness={0.98}
-        />
-      </mesh>
     </group>
   )
 }

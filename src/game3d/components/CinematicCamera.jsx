@@ -124,7 +124,8 @@ export default function CinematicCamera() {
     playerPositionRef,
     registerCameraControls,
     invertLook,
-    reducedMotion
+    reducedMotion,
+    pileTourRef
   } = useGame3D()
 
   // Camera Orbit Targets
@@ -458,7 +459,7 @@ export default function CinematicCamera() {
     } else if (activeAlternative === 'compost') {
       targetYawRef.current = 0.26
       targetPitchRef.current = isPortrait ? 0.24 : 0.26
-      targetDistanceRef.current = 10.2 * distMult
+      targetDistanceRef.current = 15.5 * distMult
     }
     springArmDistRef.current = targetDistanceRef.current
   }, [activeAlternative, size.width, size.height])
@@ -477,9 +478,9 @@ export default function CinematicCamera() {
         const isPortrait = size.width < size.height
         const aspectVal = size.width / Math.max(1, size.height)
         targetYawRef.current = 0.28
-        targetPitchRef.current = isPortrait ? 0.20 : 0.22
-        const baseDist = 11.5
-        const distMult = isPortrait ? Math.min(1.22, 0.85 / Math.max(0.42, aspectVal)) : 1.0
+        targetPitchRef.current = isPortrait ? 0.38 : 0.36
+        const baseDist = 12.0
+        const distMult = isPortrait ? Math.min(1.25, 0.85 / Math.max(0.42, aspectVal)) : 1.0
         targetDistanceRef.current = baseDist * distMult
         springArmDistRef.current = targetDistanceRef.current
       }
@@ -737,15 +738,29 @@ export default function CinematicCamera() {
         }
       } else if (activeAlternative === 'mulch') {
         _lookTarget.set(-3.2, 0.9, 12.2)
+      } else if (activeAlternative === 'compost') {
+        const tour = pileTourRef?.current
+        const curPile = tour?.active ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
+        if (curPile) {
+          _lookTarget.set(
+            curPile.x * 0.48 + pPos.x * 0.52,
+            1.05,
+            curPile.z * 0.48 + pPos.z * 0.52
+          )
+        } else {
+          _lookTarget.set(pPos.x, 1.15, pPos.z)
+        }
       } else {
         _lookTarget.set(-2.2, 1.0, 10.8)
       }
     } else if (isBurnActive) {
-      const leadPile = STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
-      const pileBias = 0.62
+      const tour = pileTourRef?.current
+      const tourPile = tour?.active ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
+      const leadPile = tourPile || STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
+      const pileBias = tour?.active ? 0.48 : 0.62
       _lookTarget.set(
         leadPile.x * pileBias + pPos.x * (1 - pileBias),
-        1.3,
+        1.2,
         leadPile.z * pileBias + pPos.z * (1 - pileBias)
       )
     } else if (seasonPhase === 'decision' && !hasUserInteractedRef.current) {

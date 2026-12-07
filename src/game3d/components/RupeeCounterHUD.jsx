@@ -85,7 +85,7 @@ export default function RupeeCounterHUD() {
                 : 'Truck heading to the biomass plant')
               : activeAlternative === 'mulch'
               ? t('game3d.mulchActive')
-              : t('game3d.compostActive')}
+              : 'Spraying bio-decomposer'}
           </span>
         </div>
       )}

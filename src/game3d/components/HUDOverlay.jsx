@@ -79,7 +79,9 @@ export default function HUDOverlay({ onSwitchToLite }) {
     isAnyModalOpen,
     isRewinding,
     dismissedDirectorHint,
-    setDismissedDirectorHint
+    setDismissedDirectorHint,
+    isTourActive,
+    skipPileTour
   } = useGame3D()
 
   const handleGrowingComplete = useCallback(() => {
@@ -910,6 +912,53 @@ export default function HUDOverlay({ onSwitchToLite }) {
             <span>⚖️</span>
             <span>Compare</span>
           </button>
+
+          {isTourActive && (
+            <button
+              type="button"
+              data-testid="skip-tour-button"
+              onClick={skipPileTour}
+              style={{
+                backgroundColor: '#FFD54F',
+                color: '#16382B',
+                border: '2px solid #F57F17',
+                borderRadius: '9999px',
+                padding: '7px 14px',
+                fontSize: '0.80rem',
+                fontWeight: 900,
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.35)'
+              }}
+            >
+              Skip ⏩
+            </button>
+          )}
+        </div>
+      )}
+
+      {isTourActive && (burnState === 'lighting' || burnState === 'burning') && (
+        <div
+          data-testid="burn-tour-status-banner"
+          style={{
+            position: 'absolute',
+            ...(isMobile
+              ? { bottom: 'calc(198px + env(safe-area-inset-bottom, 0px))' }
+              : { top: 'calc(118px + env(safe-area-inset-top, 0px))' }),
+            left: '50%',
+            transform: 'translateX(-50%)',
+            backgroundColor: 'rgba(183, 28, 28, 0.9)',
+            border: '2px solid #FFAB91',
+            color: '#FFF8E1',
+            borderRadius: '9999px',
+            padding: '5px 14px',
+            fontSize: '0.78rem',
+            fontWeight: 800,
+            zIndex: 55,
+            pointerEvents: 'none',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.25)'
+          }}
+        >
+          🔥 Lighting the straw
         </div>
       )}
 

@@ -264,6 +264,11 @@ function PulsingTargetRing({ isSelected }) {
   )
 }
 
+const _strawTopCol = new THREE.Color('#F5B041')
+const _compostTopCol = new THREE.Color('#2E1E11')
+const _strawBaseCol = new THREE.Color('#E59866')
+const _compostBaseCol = new THREE.Color('#23160D')
+
 export default function StrawPiles() {
   const {
     quality,
@@ -277,16 +282,55 @@ export default function StrawPiles() {
     activeAlternative,
     alternativeProgress,
     harvestState,
-    seasonPhase
+    seasonPhase,
+    pileTourRef,
+    ignitedAtMapRef
   } = useGame3D()
   const { camera } = useThree()
   const isHigh = quality === 'high'
+  const pileGroupRefs = useRef([])
+  const topMatRefs = useRef([])
+  const baseMatRefs = useRef([])
+  const compostPatchRefs = useRef([])
 
-  // Expose debug hook for E2E tests to sample screen position of the ignited pile
+  // Expose debug hook and drive per-pile compost darkening/shrinking with zero React re-renders
   useFrame(() => {
+    if (activeAlternative === 'compost') {
+      const tourPiles = pileTourRef?.current?.piles || []
+      for (let i = 0; i < STRAW_PILES_DATA.length; i++) {
+        const pile = STRAW_PILES_DATA[i]
+        const tourEntry = tourPiles.find((tp) => tp.id === pile.id)
+        const sp = tourEntry ? (tourEntry.sprayProgress || 0) : 0
+        const grp = pileGroupRefs.current[i]
+        if (grp) {
+          grp.scale.set(pile.scale, pile.scale * Math.max(0.32, 1.0 - sp * 0.68), pile.scale)
+        }
+        const topMat = topMatRefs.current[i]
+        if (topMat) {
+          topMat.color.copy(_strawTopCol).lerp(_compostTopCol, sp)
+        }
+        const baseMat = baseMatRefs.current[i]
+        if (baseMat) {
+          baseMat.color.copy(_strawBaseCol).lerp(_compostBaseCol, sp)
+        }
+        const patch = compostPatchRefs.current[i]
+        if (patch) {
+          patch.visible = sp > 0.05
+          const ps = 0.35 + sp * 0.65
+          patch.scale.set(ps, ps, 1)
+        }
+      }
+    } else {
+      for (let i = 0; i < STRAW_PILES_DATA.length; i++) {
+        const patch = compostPatchRefs.current[i]
+        if (patch) patch.visible = false
+      }
+    }
     if (typeof window !== 'undefined') {
       if (!window.__wes_debug) window.__wes_debug = {}
-      const leadPile = STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
+      const tour = pileTourRef?.current
+      const tourLead = tour?.active ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
+      const leadPile = tourLead || STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
       window.__wes_debug.getIgnitedPileScreenPos = () => {
         const centerV = new THREE.Vector3(leadPile.x, 1.3, leadPile.z)
         centerV.project(camera)
@@ -367,16 +411,11 @@ export default function StrawPiles() {
           : (burnState === 'burning' || burnState === 'lighting') && pile.id === 'straw_1'
         const isBurnt = isFieldBurnt || ((burnState === 'burning' || burnState === 'consequence') && isIgnited)
 
-        // Compost darkening
-        const isComposting = activeAlternative === 'compost' && pile.id === 'straw_1'
+        // Mulching shrinks all piles uniformly; Compost shrinks/darkens per-pile in useFrame above
         const isMulching = activeAlternative === 'mulch'
-
-        // Scale factors during alternatives
         let heightScale = 1.0
         if (isMulching) {
           heightScale = Math.max(0.2, 1.0 - (alternativeProgress || 0) * 0.8)
-        } else if (isComposting) {
-          heightScale = Math.max(0.35, 1.0 - (alternativeProgress || 0) * 0.65)
         } else if (activeAlternative === 'bale_sell' && idx < 6) {
           const p = alternativeProgress || 0
           const visitP = ((idx + 0.5) / 6) * 0.32
@@ -388,19 +427,21 @@ export default function StrawPiles() {
           }
         }
 
-        // Palette: Rich golden straw normally, charred ash when burnt (no neon orange cone)
+        // Per-pile burn progress driven by time since THIS pile ignited
+        const ignitedAt = ignitedAtMapRef?.current?.[pile.id]
+        const perPileBurnProg = isBurnt
+          ? (ignitedAt ? Math.min(1, (Date.now() - ignitedAt) / 8000) : burnProgress)
+          : 0
+
+        // Palette: Rich golden straw normally, charred ash when burnt
         const topColor = isBurnt
-          ? (burnProgress > 0.6 ? '#424242' : '#24201E')
-          : isComposting
-          ? '#2E1E11'
+          ? (perPileBurnProg > 0.6 ? '#424242' : '#24201E')
           : isSelected
           ? '#FFE082'
           : '#F5B041'
 
         const baseColor = isBurnt
-          ? (burnProgress > 0.6 ? '#303030' : '#181514')
-          : isComposting
-          ? '#23160D'
+          ? (perPileBurnProg > 0.6 ? '#303030' : '#181514')
           : isSelected
           ? '#FFB74D'
           : '#E59866'
@@ -413,6 +454,9 @@ export default function StrawPiles() {
         return (
           <group
             key={pile.id}
+            ref={(el) => {
+              pileGroupRefs.current[idx] = el
+            }}
             position={[pile.x, 0, pile.z]}
             scale={[pile.scale, pile.scale * heightScale, pile.scale]}
             onClick={(e) => {
@@ -434,13 +478,16 @@ export default function StrawPiles() {
             {isBurnt ? (
               <CharringPileCone
                 isBurning={(burnState === 'burning' || burnState === 'lighting') && isIgnited}
-                burnProgress={burnProgress}
+                burnProgress={perPileBurnProg}
               />
             ) : (
               <mesh dispose={null} position={[0, 1.05, 0]} geometry={STRAW_CONE_GEO} castShadow={isHigh} receiveShadow={isHigh}>
                 <meshStandardMaterial
+                  ref={(el) => {
+                    topMatRefs.current[idx] = el
+                  }}
                   color={topColor}
-                  roughness={isComposting ? 1.0 : 0.88}
+                  roughness={0.88}
                   metalness={0.02}
                   emissive={isSelected ? '#FF8F00' : '#000000'}
                   emissiveIntensity={isSelected ? 0.35 : 0}
@@ -451,26 +498,43 @@ export default function StrawPiles() {
             {/* 2. Base straw skirt ring: shrinks with ash */}
             <mesh
               dispose={null}
-              position={[0, 0.13 * (isBurnt ? Math.max(0.35, 1.0 - burnProgress * 0.65) : 1.0), 0]}
+              position={[0, 0.13 * (isBurnt ? Math.max(0.35, 1.0 - perPileBurnProg * 0.65) : 1.0), 0]}
               scale={[
-                isBurnt ? 1.0 + burnProgress * 0.1 : 1.0,
-                isBurnt ? Math.max(0.35, 1.0 - burnProgress * 0.65) : 1.0,
-                isBurnt ? 1.0 + burnProgress * 0.1 : 1.0
+                isBurnt ? 1.0 + perPileBurnProg * 0.1 : 1.0,
+                isBurnt ? Math.max(0.35, 1.0 - perPileBurnProg * 0.65) : 1.0,
+                isBurnt ? 1.0 + perPileBurnProg * 0.1 : 1.0
               ]}
               geometry={STRAW_CYLINDER_GEO}
               castShadow={isHigh}
               receiveShadow={isHigh}
             >
               <meshStandardMaterial
+                ref={(el) => {
+                  baseMatRefs.current[idx] = el
+                }}
                 color={baseColor}
                 roughness={0.96}
               />
             </mesh>
 
+            {/* Per-pile dark organic compost patch (visible only once sprayed) */}
+            <mesh
+              ref={(el) => {
+                compostPatchRefs.current[idx] = el
+              }}
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[0, 0.03, 0]}
+              visible={false}
+              receiveShadow={isHigh}
+            >
+              <circleGeometry args={[1.65, 14]} />
+              <meshStandardMaterial color="#2E1E11" roughness={0.98} />
+            </mesh>
+
             {/* 3. Layered Leaping Flames on Ignited Pile (On Every Tier) */}
             <BurningPileFlames
               isBurning={isIgnited && (burnState === 'burning' || burnState === 'lighting')}
-              burnProgress={burnProgress}
+              burnProgress={perPileBurnProg}
             />
 
             {/* 4. Pulsing Target Beacon on Nearest Straw Pile */}

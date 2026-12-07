@@ -19,6 +19,7 @@ import {
   getSeasonGoal
 } from '../config/economy'
 import { STRAW_PILES_DATA } from '../config/strawData'
+import { buildNearestNeighbourTour, createEmptyTourState } from '../state/pileTour'
 import { useLanguage } from '../../context/LanguageContext'
 import { fetchScenarioDirector, REGIONAL_DEFAULTS } from '../../services/directorClient'
 import { formatSignedRupees } from '../../utils/formatCurrency'
@@ -432,9 +433,28 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   const [burnState, setBurnState] = useState('idle')
   const [burnProgress, setBurnProgress] = useState(0)
   const [ignitedPiles, setIgnitedPiles] = useState([])
+  const ignitedPilesRef = useRef([])
+  const ignitedAtMapRef = useRef({})
   const [triedChoices, setTriedChoices] = useState([])
   const burnTimerRef = useRef(null)
   const burnIntervalRef = useRef(null)
+  const tourCapTimerRef = useRef(null)
+  const burnFirstIgnitedRef = useRef(false)
+  const burnCompletedRef = useRef(false)
+  const compostCompletedRef = useRef(false)
+
+  // Shared pile tour state (Burn & Compost)
+  const [isTourActive, setIsTourActive] = useState(false)
+  const isTourActiveRef = useRef(false)
+  const pileTourRef = useRef(createEmptyTourState())
+
+  useEffect(() => {
+    ignitedPilesRef.current = ignitedPiles
+  }, [ignitedPiles])
+
+  useEffect(() => {
+    isTourActiveRef.current = isTourActive
+  }, [isTourActive])
 
   // Smoke Simulation Data
   const [smokeData, setSmokeData] = useState({
@@ -789,6 +809,9 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     setShowOneSeasonModal(false)
     setIsWatchingVillage(false)
     setWatchVillageProgress(0)
+    if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+    pileTourRef.current = { ...createEmptyTourState(), farmerPos: [...pileTourRef.current.farmerPos] }
+    setIsTourActive(false)
     setBurnState('idle')
     setBurnProgress(0)
     setIgnitedPiles([])
@@ -841,6 +864,9 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     if (burnIntervalRef.current) clearInterval(burnIntervalRef.current)
     if (altTimerRef.current) clearTimeout(altTimerRef.current)
     if (altIntervalRef.current) clearInterval(altIntervalRef.current)
+    if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+    pileTourRef.current = { ...createEmptyTourState(), farmerPos: [...pileTourRef.current.farmerPos] }
+    setIsTourActive(false)
 
     if (decisionSnapshotRef.current) {
       setPersistentState((prev) => {
@@ -902,6 +928,9 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     setShowOneSeasonModal(false)
     setIsWatchingVillage(false)
     setWatchVillageProgress(0)
+    if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+    pileTourRef.current = { ...createEmptyTourState(), farmerPos: [...pileTourRef.current.farmerPos] }
+    setIsTourActive(false)
     setBurnState('idle')
     setBurnProgress(0)
     setIgnitedPiles([])
@@ -919,7 +948,203 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     triggerToast('🔄 New Farm Game started! First sowing season ready.')
   }, [triggerToast])
 
-  // Initiate Burn Sequence with slow-motion beat and push-in camera
+  const stopPileTour = useCallback(() => {
+    if (tourCapTimerRef.current) {
+      clearTimeout(tourCapTimerRef.current)
+      tourCapTimerRef.current = null
+    }
+    const prev = pileTourRef.current || createEmptyTourState()
+    pileTourRef.current = {
+      ...prev,
+      active: false,
+      isSpraying: false,
+      currentPileId: null
+    }
+    setIsTourActive(false)
+  }, [])
+
+  const finishBurnConsequence = useCallback(() => {
+    if (burnCompletedRef.current) return
+    burnCompletedRef.current = true
+    if (burnIntervalRef.current) clearInterval(burnIntervalRef.current)
+    if (burnTimerRef.current) clearTimeout(burnTimerRef.current)
+    if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+    setBurnProgress(1.0)
+    setBurnState('consequence')
+    setCinematicMode('normal')
+    setTimeScale(1.0)
+    sound.stopFireCrackle()
+
+    if (game?.modifyNatureHealth) game.modifyNatureHealth(-25)
+    if (game?.addPoints) game.addPoints(10)
+    if (game?.recordMistakeExplored) game.recordMistakeExplored('choice_burn_stubble')
+
+    recordPlaySession({
+      session_id: `session_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      scenario: 'farm_crop_residue',
+      choice: 'choice_burn_stubble',
+      smoke_index: 62.0,
+      language: 'en'
+    })
+
+    triggerToast('🔥 Burn complete. Watch the smoke plume reach the village, then tap Continue.')
+  }, [game, triggerToast])
+
+  const finishCompostSequence = useCallback(() => {
+    if (compostCompletedRef.current) return
+    compostCompletedRef.current = true
+    if (altIntervalRef.current) clearInterval(altIntervalRef.current)
+    if (altTimerRef.current) clearTimeout(altTimerRef.current)
+    if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+    sound.playSuccessChime()
+    triggerHaptic(60)
+    setAlternativeProgress(1.0)
+    setAltCompleted(true)
+
+    if (game?.modifyNatureHealth) game.modifyNatureHealth(25)
+    if (game?.addPoints) game.addPoints(50)
+    if (game?.unlockBadge) {
+      game.unlockBadge('soil_saver')
+      game.unlockBadge('curious_mind')
+    }
+    if (game?.markScenarioCompleted) game.markScenarioCompleted('farm_crop_residue')
+
+    recordPlaySession({
+      session_id: `session_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
+      scenario: 'farm_crop_residue',
+      choice: 'choice_compost_decomposer',
+      smoke_index: 1.0,
+      language: 'en'
+    })
+
+    triggerToast('✅ Sequence complete! Tap Continue to Season Report, or What else? to compare.')
+  }, [game, triggerHaptic, triggerToast])
+
+  const onTourPileAct = useCallback((pileId) => {
+    const tour = pileTourRef.current
+    if (!tour || !tour.active) return
+
+    if (tour.mode === 'burn') {
+      ignitedAtMapRef.current[pileId] = Date.now()
+      if (!ignitedPilesRef.current.includes(pileId)) {
+        ignitedPilesRef.current = [...ignitedPilesRef.current, pileId]
+      }
+      setIgnitedPiles((prev) => (prev.includes(pileId) ? prev : [...prev, pileId]))
+
+      if (!burnFirstIgnitedRef.current) {
+        burnFirstIgnitedRef.current = true
+        tour.firstIgnitionMs = Date.now()
+        setBurnState('burning')
+        setTimeScale(1.0)
+        setCinematicMode('normal')
+        sound.startFireCrackle()
+
+        simulateSmokeApi({
+          acres: 5.0,
+          windSpeedMs: windState.speedMs,
+          windDirDeg: windState.directionDeg,
+          distanceToVillageM: 180.0,
+          burnMinutes: 60.0
+        })
+          .then((data) => {
+            const pVal = Number(data?.player_smoke_index ?? data?.playerExposure ?? data?.exposure_index ?? 84)
+            const vVal = Number(data?.village_smoke_index ?? data?.villageExposure ?? data?.exposure_index ?? 62)
+            setSmokeData({
+              playerExposure: Number.isFinite(pVal) ? Math.round(pVal) : 84,
+              villageExposure: Number.isFinite(vVal) ? Math.round(vVal) : 62,
+              disclaimer: data?.disclaimer || 'Modelled game estimate, not a measured air-quality reading.',
+              allParamsVerified: Boolean(data?.all_params_verified)
+            })
+          })
+          .catch((err) => {
+            console.warn('[Game3D] Simulation API offline, using local calibrated estimate:', err)
+            setSmokeData({
+              playerExposure: 84,
+              villageExposure: 62,
+              disclaimer: 'Modelled game estimate, not a measured air-quality reading.',
+              allParamsVerified: false
+            })
+          })
+
+        const startMs = Date.now()
+        if (burnIntervalRef.current) clearInterval(burnIntervalRef.current)
+        burnIntervalRef.current = setInterval(() => {
+          const elapsed = Date.now() - startMs
+          setBurnProgress(Math.min(1.0, elapsed / 22000))
+        }, 120)
+
+        // Hard cap 34s total from first ignition
+        if (burnTimerRef.current) clearTimeout(burnTimerRef.current)
+        burnTimerRef.current = setTimeout(() => {
+          setIgnitedPiles(STRAW_PILES_DATA.map((p) => p.id))
+          stopPileTour()
+          finishBurnConsequence()
+        }, 34000)
+      }
+
+      const nextPile = tour.piles.find((p) => !p.acted)
+      if (nextPile) {
+        setActivePile(nextPile)
+      } else {
+        // All piles lit: keep burning at least 8s (capped at 34s from first ignition)
+        const elapsedSinceFirst = Date.now() - (tour.firstIgnitionMs || Date.now())
+        const remainingTo34s = Math.max(0, 34000 - elapsedSinceFirst)
+        const waitMs = Math.min(8000, remainingTo34s)
+        stopPileTour()
+        if (burnTimerRef.current) clearTimeout(burnTimerRef.current)
+        burnTimerRef.current = setTimeout(() => {
+          finishBurnConsequence()
+        }, waitMs)
+      }
+    } else if (tour.mode === 'compost') {
+      const doneCount = tour.piles.filter((p) => p.acted).length
+      const total = tour.piles.length || 1
+      setAlternativeProgress(Math.min(1.0, doneCount / total))
+      if (doneCount >= total) {
+        stopPileTour()
+        finishCompostSequence()
+      }
+    }
+  }, [windState, stopPileTour, finishBurnConsequence, finishCompostSequence])
+
+  const skipPileTour = useCallback(() => {
+    const tour = pileTourRef.current
+    if (!tour || !tour.active) return
+    const mode = tour.mode
+    const now = Date.now()
+    for (const p of tour.piles) {
+      if (!p.acted) {
+        p.acted = true
+        p.status = 'done'
+        p.actedAtMs = now
+        p.sprayProgress = 1
+        if (mode === 'burn') {
+          ignitedAtMapRef.current[p.id] = ignitedAtMapRef.current[p.id] || now
+        }
+      }
+    }
+
+    if (mode === 'burn') {
+      setIgnitedPiles(STRAW_PILES_DATA.map((p) => p.id))
+      setSmokeData((prev) =>
+        prev.playerExposure != null
+          ? prev
+          : {
+              playerExposure: 84,
+              villageExposure: 62,
+              disclaimer: 'Modelled game estimate, not a measured air-quality reading.',
+              allParamsVerified: false
+            }
+      )
+      stopPileTour()
+      finishBurnConsequence()
+    } else if (mode === 'compost') {
+      stopPileTour()
+      finishCompostSequence()
+    }
+  }, [stopPileTour, finishBurnConsequence, finishCompostSequence])
+
+  // Initiate Burn Sequence with pile-by-pile farmer tour
   const startBurnSequence = useCallback((pile) => {
     setShowChoiceWheel(false)
     setShowOneSeasonModal(false)
@@ -928,15 +1153,24 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     setSeasonPhase('consequence')
     setTriedChoices((prev) => [...new Set([...prev, 'burn'])])
     logSessionEvent('choice_made', { choice: 'burn' })
-    const targetPile = pile || activePile || interactionTarget || STRAW_PILES_DATA[0]
-    setActivePile(targetPile)
-    const targetPileId = targetPile?.id || 'straw_1'
-    setIgnitedPiles([targetPileId])
+
+    ignitedAtMapRef.current = {}
+    burnFirstIgnitedRef.current = false
+    burnCompletedRef.current = false
+    if (burnTimerRef.current) clearTimeout(burnTimerRef.current)
+    if (burnIntervalRef.current) clearInterval(burnIntervalRef.current)
+    if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+
+    const pPos = playerPositionRef.current || { x: -1.2, z: 10.0 }
+    const ordered = buildNearestNeighbourTour(STRAW_PILES_DATA, pPos.x, pPos.z)
+    const firstPile = ordered[0] || pile || activePile || interactionTarget || STRAW_PILES_DATA[0]
+
+    setActivePile(firstPile)
+    setIgnitedPiles([])
+    setBurnProgress(0)
     setBurnState('lighting')
     setCinematicMode('burn_focus')
-    if (!reducedMotion) {
-      setTimeScale(0.3)
-    }
+    setTimeScale(1.0)
     sound.initAudio()
     sound.playTap()
     triggerHaptic([40, 30, 40])
@@ -958,78 +1192,27 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       })
     }
 
-    setTimeout(() => {
-      setTimeScale(1.0)
-      setCinematicMode('normal')
-    }, 1500)
+    pileTourRef.current = {
+      ...createEmptyTourState(),
+      mode: 'burn',
+      active: true,
+      piles: ordered,
+      currentIndex: 0,
+      phaseStartMs: Date.now(),
+      tourStartMs: Date.now(),
+      farmerPos: [pPos.x, pPos.z],
+      currentPileId: ordered[0]?.id || null
+    }
+    setIsTourActive(true)
 
-    setTimeout(() => {
-      setBurnState('burning')
-      sound.startFireCrackle()
-      setIgnitedPiles((prev) => (prev.length > 0 ? prev : [targetPileId]))
-
-      simulateSmokeApi({
-        acres: 5.0,
-        windSpeedMs: windState.speedMs,
-        windDirDeg: windState.directionDeg,
-        distanceToVillageM: 180.0,
-        burnMinutes: 60.0
-      })
-        .then((data) => {
-          const pVal = Number(data?.player_smoke_index ?? data?.playerExposure ?? data?.exposure_index ?? 84)
-          const vVal = Number(data?.village_smoke_index ?? data?.villageExposure ?? data?.exposure_index ?? 62)
-          setSmokeData({
-            playerExposure: Number.isFinite(pVal) ? Math.round(pVal) : 84,
-            villageExposure: Number.isFinite(vVal) ? Math.round(vVal) : 62,
-            disclaimer: data?.disclaimer || 'Modelled game estimate, not a measured air-quality reading.',
-            allParamsVerified: Boolean(data?.all_params_verified)
-          })
-        })
-        .catch((err) => {
-          console.warn('[Game3D] Simulation API offline, using local calibrated estimate:', err)
-          setSmokeData({
-            playerExposure: 84,
-            villageExposure: 62,
-            disclaimer: 'Modelled game estimate, not a measured air-quality reading.',
-            allParamsVerified: false
-          })
-        })
-
-      const startTime = Date.now()
-      const totalDurationMs = 20000
-
-      if (burnIntervalRef.current) clearInterval(burnIntervalRef.current)
-      burnIntervalRef.current = setInterval(() => {
-        const elapsed = Date.now() - startTime
-        const prog = Math.min(1.0, elapsed / totalDurationMs)
-        setBurnProgress(prog)
-      }, 100)
-
-      if (burnTimerRef.current) clearTimeout(burnTimerRef.current)
-      burnTimerRef.current = setTimeout(() => {
-        if (burnIntervalRef.current) clearInterval(burnIntervalRef.current)
-        setBurnProgress(1.0)
-        setBurnState('consequence')
-        sound.stopFireCrackle()
-
-        if (game?.modifyNatureHealth) game.modifyNatureHealth(-25)
-        if (game?.addPoints) game.addPoints(10)
-        if (game?.recordMistakeExplored) game.recordMistakeExplored('choice_burn_stubble')
-
-        recordPlaySession({
-          session_id: `session_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`,
-          scenario: 'farm_crop_residue',
-          choice: 'choice_burn_stubble',
-          smoke_index: 62.0,
-          language: 'en'
-        })
-
-        // Conclude 20s burn sequence: Stay in consequence mode so player can freely look around in 360,
-        // watch the smoke plume drift into the village, and click "Continue" to open the report.
-        triggerToast('🔥 Burn complete. Watch the smoke plume reach the village, then tap Continue.')
-      }, totalDurationMs)
-    }, 1800)
-  }, [activePile, interactionTarget, windState, reducedMotion, triggerHaptic, game, triggerToast])
+    // 26s hard cap for the walking tour (disabled if freezeTourWalking debug flag is active)
+    tourCapTimerRef.current = setTimeout(() => {
+      if (typeof window !== 'undefined' && window.__wes_debug?.freezeTourWalking) return
+      if (pileTourRef.current.active && pileTourRef.current.mode === 'burn') {
+        skipPileTour()
+      }
+    }, 26000)
+  }, [activePile, interactionTarget, farmConfig?.acres, savePersistentState, triggerHaptic, skipPileTour])
 
   const proceedToSeasonReport = useCallback(() => {
     finishSeason(activeAlternative || 'burn')
@@ -1090,6 +1273,34 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       sound.startTractorEngine()
     } else if (altKey === 'bale_sell') {
       sound.startBalerSound()
+    } else if (altKey === 'compost') {
+      compostCompletedRef.current = false
+      if (altIntervalRef.current) clearInterval(altIntervalRef.current)
+      if (altTimerRef.current) clearTimeout(altTimerRef.current)
+      if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+
+      const pPos = playerPositionRef.current || { x: -1.2, z: 10.0 }
+      const ordered = buildNearestNeighbourTour(STRAW_PILES_DATA, pPos.x, pPos.z)
+      pileTourRef.current = {
+        ...createEmptyTourState(),
+        mode: 'compost',
+        active: true,
+        piles: ordered,
+        currentIndex: 0,
+        phaseStartMs: Date.now(),
+        tourStartMs: Date.now(),
+        farmerPos: [pPos.x, pPos.z],
+        currentPileId: ordered[0]?.id || null
+      }
+      setIsTourActive(true)
+
+      tourCapTimerRef.current = setTimeout(() => {
+        if (typeof window !== 'undefined' && window.__wes_debug?.freezeTourWalking) return
+        if (pileTourRef.current.active && pileTourRef.current.mode === 'compost') {
+          skipPileTour()
+        }
+      }, 26000)
+      return
     }
 
     const durationMs = 14500
@@ -1175,6 +1386,36 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       if (altIntervalRef.current) clearInterval(altIntervalRef.current)
       if (harvestTimerRef.current) clearTimeout(harvestTimerRef.current)
       if (harvestIntervalRef.current) clearInterval(harvestIntervalRef.current)
+      if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
+      pileTourRef.current = createEmptyTourState()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if (!window.__wes_debug) window.__wes_debug = {}
+      window.__wes_debug.getIgnitedPiles = () => [...ignitedPilesRef.current]
+      window.__wes_debug.getPileTourState = () => {
+        const t = pileTourRef.current
+        const base = {
+          mode: t.mode,
+          piles: (t.piles || []).map((p) => ({
+            id: p.id,
+            status: p.status,
+            acted: Boolean(p.acted),
+            sprayProgress: p.sprayProgress ?? 0
+          })),
+          farmerPos: [...(t.farmerPos || [0, 0])],
+          handPos: [...(t.handPos || [0, 0, 0])],
+          skipAvailable: Boolean(isTourActiveRef.current)
+        }
+        if (t.mode === 'compost') {
+          base.sprayOrigin = [...(t.sprayOrigin || [0, 0, 0])]
+        } else if (t.mode === 'burn') {
+          base.torchTip = [...(t.torchTip || [0, 0, 0])]
+        }
+        return base
+      }
     }
   }, [])
 
@@ -1325,7 +1566,12 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         reportFps,
         handleInteract,
         onFallbackToLite,
-        isChoicePanelOpen
+        isChoicePanelOpen,
+        isTourActive,
+        pileTourRef,
+        ignitedAtMapRef,
+        onTourPileAct,
+        skipPileTour
       }}
     >
       {children}

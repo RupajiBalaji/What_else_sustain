@@ -1,7 +1,34 @@
 /**
- * Shared nearest-neighbour tour builder for Burn and Compost pile tours.
+ * Shared tour builder & duration calculator for Burn and Compost pile tours.
+ * Uses nearest-neighbour + 2-opt route optimization to eliminate long jumps.
  * Pure helper with no Three.js dependency so it is unit-testable.
  */
+
+export const TOUR_WALK_SPEED = 6.0
+export const TOUR_ACT_SEC = 0.8
+export const TOUR_STOP_RADIUS = 1.8
+
+function computeRouteStopDistance(route, startX, startZ, stopRadius = TOUR_STOP_RADIUS) {
+  let curX = Number.isFinite(startX) ? startX : 0
+  let curZ = Number.isFinite(startZ) ? startZ : 0
+  let totalDist = 0
+
+  for (let i = 0; i < route.length; i++) {
+    const p = route[i]
+    const dx = p.x - curX
+    const dz = p.z - curZ
+    const dist = Math.hypot(dx, dz)
+    if (dist > stopRadius) {
+      const walk = dist - stopRadius
+      totalDist += walk
+      const inv = 1 / dist
+      curX = p.x - dx * inv * stopRadius
+      curZ = p.z - dz * inv * stopRadius
+    }
+  }
+  return totalDist
+}
+
 export function buildNearestNeighbourTour(piles, startX, startZ) {
   if (!Array.isArray(piles) || piles.length === 0) return []
   const remaining = piles.map((p) => ({
@@ -30,7 +57,7 @@ export function buildNearestNeighbourTour(piles, startX, startZ) {
     const [next] = remaining.splice(bestIdx, 1)
     ordered.push({
       ...next,
-      status: ordered.length === 0 ? 'walking' : 'waiting',
+      status: 'waiting',
       acted: false,
       actedAtMs: 0,
       sprayProgress: 0
@@ -39,7 +66,41 @@ export function buildNearestNeighbourTour(piles, startX, startZ) {
     curZ = next.z
   }
 
+  // 2-opt local improvement to eliminate crossing/back-and-forth jumps
+  let improved = true
+  let bestDist = computeRouteStopDistance(ordered, startX, startZ)
+  while (improved) {
+    improved = false
+    for (let i = 0; i < ordered.length - 1; i++) {
+      for (let j = i + 1; j < ordered.length; j++) {
+        const candidate = ordered.slice()
+        const rev = candidate.slice(i, j + 1).reverse()
+        candidate.splice(i, j - i + 1, ...rev)
+        const candDist = computeRouteStopDistance(candidate, startX, startZ)
+        if (candDist + 1e-6 < bestDist) {
+          ordered.splice(0, ordered.length, ...candidate)
+          bestDist = candDist
+          improved = true
+        }
+      }
+    }
+  }
+
+  if (ordered.length > 0) {
+    ordered[0].status = 'walking'
+  }
   return ordered
+}
+
+export function computeTourDurationSec(
+  piles,
+  startX,
+  startZ,
+  { speed = TOUR_WALK_SPEED, stopRadius = TOUR_STOP_RADIUS, actSec = TOUR_ACT_SEC } = {}
+) {
+  if (!Array.isArray(piles) || piles.length === 0) return 0
+  const walkDist = computeRouteStopDistance(piles, startX, startZ, stopRadius)
+  return walkDist / speed + piles.length * actSec
 }
 
 export function createEmptyTourState() {

@@ -31,12 +31,17 @@ export default function CompostSprayEffect() {
     if (!mistMeshRef.current || !isActive) return
     const tour = pileTourRef?.current
     const currentPile = tour?.piles?.[tour.currentIndex] || tour?.piles?.[tour.piles.length - 1]
-    const isSpraying = Boolean(tour?.active && tour?.isSpraying && currentPile)
+    const effectsDisabled = typeof window !== 'undefined' && Boolean(window.__wes_debug?.disableTourEffects)
+    const isSpraying = Boolean(!effectsDisabled && tour?.active && tour?.isSpraying && currentPile)
     const origin = tour?.sprayOrigin || tour?.handPos
 
     for (let i = 0; i < MIST_PARTICLE_COUNT; i++) {
       const p = mistParticles[i]
       p.life += delta
+
+      if (!p.active && isSpraying) {
+        p.life = p.maxLife
+      }
 
       if (p.life >= p.maxLife) {
         if (isSpraying && origin && currentPile) {
@@ -101,9 +106,9 @@ export default function CompostSprayEffect() {
       >
         <sphereGeometry args={[0.3, 6, 6]} />
         <meshBasicMaterial
-          color="#81D4FA"
+          color="#00E5FF"
           transparent
-          opacity={0.6}
+          opacity={0.75}
           depthWrite={false}
         />
       </instancedMesh>

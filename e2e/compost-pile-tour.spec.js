@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import path from 'path'
+import { countMatchingPixelsNear, isSprayMistPixel } from './helpers/pixelCheck.js'
 
 async function startToDecision(page) {
   await page.route('**/api/**', async (route) => {
@@ -49,6 +50,7 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
     let tookSprayShot = false
     let tookMidTourShot = false
     let sawActiveSprayCheck = false
+    let sprayShotPos = null
 
     for (let i = 0; i < 140; i++) {
       const snap = await page.evaluate(() => ({
@@ -74,6 +76,8 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
 
           if (!tookSprayShot && actingPile.id === expectedOrder[0]) {
             tookSprayShot = true
+            await page.waitForTimeout(450)
+            sprayShotPos = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
             await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-compost-spray.png`) })
           }
         }
@@ -109,9 +113,41 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
     expect(doneOrder.length, 'All 8 piles must be sprayed').toBe(8)
     expect(tookSprayShot, 'Spray screenshot must be captured').toBe(true)
     expect(tookMidTourShot, 'Mid compost tour screenshot must be captured').toBe(true)
+
+    // R12-3: Verify spray-coloured pixels near the active pile's screen position
+    if (sprayShotPos) {
+      const sprayShotPath = path.join('tests/screenshots', `${vpTag}-r11-compost-spray.png`)
+      const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
+      const sprayPixels = countMatchingPixelsNear(sprayShotPath, sprayShotPos.x, sprayShotPos.y, radiusPx, isSprayMistPixel)
+      expect(sprayPixels, `Expected >= 10 spray-coloured pixels near pile (${sprayShotPos.x},${sprayShotPos.y}), got ${sprayPixels}`).toBeGreaterThanOrEqual(10)
+    }
   })
 
-  test('T2 NEGATIVE CONTROL: freezeTourWalking=true leaves unvisited piles unchanged after 15s', async ({ page }) => {
+  test('R12-3 NEGATIVE CONTROL: disabling spray effect fails the pixel check', async ({ page }) => {
+    await startToDecision(page)
+    await page.evaluate(() => {
+      if (!window.__wes_debug) window.__wes_debug = {}
+      window.__wes_debug.disableTourEffects = true
+    })
+    await page.locator('[data-testid="choice-option-compost"]').click({ force: true })
+    await page.locator('[data-testid="confirm-choice-button"]').click({ force: true })
+    for (let i = 0; i < 40; i++) {
+      const tour = await page.evaluate(() => window.__wes_debug?.getPileTourState?.() || null)
+      if (tour?.piles?.some((p) => p.status === 'acting')) break
+      await page.waitForTimeout(250)
+    }
+    await page.waitForTimeout(250)
+    const shotPath = path.join('tests/screenshots', 'r12-compost-neg-ctrl.png')
+    const pileScreen = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
+    await page.screenshot({ path: shotPath })
+    expect(pileScreen).toBeTruthy()
+    const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
+    const sprayPixels = countMatchingPixelsNear(shotPath, pileScreen.x, pileScreen.y, radiusPx, isSprayMistPixel)
+    expect(sprayPixels, `With disableTourEffects=true, spray pixel count (${sprayPixels}) must fail the >= 10 check`).toBeLessThan(10)
+  })
+
+  test('T2 & R12-1 NEGATIVE CONTROL: freezeTourWalking=true leaves unvisited piles unchanged for 100s', async ({ page }) => {
+    test.setTimeout(150000)
     await startToDecision(page)
     await page.evaluate(() => {
       if (!window.__wes_debug) window.__wes_debug = {}
@@ -123,13 +159,14 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
     await confirmBtn.waitFor({ state: 'visible', timeout: 10000 })
     await confirmBtn.click({ force: true })
 
-    await page.waitForTimeout(15000)
+    await page.waitForTimeout(100000)
     const tour = await page.evaluate(() => window.__wes_debug?.getPileTourState?.() || null)
     expect(tour, 'Tour state must exist').toBeTruthy()
     const actedCount = tour.piles.filter((p) => p.acted).length
-    expect(actedCount, `With freezeTourWalking=true, unvisited piles must remain unchanged (acted=${actedCount})`).toBe(0)
+    expect(actedCount, `With freezeTourWalking=true, unvisited piles must remain unchanged after 100s (acted=${actedCount})`).toBe(0)
     for (const p of tour.piles) {
       expect(p.sprayProgress, `Pile ${p.id} must remain unchanged at sprayProgress=0`).toBe(0)
     }
+    await expect(page.locator('[data-testid="skip-tour-button"]')).toBeVisible()
   })
 })

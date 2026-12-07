@@ -329,7 +329,7 @@ export default function StrawPiles() {
     if (typeof window !== 'undefined') {
       if (!window.__wes_debug) window.__wes_debug = {}
       const tour = pileTourRef?.current
-      const tourLead = tour?.active ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
+      const tourLead = tour?.piles?.length ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
       const leadPile = tourLead || STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
       window.__wes_debug.getIgnitedPileScreenPos = () => {
         const centerV = new THREE.Vector3(leadPile.x, 1.3, leadPile.z)
@@ -533,7 +533,7 @@ export default function StrawPiles() {
 
             {/* 3. Layered Leaping Flames on Ignited Pile (On Every Tier) */}
             <BurningPileFlames
-              isBurning={isIgnited && (burnState === 'burning' || burnState === 'lighting')}
+              isBurning={isIgnited && (burnState === 'burning' || burnState === 'lighting') && !(typeof window !== 'undefined' && window.__wes_debug?.disableTourEffects)}
               burnProgress={perPileBurnProg}
             />
 

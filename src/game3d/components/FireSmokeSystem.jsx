@@ -182,9 +182,10 @@ export default function FireSmokeSystem() {
     }
 
     // 2. Fire Particles (Core, Body, Tips - pooled, zero per-frame array slice/closure)
+    const effectsDisabled = typeof window !== 'undefined' && Boolean(window.__wes_debug?.disableTourEffects)
     if (fireMeshRef.current) {
-      fireMeshRef.current.visible = isBurning && hasPiles
-      if (isBurning && hasPiles) {
+      fireMeshRef.current.visible = !effectsDisabled && isBurning && hasPiles
+      if (!effectsDisabled && isBurning && hasPiles) {
         const count = Math.min(maxFire, fireParticles.length)
         fireMeshRef.current.count = count
         const nowMs = Date.now()

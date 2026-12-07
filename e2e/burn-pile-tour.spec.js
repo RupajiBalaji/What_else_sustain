@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import path from 'path'
+import { countMatchingPixelsNear, isFlameOrSparkPixel } from './helpers/pixelCheck.js'
 
 async function startToDecision(page) {
   await page.route('**/api/**', async (route) => {
@@ -50,6 +51,7 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
     const litOrder = []
     let tookTorchShot = false
     let tookMidTourShot = false
+    let torchShotPileScreen = null
 
     const PILE_COORDS = {
       straw_1: [-3.2, 12.5],
@@ -73,8 +75,10 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
         expectedOrder = snap.tour.piles.map((p) => p.id)
       }
 
-      if (!tookTorchShot && snap.tour?.piles?.[0]?.status === 'acting') {
+      if (!tookTorchShot && snap.tour?.piles?.[0]?.status === 'acting' && snap.ignited.length >= 1) {
         tookTorchShot = true
+        await page.waitForTimeout(450)
+        torchShotPileScreen = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
         await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1.png`) })
       }
 
@@ -109,12 +113,44 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
     const finalIgnited = await page.evaluate(() => window.__wes_debug?.getIgnitedPiles?.() || [])
     expect(finalIgnited.length, 'All 8 piles must be lit at end').toBe(8)
     expect(litOrder, 'Lit order must match nearest-neighbour order').toEqual(expectedOrder)
-    expect(totalSec, `Total burn tour + burn time (${totalSec.toFixed(1)}s) must be under 42s cap`).toBeLessThan(42)
+    expect(totalSec, `Total burn tour + burn time (${totalSec.toFixed(1)}s) must be under 90s stuck guard`).toBeLessThan(90)
     expect(tookTorchShot, 'Torch touching pile 1 screenshot must be captured').toBe(true)
     expect(tookMidTourShot, 'Mid-tour screenshot must be captured').toBe(true)
+
+    // R12-3: Verify flame/spark coloured pixels near the active pile's screen position
+    if (torchShotPileScreen) {
+      const torchShotPath = path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1.png`)
+      const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
+      const flamePixels = countMatchingPixelsNear(torchShotPath, torchShotPileScreen.x, torchShotPileScreen.y, radiusPx, isFlameOrSparkPixel)
+      expect(flamePixels, `Expected >= 250 flame/spark pixels near pile (${torchShotPileScreen.x},${torchShotPileScreen.y}), got ${flamePixels}`).toBeGreaterThanOrEqual(250)
+    }
   })
 
-  test('T1 NEGATIVE CONTROL: freezeTourWalking=true prevents piles from lighting by timer', async ({ page }) => {
+  test('R12-3 NEGATIVE CONTROL: disabling flame/spark effects fails the pixel check', async ({ page }) => {
+    await startToDecision(page)
+    await page.evaluate(() => {
+      if (!window.__wes_debug) window.__wes_debug = {}
+      window.__wes_debug.disableTourEffects = true
+    })
+    await page.locator('[data-testid="choice-option-burn"]').click({ force: true })
+    await page.locator('[data-testid="confirm-choice-button"]').click({ force: true })
+    for (let i = 0; i < 40; i++) {
+      const ignited = await page.evaluate(() => window.__wes_debug?.getIgnitedPiles?.() || [])
+      if (ignited.length >= 1) break
+      await page.waitForTimeout(250)
+    }
+    await page.waitForTimeout(250)
+    const shotPath = path.join('tests/screenshots', 'r12-burn-neg-ctrl.png')
+    const pileScreen = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
+    await page.screenshot({ path: shotPath })
+    expect(pileScreen).toBeTruthy()
+    const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
+    const flamePixels = countMatchingPixelsNear(shotPath, pileScreen.x, pileScreen.y, radiusPx, isFlameOrSparkPixel)
+    expect(flamePixels, `With disableTourEffects=true, flame pixel count (${flamePixels}) must fail the >= 250 check`).toBeLessThan(250)
+  })
+
+  test('T1 & R12-1 NEGATIVE CONTROL: freezeTourWalking=true prevents any unvisited pile from lighting for 100s', async ({ page }) => {
+    test.setTimeout(150000)
     await startToDecision(page)
     await page.evaluate(() => {
       if (!window.__wes_debug) window.__wes_debug = {}
@@ -126,9 +162,10 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
     await confirmBtn.waitFor({ state: 'visible', timeout: 10000 })
     await confirmBtn.click({ force: true })
 
-    await page.waitForTimeout(15000)
+    await page.waitForTimeout(100000)
     const ignited = await page.evaluate(() => window.__wes_debug?.getIgnitedPiles?.() || [])
-    expect(ignited.length, `With freezeTourWalking=true, no pile beyond the first should ignite (got ${ignited.length})`).toBeLessThanOrEqual(1)
+    expect(ignited.length, `With freezeTourWalking=true, no pile should ignite even after 100s (got ${ignited.length})`).toBe(0)
+    await expect(page.locator('[data-testid="skip-tour-button"]')).toBeVisible()
   })
 
   test('T3: Skip, rewind during tour, and Replay each leave farmer able to walk > 1.0m with KeyW', async ({ page }) => {

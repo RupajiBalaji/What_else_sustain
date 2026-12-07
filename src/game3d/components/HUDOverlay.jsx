@@ -81,6 +81,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
     dismissedDirectorHint,
     setDismissedDirectorHint,
     isTourActive,
+    tourStuckPrompt,
     skipPileTour
   } = useGame3D()
 
@@ -919,18 +920,18 @@ export default function HUDOverlay({ onSwitchToLite }) {
               data-testid="skip-tour-button"
               onClick={skipPileTour}
               style={{
-                backgroundColor: '#FFD54F',
-                color: '#16382B',
-                border: '2px solid #F57F17',
+                backgroundColor: tourStuckPrompt ? '#FF6F00' : '#FFD54F',
+                color: tourStuckPrompt ? '#FFFFFF' : '#16382B',
+                border: tourStuckPrompt ? '2px solid #FFF8E1' : '2px solid #F57F17',
                 borderRadius: '9999px',
-                padding: '7px 14px',
-                fontSize: '0.80rem',
+                padding: tourStuckPrompt ? '9px 18px' : '7px 14px',
+                fontSize: tourStuckPrompt ? '0.92rem' : '0.80rem',
                 fontWeight: 900,
                 cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.35)'
+                boxShadow: tourStuckPrompt ? '0 0 18px rgba(255,111,0,0.65)' : '0 4px 12px rgba(0,0,0,0.35)'
               }}
             >
-              Skip ⏩
+              {tourStuckPrompt ? 'Skip Tour ⏩' : 'Skip ⏩'}
             </button>
           )}
         </div>

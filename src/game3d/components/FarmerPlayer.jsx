@@ -12,6 +12,7 @@ import { useGLTF } from '@react-three/drei'
 import MoneyFloatingTag from './MoneyFloatingTag'
 import { audioManager } from '../audio/AudioManager'
 import { getMoveVector, getOldMoveVector, integratePlayerPosition } from '../utils/movement'
+import { TOUR_WALK_SPEED, TOUR_ACT_SEC } from '../state/pileTour'
 
 // Module-level scratch vectors to prevent GC allocations in useFrame
 const _scratchNextPos = new THREE.Vector3()
@@ -437,15 +438,15 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
         const nowMs = Date.now()
 
         if (currentPile.status === 'walking') {
-          if (distToStop <= 0.35 || distToPile <= 1.95) {
+          if (distToPile <= 2.35 && (distToStop <= 0.35 || distToPile <= 1.95)) {
             currentPile.status = 'acting'
             tour.phaseStartMs = nowMs
             currentVelRef.current.set(0, 0, 0)
             targetVelRef.current.set(0, 0, 0)
             yawRef.current = Math.atan2(dxToPile, dzToPile)
           } else {
-            const walkSpeed = 4.9
-            const invStop = 1 / distToStop
+            const walkSpeed = TOUR_WALK_SPEED
+            const invStop = 1 / (distToStop || 1)
             const vx = dxStop * invStop * walkSpeed
             const vz = dzStop * invStop * walkSpeed
             currentVelRef.current.set(vx, 0, vz)
@@ -456,15 +457,15 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
             const prevX = curPos.x
             const prevZ = curPos.z
             const watchdogExceeded = nowMs - tour.phaseStartMs >= 6000
+            const clampedTourDt = Math.min(delta, 0.1)
 
             if (watchdogExceeded) {
               // 6s watchdog: steer straight to stopping point ignoring colliders (still walking)
-              const step = Math.min(delta, 0.8) * walkSpeed
+              const step = clampedTourDt * walkSpeed
               const moveLen = Math.min(step, distToStop)
               curPos.x += dxStop * invStop * moveLen
               curPos.z += dzStop * invStop * moveLen
             } else {
-              const clampedTourDt = Math.min(delta, 0.8)
               integratePlayerPosition(
                 curPos,
                 currentVelRef.current,
@@ -473,8 +474,8 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
                   _scratchNextPos.set(testPos.x, testPos.y, testPos.z)
                   return checkCollisions(_scratchNextPos)
                 },
-                0.8,
-                16
+                0.1,
+                4
               )
               // If blocked by another pile, try tangential slide around obstacle
               if (Math.hypot(curPos.x - prevX, curPos.z - prevZ) < 0.01) {
@@ -487,58 +488,68 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
                     _scratchNextPos.set(testPos.x, testPos.y, testPos.z)
                     return checkCollisions(_scratchNextPos)
                   },
-                  0.8,
-                  16
+                  0.1,
+                  4
                 )
               }
             }
 
-            walkTimeRef.current += Math.min(delta, 0.1) * (walkSpeed * 1.8)
+            walkTimeRef.current += clampedTourDt * (walkSpeed * 2.2)
             const stepPhase = Math.sin(walkTimeRef.current)
             if (Math.abs(stepPhase) < 0.18) {
               audioManager.playFootstep('dirt')
             }
           }
         } else if (currentPile.status === 'acting') {
-          yawRef.current = Math.atan2(dxToPile, dzToPile)
-          currentVelRef.current.set(0, 0, 0)
-          const actElapsedSec = (nowMs - tour.phaseStartMs) / 1000
-
-          if (tour.mode === 'burn') {
+          if (distToPile > 2.5) {
+            // Never act when > 2.5m away: keep walking closer first
+            currentPile.status = 'walking'
             tour.isSpraying = false
-            if (!currentPile.acted && actElapsedSec >= 0.25) {
-              currentPile.acted = true
-              currentPile.actedAtMs = nowMs
-              currentPile.actedFrames = 0
-              onTourPileAct?.(currentPile.id)
-            } else if (currentPile.acted) {
-              currentPile.actedFrames = (currentPile.actedFrames || 0) + 1
-            }
-            if (actElapsedSec >= 0.90 && (currentPile.actedFrames || 0) >= 3) {
-              currentPile.status = 'done'
-              tour.currentIndex += 1
-              if (tour.piles[tour.currentIndex]) {
-                tour.piles[tour.currentIndex].status = 'walking'
-                tour.phaseStartMs = nowMs
-                tour.currentPileId = tour.piles[tour.currentIndex].id
-              }
-            }
-          } else if (tour.mode === 'compost') {
-            tour.isSpraying = true
-            currentPile.sprayProgress = Math.min(1, actElapsedSec / 1.2)
-            if (actElapsedSec >= 1.2) {
-              currentPile.sprayProgress = 1
-              currentPile.acted = true
-              currentPile.status = 'done'
-              currentPile.actedAtMs = nowMs
+            tour.phaseStartMs = nowMs
+          } else {
+            yawRef.current = Math.atan2(dxToPile, dzToPile)
+            currentVelRef.current.set(0, 0, 0)
+            const actElapsedSec = (nowMs - tour.phaseStartMs) / 1000
+
+            if (tour.mode === 'burn') {
               tour.isSpraying = false
-              tour.currentIndex += 1
-              if (tour.piles[tour.currentIndex]) {
-                tour.piles[tour.currentIndex].status = 'walking'
-                tour.phaseStartMs = nowMs
-                tour.currentPileId = tour.piles[tour.currentIndex].id
+              if (!currentPile.acted && actElapsedSec >= 0.20) {
+                currentPile.acted = true
+                currentPile.actedAtMs = nowMs
+                currentPile.actedFrames = 0
+                const ok = onTourPileAct?.(currentPile.id)
+                if (ok === false) {
+                  currentPile.acted = false
+                }
+              } else if (currentPile.acted) {
+                currentPile.actedFrames = (currentPile.actedFrames || 0) + 1
               }
-              onTourPileAct?.(currentPile.id)
+              if (actElapsedSec >= TOUR_ACT_SEC && (currentPile.actedFrames || 0) >= 2) {
+                currentPile.status = 'done'
+                tour.currentIndex += 1
+                if (tour.piles[tour.currentIndex]) {
+                  tour.piles[tour.currentIndex].status = 'walking'
+                  tour.phaseStartMs = nowMs
+                  tour.currentPileId = tour.piles[tour.currentIndex].id
+                }
+              }
+            } else if (tour.mode === 'compost') {
+              tour.isSpraying = true
+              currentPile.sprayProgress = Math.min(1, actElapsedSec / TOUR_ACT_SEC)
+              if (actElapsedSec >= TOUR_ACT_SEC) {
+                currentPile.sprayProgress = 1
+                currentPile.acted = true
+                currentPile.status = 'done'
+                currentPile.actedAtMs = nowMs
+                tour.isSpraying = false
+                tour.currentIndex += 1
+                if (tour.piles[tour.currentIndex]) {
+                  tour.piles[tour.currentIndex].status = 'walking'
+                  tour.phaseStartMs = nowMs
+                  tour.currentPileId = tour.piles[tour.currentIndex].id
+                }
+                onTourPileAct?.(currentPile.id)
+              }
             }
           }
         }
@@ -684,7 +695,7 @@ export default function FarmerPlayer({ initialPosition = FARMER_START }) {
         torsoRef.current.rotation.y = 0
         torsoRef.current.position.y = 1.05 + Math.abs(Math.sin(t)) * 0.08
       }
-      const swing = Math.sin(t) * 0.65
+      const swing = Math.sin(t) * (tour?.active ? 0.8 : 0.65)
       if (leftLegRef.current) {
         leftLegRef.current.rotation.x = swing
         leftLegRef.current.position.y = 0.58

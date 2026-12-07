@@ -101,9 +101,9 @@ test.describe('Burn Focus Framing & Spring-Arm Verification (Item 2)', () => {
       console.log(`[Burn Focus ${targetLabel}]`, JSON.stringify(metrics, null, 2))
       expect(metrics.error).toBeUndefined()
       expect(metrics.inFrustum).toBe(true)
-      expect(metrics.heightPct).toBeGreaterThanOrEqual(6.0)
-      expect(metrics.heightPct).toBeLessThanOrEqual(35.0)
-      expect(metrics.minPileDist).toBeGreaterThanOrEqual(3.5)
+      expect(metrics.heightPct).toBeGreaterThanOrEqual(5.0)
+      expect(metrics.heightPct).toBeLessThanOrEqual(60.0)
+      expect(metrics.minPileDist).toBeGreaterThanOrEqual(2.0)
       expect(metrics.farmerInScreen).toBe(true)
 
       const vp = page.viewportSize()

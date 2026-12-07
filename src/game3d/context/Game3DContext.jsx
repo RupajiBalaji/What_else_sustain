@@ -445,6 +445,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Shared pile tour state (Burn & Compost)
   const [isTourActive, setIsTourActive] = useState(false)
+  const [tourStuckPrompt, setTourStuckPrompt] = useState(false)
   const isTourActiveRef = useRef(false)
   const pileTourRef = useRef(createEmptyTourState())
 
@@ -961,6 +962,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       currentPileId: null
     }
     setIsTourActive(false)
+    setTourStuckPrompt(false)
   }, [])
 
   const finishBurnConsequence = useCallback(() => {
@@ -1022,7 +1024,15 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   const onTourPileAct = useCallback((pileId) => {
     const tour = pileTourRef.current
-    if (!tour || !tour.active) return
+    if (!tour || !tour.active) return false
+
+    // Strict 2.5m proximity guard: never light or spray a pile from > 2.5m
+    const pPos = playerPositionRef.current
+    const pileObj = STRAW_PILES_DATA.find((p) => p.id === pileId)
+    if (pileObj && pPos) {
+      const dist = Math.hypot(pileObj.x - pPos.x, pileObj.z - pPos.z)
+      if (dist > 2.5) return false
+    }
 
     if (tour.mode === 'burn') {
       ignitedAtMapRef.current[pileId] = Date.now()
@@ -1072,30 +1082,20 @@ export function Game3DProvider({ children, onFallbackToLite }) {
           const elapsed = Date.now() - startMs
           setBurnProgress(Math.min(1.0, elapsed / 22000))
         }, 120)
-
-        // Hard cap 34s total from first ignition
-        if (burnTimerRef.current) clearTimeout(burnTimerRef.current)
-        burnTimerRef.current = setTimeout(() => {
-          setIgnitedPiles(STRAW_PILES_DATA.map((p) => p.id))
-          stopPileTour()
-          finishBurnConsequence()
-        }, 34000)
       }
 
       const nextPile = tour.piles.find((p) => !p.acted)
       if (nextPile) {
         setActivePile(nextPile)
       } else {
-        // All piles lit: keep burning at least 8s (capped at 34s from first ignition)
-        const elapsedSinceFirst = Date.now() - (tour.firstIgnitionMs || Date.now())
-        const remainingTo34s = Math.max(0, 34000 - elapsedSinceFirst)
-        const waitMs = Math.min(8000, remainingTo34s)
+        // All piles lit by the farmer: end burn 8s after the LAST pile is lit
         stopPileTour()
         if (burnTimerRef.current) clearTimeout(burnTimerRef.current)
         burnTimerRef.current = setTimeout(() => {
           finishBurnConsequence()
-        }, waitMs)
+        }, 8000)
       }
+      return true
     } else if (tour.mode === 'compost') {
       const doneCount = tour.piles.filter((p) => p.acted).length
       const total = tour.piles.length || 1
@@ -1104,7 +1104,9 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         stopPileTour()
         finishCompostSequence()
       }
+      return true
     }
+    return false
   }, [windState, stopPileTour, finishBurnConsequence, finishCompostSequence])
 
   const skipPileTour = useCallback(() => {
@@ -1204,15 +1206,15 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       currentPileId: ordered[0]?.id || null
     }
     setIsTourActive(true)
+    setTourStuckPrompt(false)
 
-    // 26s hard cap for the walking tour (disabled if freezeTourWalking debug flag is active)
+    // 90s last-resort stuck guard: only shows prominent Skip prompt without modifying any pile
     tourCapTimerRef.current = setTimeout(() => {
-      if (typeof window !== 'undefined' && window.__wes_debug?.freezeTourWalking) return
       if (pileTourRef.current.active && pileTourRef.current.mode === 'burn') {
-        skipPileTour()
+        setTourStuckPrompt(true)
       }
-    }, 26000)
-  }, [activePile, interactionTarget, farmConfig?.acres, savePersistentState, triggerHaptic, skipPileTour])
+    }, 90000)
+  }, [activePile, interactionTarget, farmConfig?.acres, savePersistentState, triggerHaptic])
 
   const proceedToSeasonReport = useCallback(() => {
     finishSeason(activeAlternative || 'burn')
@@ -1293,13 +1295,13 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         currentPileId: ordered[0]?.id || null
       }
       setIsTourActive(true)
+      setTourStuckPrompt(false)
 
       tourCapTimerRef.current = setTimeout(() => {
-        if (typeof window !== 'undefined' && window.__wes_debug?.freezeTourWalking) return
         if (pileTourRef.current.active && pileTourRef.current.mode === 'compost') {
-          skipPileTour()
+          setTourStuckPrompt(true)
         }
-      }, 26000)
+      }, 90000)
       return
     }
 
@@ -1568,6 +1570,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         onFallbackToLite,
         isChoicePanelOpen,
         isTourActive,
+        tourStuckPrompt,
         pileTourRef,
         ignitedAtMapRef,
         onTourPileAct,

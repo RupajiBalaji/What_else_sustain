@@ -479,7 +479,7 @@ export default function CinematicCamera() {
         const aspectVal = size.width / Math.max(1, size.height)
         targetYawRef.current = 0.28
         targetPitchRef.current = isPortrait ? 0.38 : 0.36
-        const baseDist = 12.0
+        const baseDist = 14.5
         const distMult = isPortrait ? Math.min(1.25, 0.85 / Math.max(0.42, aspectVal)) : 1.0
         targetDistanceRef.current = baseDist * distMult
         springArmDistRef.current = targetDistanceRef.current
@@ -688,6 +688,17 @@ export default function CinematicCamera() {
     if (playerInput.lookDeltaY !== 0) {
       targetPitchRef.current = Math.max(-0.1745, Math.min(1.0472, targetPitchRef.current + playerInput.lookDeltaY * 0.0055 * mobileInvert))
       playerInput.lookDeltaY = 0
+    }
+
+    const tour = pileTourRef?.current
+    const activeTourPile = tour?.active ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
+
+    // Three-quarter side angle during Burn/Compost tour acting/walking so hand, torch/wand, and pile stay visible together
+    if (tour?.active && activeTourPile && !hasUserInteractedRef.current) {
+      const fToPileYaw = Math.atan2(activeTourPile.x - pPos.x, activeTourPile.z - pPos.z)
+      const desiredSideYaw = fToPileYaw + 0.75
+      const diff = Math.atan2(Math.sin(desiredSideYaw - targetYawRef.current), Math.cos(desiredSideYaw - targetYawRef.current))
+      targetYawRef.current += diff * Math.min(1, delta * 3.5)
     }
 
     // Check if phase easing timer expired
@@ -907,6 +918,20 @@ export default function CinematicCamera() {
 
       // Ground safety clamp: camera must never end inside ground (keep y >= 0.65)
       if (camY < 0.65) camY = 0.65
+
+      // Pile safety clearance: keep camera XZ >= 2.35m from any straw pile
+      for (let i = 0; i < STRAW_PILES_DATA.length; i++) {
+        const pile = STRAW_PILES_DATA[i]
+        const dx = camX - pile.x
+        const dz = camZ - pile.z
+        const d = Math.hypot(dx, dz)
+        if (d < 2.35) {
+          const nx = d > 1e-4 ? dx / d : 0
+          const nz = d > 1e-4 ? dz / d : 1
+          camX = pile.x + nx * 2.35
+          camZ = pile.z + nz * 2.35
+        }
+      }
     }
 
     // Subtle camera shake during active fire

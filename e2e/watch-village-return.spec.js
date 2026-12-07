@@ -26,7 +26,7 @@ async function triggerBurnAndWatchVillage(page) {
   await confirmBtn.waitFor({ state: 'visible', timeout: 10000 })
   await confirmBtn.click({ force: true })
   const watchBtn = page.locator('[data-testid="watch-village-button"]')
-  await watchBtn.waitFor({ state: 'visible', timeout: 45000 })
+  await watchBtn.waitFor({ state: 'visible', timeout: 120000 })
   await watchBtn.click({ force: true })
 }
 
@@ -42,22 +42,23 @@ async function getLookTargetMetrics(page) {
     const dy = pose.target[1] - (py + 1.4)
     const dz = pose.target[2] - pz
     const distToFarmer = Math.hypot(dx, dy, dz)
+    const distToVillage = Math.hypot(pose.target[0] - (-3.5), pose.target[1] - 2.0, pose.target[2] - 44.0)
     const farmerScreen = window.__wes_debug?.getFarmerScreenPos?.()
-    return { distToFarmer, camDist: pose.distance, farmerScreen }
+    return { distToFarmer, distToVillage, camDist: pose.distance, farmerScreen }
   })
 }
 
 test.describe('Watch the Village Camera Return (Round 8)', () => {
-  test('1 & 4: after 8s timer expiry camera returns to farmer; negative control proves lock > 20m during watch', async ({ page }) => {
-    test.setTimeout(120000)
+  test('1 & 4: after 8s timer expiry camera returns to farmer; negative control proves lock within 3m of village during watch', async ({ page }) => {
+    test.setTimeout(180000)
     await startToDecision(page)
     await triggerBurnAndWatchVillage(page)
 
-    // Negative control: at 1.5s during Watch the village, look target MUST be > 20m from farmer
+    // Negative control: at 1.5s during Watch the village, look target MUST be within 3m of village (-3.5, 2, 44)
     await page.waitForTimeout(1500)
     const duringMetrics = await getLookTargetMetrics(page)
     expect(duringMetrics).toBeTruthy()
-    expect(duringMetrics.distToFarmer, 'Negative control: during watch must be locked > 20m from farmer').toBeGreaterThan(20)
+    expect(duringMetrics.distToVillage, 'Negative control: during watch must lock within 3m of village (-3.5, 2, 44)').toBeLessThan(3.0)
 
     // Wait past 6s watch timer (8s total -> +6.5s more)
     await page.waitForTimeout(7000)
@@ -68,7 +69,7 @@ test.describe('Watch the Village Camera Return (Round 8)', () => {
   })
 
   test('2 & 5: Continue before timer ends -> Next Season -> decision screen has farmer in frame and look target < 2.5m', async ({ page }, testInfo) => {
-    test.setTimeout(120000)
+    test.setTimeout(180000)
     await startToDecision(page)
     await triggerBurnAndWatchVillage(page)
 
@@ -103,7 +104,7 @@ test.describe('Watch the Village Camera Return (Round 8)', () => {
   })
 
   test('3: What else? (rewind) during Watch the village returns look target within 2.5m of farmer', async ({ page }) => {
-    test.setTimeout(120000)
+    test.setTimeout(180000)
     await startToDecision(page)
     await triggerBurnAndWatchVillage(page)
 

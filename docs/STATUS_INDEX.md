@@ -11,3 +11,4 @@
 | **M6** | `src/modules/insights/` | NOT STARTED | — |
 | **M7** | Accessibility, i18n & perf verification | NOT STARTED | — |
 | **M8** | `src/app/` (Cross-module wiring & legacy cutover) | NOT STARTED | — |
+| **L1** | `src/components/intro/`, `public/intro/`, `e2e/landing-visual.spec.js` | DONE | [L1.md](./status/L1.md) |

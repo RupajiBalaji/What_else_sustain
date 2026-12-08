@@ -102,7 +102,8 @@ export default function InWorldChoicePanel() {
     quizState,
     scenarioData,
     farmConfig,
-    persistentState
+    persistentState,
+    isAnyModalOpen
   } = useGame3D()
 
   const seasonGoal = useMemo(
@@ -156,7 +157,7 @@ export default function InWorldChoicePanel() {
     burnState === 'idle' &&
     activeAlternative === null &&
     !hasMadeChoice &&
-    !quizState?.isOpen
+    !isAnyModalOpen
 
   const activeOption = selectedId ? CHOICE_OPTIONS.find((o) => o.id === selectedId) : null
 

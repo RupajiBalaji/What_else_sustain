@@ -2,7 +2,7 @@
 
 | Module | Folder(s) | State | Status Doc |
 | :--- | :--- | :--- | :--- |
-| **M0** | `docs/`, `scripts/`, `src/core/`, `src/content/_schema/`, `tests/unit/{core,content}/` | DONE | [M0.md](./status/M0.md) |
+| **M0** | `docs/`, `scripts/`, `src/core/`, `src/content/_schema/`, `tests/unit/{core,content}/` | DONE (`M0` + `M0.1`) | [M0.md](./status/M0.md) |
 | **M1** | `src/content/{sources.json,mistakes,questions,sims}/` | NOT STARTED | — |
 | **M2** | `src/modules/finder/` | NOT STARTED | — |
 | **M3** | `src/app/` (Hub & role entry) | NOT STARTED | — |

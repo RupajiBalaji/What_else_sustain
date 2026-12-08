@@ -8,6 +8,7 @@ export {
   FIGURE_BASES,
   CHOICE_KINDS,
   LANG_KEYS,
+  FIGURE_PLACEHOLDER_TOKEN,
   validateSource,
   validateFigure,
   validateMistake,

@@ -108,6 +108,85 @@ test('rankFindings: is deterministic regardless of input array order', () => {
   )
 })
 
+test('rankFindings: multi-select counts each mistake at most once per question and likely beats possible', () => {
+  const multiQuestions = [
+    {
+      id: 'q_multi',
+      area: 'farm',
+      roles: ['farmer'],
+      multi: true,
+      options: [
+        {
+          id: 'opt_a',
+          flags: [
+            { mistakeId: 'm_alpha', strength: 'possible' },
+            { mistakeId: 'm_beta', strength: 'likely' },
+          ],
+        },
+        {
+          id: 'opt_b',
+          flags: [
+            { mistakeId: 'm_alpha', strength: 'likely' },
+            { mistakeId: 'm_beta', strength: 'possible' },
+          ],
+        },
+        {
+          id: 'opt_c',
+          flags: [
+            { mistakeId: 'm_gamma', strength: 'possible' },
+          ],
+        },
+        {
+          id: 'opt_d',
+          flags: [
+            { mistakeId: 'm_gamma', strength: 'possible' },
+          ],
+        },
+      ],
+    },
+    {
+      id: 'q_second',
+      area: 'farm',
+      roles: ['farmer'],
+      multi: false,
+      options: [
+        {
+          id: 'opt_e',
+          flags: [{ mistakeId: 'm_alpha', strength: 'possible' }],
+        },
+      ],
+    },
+  ]
+
+  // In q_multi: m_alpha has possible + likely -> counts ONCE as 'likely'
+  //             m_beta has likely + possible  -> counts ONCE as 'likely'
+  //             m_gamma has possible + possible -> counts ONCE as 'possible'
+  // In q_second: m_alpha gets +1 possible -> total for m_alpha: 1 likely, 1 possible (beats m_beta: 1 likely, 0 possible)
+  const findings = rankFindings(
+    { q_multi: ['opt_a', 'opt_b', 'opt_c', 'opt_d'], q_second: 'opt_e' },
+    multiQuestions,
+    mistakes,
+    'farmer',
+  )
+
+  assert.deepEqual(findings, [
+    { mistakeId: 'm_alpha', level: 'likely', becauseQuestionIds: ['q_multi', 'q_second'] },
+    { mistakeId: 'm_beta', level: 'likely', becauseQuestionIds: ['q_multi'] },
+    { mistakeId: 'm_gamma', level: 'possible', becauseQuestionIds: ['q_multi'] },
+  ])
+
+  // Verify two 'possible' options in one multi-select question do NOT beat a priority-1 mistake with one 'possible'
+  const singleTie = rankFindings(
+    { q_multi: ['opt_c', 'opt_d'] },
+    multiQuestions,
+    mistakes,
+    'farmer',
+  )
+  assert.deepEqual(singleTie, [
+    { mistakeId: 'm_gamma', level: 'possible', becauseQuestionIds: ['q_multi'] },
+  ])
+})
+
 test('roles: exports ROLES and recommended area lists without numeric weights', () => {
   assert.deepEqual(ROLES, ['farmer', 'student', 'homemaker', 'citizen'])
   for (const r of ROLES) {

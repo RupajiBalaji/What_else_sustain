@@ -118,6 +118,11 @@ Enforced by `scripts/check_boundaries.mjs` (`npm run check:boundaries`):
 - **Decision**: Keep `src/game3d/` and `src/components/` frozen and untouched during M0–M4; integrate only at M5 (`flagship3d`) and M8 (`app` cutover).
 - **Consequence**: Zero regression risk to the existing farm experience while building the modular foundation.
 
+### ADR-007: Per-Question Strongest-Flag Cap & Prose-Number Guard
+- **Context**: Multi-select questions could artificially inflate a mistake's rank if multiple selected options flag the same mistake, and prose strings could bypass `Figure` honesty checks by embedding raw numbers.
+- **Decision**: `rankFindings` counts each mistake at most once per question (`'likely'` beats `'possible'`), and `audit_content.mjs` rejects digits/currency/percent tokens in localized prose outside `{{fig}}` placeholders and a reviewed non-stale `prose-number-allowlist.json`.
+- **Consequence**: Multi-select questions cannot double-count a single mistake, and every user-facing statistic must be backed by a `Figure` contract.
+
 ## 11. Legacy Isolation
 
 `src/game3d/` and `src/components/` (legacy Lite mode and current 3D game) remain **untouched** until **M5** (wrapping the 3D scene in `src/modules/flagship3d`) and **M8** (app-level routing cutover in `src/app`). All existing tests and gameplay continue to run unchanged.

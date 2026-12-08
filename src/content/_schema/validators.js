@@ -7,6 +7,7 @@ export const FLAG_STRENGTHS = ['likely', 'possible']
 export const FIGURE_BASES = ['sourced', 'game_estimate']
 export const CHOICE_KINDS = ['mistake', 'alternative']
 export const LANG_KEYS = ['en', 'te', 'hi']
+export const FIGURE_PLACEHOLDER_TOKEN = '{{fig}}'
 
 function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v)
@@ -20,7 +21,12 @@ function isFiniteNumber(v) {
   return typeof v === 'number' && Number.isFinite(v)
 }
 
-function validateLocalizedString(obj, path, errors) {
+function countPlaceholders(str) {
+  if (typeof str !== 'string') return 0
+  return str.split(FIGURE_PLACEHOLDER_TOKEN).length - 1
+}
+
+function validateLocalizedString(obj, path, errors, maxPlaceholders = 0) {
   if (!isPlainObject(obj)) {
     errors.push(`${path} must be an object with keys en, te, hi`)
     return
@@ -28,6 +34,15 @@ function validateLocalizedString(obj, path, errors) {
   for (const lang of LANG_KEYS) {
     if (!isNonEmptyString(obj[lang])) {
       errors.push(`${path}.${lang} must be a non-empty string`)
+    } else {
+      const count = countPlaceholders(obj[lang])
+      if (count > maxPlaceholders) {
+        errors.push(
+          maxPlaceholders === 0
+            ? `${path}.${lang} must not contain ${FIGURE_PLACEHOLDER_TOKEN} without a matching figure`
+            : `${path}.${lang} may contain at most ${maxPlaceholders} ${FIGURE_PLACEHOLDER_TOKEN} token(s)`
+        )
+      }
     }
   }
   if (obj.needs_review !== undefined && typeof obj.needs_review !== 'boolean') {
@@ -150,7 +165,8 @@ export function validateMistake(mistake, options = {}) {
         errors.push(`mistake.whatHappens[${idx}] must be an object`)
         return
       }
-      validateLocalizedString(item.text, `mistake.whatHappens[${idx}].text`, errors)
+      const hasFig = item.figure !== null && item.figure !== undefined
+      validateLocalizedString(item.text, `mistake.whatHappens[${idx}].text`, errors, hasFig ? 1 : 0)
       const figRes = validateFigure(item.figure, options)
       if (!figRes.ok) {
         for (const err of figRes.errors) {
@@ -169,7 +185,8 @@ export function validateMistake(mistake, options = {}) {
         return
       }
       if (!isNonEmptyString(alt.id)) errors.push(`mistake.alternatives[${idx}].id must be a non-empty string`)
-      validateLocalizedString(alt.title, `mistake.alternatives[${idx}].title`, errors)
+      const hasCost = alt.cost !== null && alt.cost !== undefined
+      validateLocalizedString(alt.title, `mistake.alternatives[${idx}].title`, errors, hasCost ? 1 : 0)
       if (!EFFORTS.includes(alt.effort)) {
         errors.push(`mistake.alternatives[${idx}].effort must be one of: ${EFFORTS.join(', ')}`)
       }
@@ -179,7 +196,7 @@ export function validateMistake(mistake, options = {}) {
           errors.push(`mistake.alternatives[${idx}].cost.${err}`)
         }
       }
-      validateLocalizedString(alt.note, `mistake.alternatives[${idx}].note`, errors)
+      validateLocalizedString(alt.note, `mistake.alternatives[${idx}].note`, errors, hasCost ? 1 : 0)
     })
   }
 

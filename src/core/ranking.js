@@ -66,27 +66,36 @@ export function rankFindings(answers, questions = [], mistakes = [], role) {
     if (!selectedIds || selectedIds.length === 0) continue
 
     const selectedSet = new Set(selectedIds)
+    // Count each mistake at most ONCE per question; 'likely' beats 'possible' within one question
+    const perQuestionBest = new Map()
     for (const opt of q.options || []) {
       if (!opt || !selectedSet.has(opt.id)) continue
       for (const flag of opt.flags || []) {
         if (!flag || !mistakesById.has(flag.mistakeId)) continue
-        let entry = acc.get(flag.mistakeId)
-        if (!entry) {
-          entry = {
-            mistakeId: flag.mistakeId,
-            likelyCount: 0,
-            possibleCount: 0,
-            becauseSet: new Set(),
-          }
-          acc.set(flag.mistakeId, entry)
+        const prev = perQuestionBest.get(flag.mistakeId)
+        if (flag.strength === 'likely' || !prev) {
+          perQuestionBest.set(flag.mistakeId, flag.strength === 'likely' ? 'likely' : 'possible')
         }
-        if (flag.strength === 'likely') {
-          entry.likelyCount += 1
-        } else if (flag.strength === 'possible') {
-          entry.possibleCount += 1
-        }
-        entry.becauseSet.add(q.id)
       }
+    }
+
+    for (const [mistakeId, strength] of perQuestionBest.entries()) {
+      let entry = acc.get(mistakeId)
+      if (!entry) {
+        entry = {
+          mistakeId,
+          likelyCount: 0,
+          possibleCount: 0,
+          becauseSet: new Set(),
+        }
+        acc.set(mistakeId, entry)
+      }
+      if (strength === 'likely') {
+        entry.likelyCount += 1
+      } else {
+        entry.possibleCount += 1
+      }
+      entry.becauseSet.add(q.id)
     }
   }
 

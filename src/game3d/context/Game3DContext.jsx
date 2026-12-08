@@ -319,6 +319,14 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   }, [])
 
   const lastFpsStateUpdateRef = useRef(0)
+  const isSceneStartedRef = useRef(false)
+  const setSceneStarted = useCallback((started) => {
+    isSceneStartedRef.current = Boolean(started)
+    if (!started) {
+      lowFpsStartTimeRef.current = null
+    }
+  }, [])
+
   const reportFps = useCallback((currentFps, frameTime) => {
     const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
     if (showFps && now - lastFpsStateUpdateRef.current >= 500) {
@@ -327,13 +335,17 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       setFrameTimeMs(frameTime)
     }
 
-    if (isNoFpsFallback) return
+    // Never auto-redirect while the player is still on the start screen
+    if (isNoFpsFallback || !isSceneStartedRef.current) {
+      lowFpsStartTimeRef.current = null
+      return
+    }
 
-    if (currentFps < 15 && currentFps > 0) {
+    if (currentFps < 8 && currentFps > 0) {
       if (!lowFpsStartTimeRef.current) {
         lowFpsStartTimeRef.current = Date.now()
-      } else if (Date.now() - lowFpsStartTimeRef.current >= 5000) {
-        console.warn('[Game3D] Sustained low FPS (<15 for 5s). Triggering fallback to Lite mode.')
+      } else if (Date.now() - lowFpsStartTimeRef.current >= 12000) {
+        console.warn('[Game3D] Sustained low FPS (<8 for 12s). Triggering fallback to Lite mode.')
         if (onFallbackToLite) {
           onFallbackToLite('Performance protection: switched to Lite mode for smooth experience.')
         }
@@ -1566,6 +1578,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         fps,
         frameTimeMs,
         reportFps,
+        setSceneStarted,
         handleInteract,
         onFallbackToLite,
         isChoicePanelOpen,

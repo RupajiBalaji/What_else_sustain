@@ -109,7 +109,7 @@ function SceneContent() {
 
 function FarmSceneInner({ onSwitchToLite }) {
   recordComponentRender('FarmScene')
-  const { qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData } = useGame3D()
+  const { qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData, setSceneStarted } = useGame3D()
   const [isDemoMode, setIsDemoMode] = useState(() => {
     if (typeof window === 'undefined') return false
     const params = new URLSearchParams(window.location.search)
@@ -122,6 +122,10 @@ function FarmSceneInner({ onSwitchToLite }) {
   })
 
   const handleStopDemo = useCallback(() => setIsDemoMode(false), [])
+
+  useEffect(() => {
+    setSceneStarted?.(hasStarted)
+  }, [hasStarted, setSceneStarted])
 
   // Dynamic pixel ratio based on quality tier cap * dynamic resolution scale (phones <= 1.5, low <= 1.0)
   const dpr = useMemo(() => {

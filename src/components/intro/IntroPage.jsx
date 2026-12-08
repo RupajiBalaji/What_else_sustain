@@ -2,6 +2,16 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import scenariosData from '../../data/scenarios.json'
 import { useLanguage } from '../../context/LanguageContext'
 import { logSessionEvent } from '../../utils/profileStorage'
+import {
+  PATHS,
+  AREAS,
+  PLANNED_MISTAKES,
+  HERO_SCREENSHOTS,
+  SDGS,
+  getMistakeCounts,
+} from './landingConfig'
+import { SproutMarkIcon, PathRoleIcon, MenuIcon } from './LandingIcons'
+import './landing.css'
 
 function findFirstVerifiedStat(node) {
   if (!node || typeof node !== 'object') return null
@@ -21,16 +31,29 @@ function extractVerifiedBurnStat(scenarios) {
   return findFirstVerifiedStat(farm)
 }
 
+function setPendingRole(roleId) {
+  try {
+    if (roleId) {
+      sessionStorage.setItem('wes_pending_role', roleId)
+    } else {
+      sessionStorage.removeItem('wes_pending_role')
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 export default function IntroPage({
   existingProfile,
   onEnter,
   onContinueExisting,
   onResetProfile,
   onWatchDemo,
-  onOpenPrivacy
+  onOpenPrivacy,
 }) {
   const { language, setLanguage, t } = useLanguage()
   const [backendReady, setBackendReady] = useState(true)
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const prefetchedRef = useRef(false)
 
   const prefetch3D = useCallback(() => {
@@ -40,6 +63,19 @@ export default function IntroPage({
   }, [])
 
   const verifiedStat = useMemo(() => extractVerifiedBurnStat(scenariosData), [])
+  const mistakeCounts = useMemo(() => getMistakeCounts(), [])
+
+  const rawNickname = (existingProfile?.nickname || '').trim()
+  const hasRealNickname = Boolean(rawNickname && rawNickname.toLowerCase() !== 'guest')
+  const continueLabel = hasRealNickname
+    ? `${t('intro.continueAs')} ${rawNickname}`
+    : t('intro.continuePlain')
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = language
+    }
+  }, [language])
 
   useEffect(() => {
     logSessionEvent('intro_viewed', { language })
@@ -69,424 +105,442 @@ export default function IntroPage({
     }
   }, [language, prefetch3D])
 
+  const handlePrimaryAction = () => {
+    setPendingRole(null)
+    if (existingProfile) {
+      onContinueExisting()
+    } else {
+      onEnter()
+    }
+  }
+
+  const handleChoosePath = (pathItem) => {
+    if (!pathItem.available) return
+    setPendingRole(pathItem.id)
+    onEnter()
+  }
+
+  const handlePlayableMistake = (item) => {
+    if (!item.available) return
+    setPendingRole(null)
+    if (existingProfile) {
+      onContinueExisting()
+    } else {
+      onEnter()
+    }
+  }
+
+  const handleClassroomEntry = () => {
+    setPendingRole('student')
+    onEnter()
+  }
+
+  const howItWorksSteps = [
+    {
+      num: '01',
+      title: t('intro.step1Title'),
+      desc: t('intro.step1Desc'),
+      img: HERO_SCREENSHOTS[0],
+    },
+    {
+      num: '02',
+      title: t('intro.step2Title'),
+      desc: t('intro.step2Desc'),
+      img: HERO_SCREENSHOTS[1],
+    },
+    {
+      num: '03',
+      title: t('intro.step3Title'),
+      desc: t('intro.step3Desc'),
+      img: HERO_SCREENSHOTS[2],
+    },
+  ]
+
+  const learnSummary = t('landing.learnSummaryTemplate')
+    .replace('{total}', String(mistakeCounts.totalPlanned))
+    .replace('{playable}', String(mistakeCounts.playableNow))
+
   return (
-    <div
-      data-testid="intro-page"
-      style={{
-        minHeight: '100dvh',
-        backgroundColor: '#0E1216',
-        color: '#F3F4F6',
-        fontFamily: 'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        display: 'flex',
-        flexDirection: 'column',
-        position: 'relative',
-        overflowX: 'hidden'
-      }}
-    >
-      <style>{`
-        @keyframes introSlowZoom {
-          0% { transform: scale(1.0); }
-          100% { transform: scale(1.06); }
-        }
-        .intro-hero-bg {
-          animation: introSlowZoom 28s ease-in-out infinite alternate;
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .intro-hero-bg {
-            animation: none !important;
-          }
-        }
-      `}</style>
+    <div data-testid="intro-page" className="l1-root">
+      <a href="#l1-main" className="l1-skip-link">
+        {t('landing.skipToMain')}
+      </a>
 
-      {/* Hero Section */}
-      <header
-        style={{
-          position: 'relative',
-          minHeight: '62vh',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'flex-end',
-          padding: 'clamp(24px, 5vw, 56px) clamp(16px, 5vw, 64px)',
-          overflow: 'hidden',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)'
-        }}
-      >
-        <img
-          src="/intro/hero.jpg"
-          alt=""
-          aria-hidden="true"
-          className="intro-hero-bg"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            opacity: 0.38,
-            pointerEvents: 'none'
-          }}
-        />
-        <div
-          aria-hidden="true"
-          style={{
-            position: 'absolute',
-            inset: 0,
-            background: 'linear-gradient(180deg, rgba(14,18,22,0.55) 0%, rgba(14,18,22,0.88) 70%, #0E1216 100%)',
-            pointerEvents: 'none'
-          }}
-        />
+      {/* (a) Slim Sticky Header */}
+      <header className="l1-header">
+        <div className="l1-container l1-header-inner">
+          <a href="#l1-main" className="l1-wordmark">
+            <SproutMarkIcon />
+            <span>What Else Sustain</span>
+          </a>
 
-        <div style={{ position: 'relative', zIndex: 2, maxWidth: '780px' }}>
-          <div
-            style={{
-              fontSize: '0.8rem',
-              letterSpacing: '0.12em',
-              textTransform: 'uppercase',
-              color: '#E09F3E',
-              fontWeight: 700,
-              marginBottom: '12px'
-            }}
-          >
-            What Else Sustain
-          </div>
-          <h1
-            data-testid="intro-tagline"
-            style={{
-              margin: '0 0 16px 0',
-              fontSize: 'clamp(1.85rem, 4.5vw, 3.1rem)',
-              lineHeight: 1.15,
-              fontWeight: 800,
-              color: '#FFFFFF',
-              letterSpacing: '-0.02em'
-            }}
-          >
-            {t('intro.tagline')}
-          </h1>
-          <p
-            style={{
-              margin: '0 0 28px 0',
-              fontSize: 'clamp(1rem, 2vw, 1.2rem)',
-              lineHeight: 1.55,
-              color: '#D1D5DB',
-              maxWidth: '640px'
-            }}
-          >
-            {t('intro.purpose')}
-          </p>
+          <nav className="l1-nav-links" aria-label="Primary">
+            <a href="#how-it-works">{t('landing.navHow')}</a>
+            <a href="#paths">{t('landing.navPaths')}</a>
+            <a href="#what-you-will-learn">{t('landing.navLearn')}</a>
+          </nav>
 
-          {/* Primary Actions */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
-            {existingProfile ? (
-              <>
-                <button
-                  type="button"
-                  data-testid="intro-continue-button"
-                  onClick={onContinueExisting}
-                  onMouseEnter={prefetch3D}
-                  onFocus={prefetch3D}
-                  style={{
-                    backgroundColor: '#E09F3E',
-                    color: '#0E1216',
-                    border: 'none',
-                    borderRadius: '8px',
-                    padding: '14px 28px',
-                    fontSize: '1rem',
-                    fontWeight: 800,
-                    cursor: 'pointer'
-                  }}
-                >
-                  {t('intro.continueAs')} {existingProfile.nickname || 'Guest'}
-                </button>
-                <button
-                  type="button"
-                  data-testid="intro-not-you-button"
-                  onClick={onResetProfile}
-                  style={{
-                    backgroundColor: 'transparent',
-                    color: '#D1D5DB',
-                    border: '1px solid rgba(255,255,255,0.25)',
-                    borderRadius: '8px',
-                    padding: '13px 20px',
-                    fontSize: '0.92rem',
-                    fontWeight: 600,
-                    cursor: 'pointer'
-                  }}
-                >
-                  {t('intro.notYou')}
-                </button>
-              </>
-            ) : (
-              <button
-                type="button"
-                data-testid="intro-enter-button"
-                onClick={onEnter}
-                onMouseEnter={prefetch3D}
-                onFocus={prefetch3D}
-                style={{
-                  backgroundColor: '#E09F3E',
-                  color: '#0E1216',
-                  border: 'none',
-                  borderRadius: '8px',
-                  padding: '14px 32px',
-                  fontSize: '1.05rem',
-                  fontWeight: 800,
-                  cursor: 'pointer',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '10px'
-                }}
-              >
-                <span>{t('intro.enter')}</span>
-                {!backendReady && (
-                  <span
-                    data-testid="intro-warming-label"
-                    style={{ fontSize: '0.78rem', fontWeight: 600, opacity: 0.8 }}
-                  >
-                    ({t('intro.warmingUp')})
-                  </span>
-                )}
-              </button>
-            )}
+          <div className="l1-header-actions">
+            <label htmlFor="l1-header-lang" className="l1-skip-link">
+              Language
+            </label>
+            <select
+              id="l1-header-lang"
+              aria-label="Language"
+              data-testid="intro-lang-select"
+              className="l1-lang-select"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+            >
+              <option value="en">EN</option>
+              <option value="te">తెలుగు</option>
+              <option value="hi">हिन्दी</option>
+            </select>
 
             <button
               type="button"
-              data-testid="intro-demo-button"
-              onClick={onWatchDemo}
-              style={{
-                backgroundColor: 'rgba(255, 255, 255, 0.06)',
-                color: '#E5E7EB',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                borderRadius: '8px',
-                padding: '13px 20px',
-                fontSize: '0.92rem',
-                fontWeight: 600,
-                cursor: 'pointer'
-              }}
+              className="l1-btn l1-btn-primary l1-header-cta"
+              onClick={handlePrimaryAction}
+              onMouseEnter={prefetch3D}
+              onFocus={prefetch3D}
             >
-              {t('intro.watchDemo')}
+              {existingProfile ? t('intro.continuePlain') : t('intro.enter')}
+            </button>
+
+            <button
+              type="button"
+              className="l1-menu-toggle"
+              aria-expanded={mobileMenuOpen}
+              aria-label="Toggle navigation menu"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+            >
+              <MenuIcon open={mobileMenuOpen} />
             </button>
           </div>
         </div>
+
+        {mobileMenuOpen && (
+          <nav className="l1-mobile-menu" aria-label="Mobile">
+            <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>
+              {t('landing.navHow')}
+            </a>
+            <a href="#paths" onClick={() => setMobileMenuOpen(false)}>
+              {t('landing.navPaths')}
+            </a>
+            <a href="#what-you-will-learn" onClick={() => setMobileMenuOpen(false)}>
+              {t('landing.navLearn')}
+            </a>
+          </nav>
+        )}
       </header>
 
-      {/* Main Content */}
-      <main
-        style={{
-          flex: 1,
-          padding: 'clamp(28px, 5vw, 52px) clamp(16px, 5vw, 64px)',
-          maxWidth: '1080px',
-          width: '100%',
-          margin: '0 auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '48px',
-          boxSizing: 'border-box'
-        }}
-      >
-        {/* How it works */}
-        <section aria-labelledby="how-it-works-heading">
-          <h2
-            id="how-it-works-heading"
-            style={{ fontSize: '1.25rem', fontWeight: 700, color: '#FFFFFF', margin: '0 0 18px 0' }}
-          >
-            {t('intro.howItWorksTitle')}
-          </h2>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px'
-            }}
-          >
-            {[
-              { num: '01', title: t('intro.step1Title'), desc: t('intro.step1Desc') },
-              { num: '02', title: t('intro.step2Title'), desc: t('intro.step2Desc') },
-              { num: '03', title: t('intro.step3Title'), desc: t('intro.step3Desc') }
-            ].map((step) => (
-              <div
-                key={step.num}
-                data-testid={`intro-step-${step.num}`}
-                style={{
-                  backgroundColor: '#161C22',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: '10px',
-                  padding: '20px'
-                }}
-              >
-                <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#E09F3E', marginBottom: '6px' }}>
-                  {step.num}
-                </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFFFFF', marginBottom: '6px' }}>
-                  {step.title}
-                </div>
-                <div style={{ fontSize: '0.9rem', color: '#9CA3AF', lineHeight: 1.5 }}>
-                  {step.desc}
-                </div>
+      <main id="l1-main">
+        {/* (b) Hero */}
+        <section className="l1-hero" aria-labelledby="intro-tagline-heading">
+          <img
+            src="/intro/hero.webp"
+            alt={t('landing.altHero')}
+            width="1280"
+            height="720"
+            fetchPriority="high"
+            decoding="async"
+            className="l1-hero-bg"
+          />
+          <div aria-hidden="true" className="l1-hero-scrim" />
+
+          <div className="l1-container l1-hero-grid">
+            <div>
+              <p className="l1-eyebrow">What Else Sustain</p>
+              <h1 id="intro-tagline-heading" data-testid="intro-tagline" className="l1-h1">
+                <span className="l1-h1-line">{t('landing.heroLine1')} </span>
+                <span className="l1-h1-line">{t('landing.heroLine2')} </span>
+                <span className="l1-h1-line l1-h1-accent">{t('landing.heroLine3')}</span>
+              </h1>
+              <p className="l1-subline">{t('intro.purpose')}</p>
+
+              <div className="l1-hero-actions">
+                {existingProfile ? (
+                  <>
+                    <button
+                      type="button"
+                      data-testid="intro-continue-button"
+                      className="l1-btn l1-btn-primary"
+                      onClick={onContinueExisting}
+                      onMouseEnter={prefetch3D}
+                      onFocus={prefetch3D}
+                    >
+                      {continueLabel}
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="intro-not-you-button"
+                      className="l1-btn l1-btn-quiet"
+                      onClick={() => {
+                        setPendingRole(null)
+                        onResetProfile()
+                      }}
+                    >
+                      {t('intro.notYou')}
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    data-testid="intro-enter-button"
+                    className="l1-btn l1-btn-primary"
+                    onClick={() => {
+                      setPendingRole(null)
+                      onEnter()
+                    }}
+                    onMouseEnter={prefetch3D}
+                    onFocus={prefetch3D}
+                  >
+                    <span>{t('intro.startPlaying')}</span>
+                    {!backendReady && (
+                      <span data-testid="intro-warming-label" style={{ fontSize: '0.8rem', opacity: 0.85 }}>
+                        ({t('intro.warmingUp')})
+                      </span>
+                    )}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  data-testid="intro-demo-button"
+                  className="l1-btn l1-btn-secondary"
+                  onClick={onWatchDemo}
+                >
+                  {t('intro.watchDemo')}
+                </button>
               </div>
-            ))}
+            </div>
+
+            <div className="l1-shot-stack">
+              {HERO_SCREENSHOTS.map((shot) => (
+                <figure key={shot.id} className="l1-shot-card">
+                  <img
+                    src={shot.src}
+                    srcSet={shot.srcSet}
+                    sizes="(min-width: 960px) 260px, 32vw"
+                    alt={t(shot.altKey)}
+                    width="640"
+                    height="360"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <figcaption>{t(shot.captionKey)}</figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
-        {/* Why this matters */}
-        <section
-          aria-labelledby="why-matters-heading"
-          style={{
-            backgroundColor: '#161C22',
-            borderLeft: '3px solid #E09F3E',
-            borderRadius: '8px',
-            padding: '24px'
-          }}
-        >
-          <h2
-            id="why-matters-heading"
-            style={{ fontSize: '1.2rem', fontWeight: 700, color: '#FFFFFF', margin: '0 0 10px 0' }}
-          >
-            {t('intro.whyMattersTitle')}
-          </h2>
-          <p style={{ margin: '0 0 16px 0', fontSize: '0.98rem', color: '#D1D5DB', lineHeight: 1.6 }}>
-            {t('intro.awarenessGap')}
-          </p>
-          {verifiedStat && (
-            <div
-              data-testid="intro-verified-stat"
-              style={{
-                backgroundColor: '#0E1216',
-                border: '1px solid rgba(255,255,255,0.08)',
-                borderRadius: '8px',
-                padding: '14px 16px'
-              }}
-            >
-              <div style={{ fontSize: '1rem', fontWeight: 700, color: '#F3F4F6', marginBottom: '4px' }}>
-                {verifiedStat.value}
-              </div>
-              <div style={{ fontSize: '0.8rem', color: '#9CA3AF' }}>
-                Source: {verifiedStat.source} — {t('intro.researchFigureLabel')}
-              </div>
+        {/* (c) Choose Your Path */}
+        <section id="paths" className="l1-section" aria-labelledby="paths-heading">
+          <div className="l1-container">
+            <div className="l1-section-head">
+              <h2 id="paths-heading" className="l1-h2">
+                {t('landing.pathsTitle')}
+              </h2>
+              <p className="l1-section-desc">{t('landing.pathsSub')}</p>
             </div>
-          )}
+
+            <div className="l1-paths-grid">
+              {PATHS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  data-testid={`landing-path-${p.id}`}
+                  aria-disabled={!p.available ? 'true' : undefined}
+                  className="l1-card l1-path-btn"
+                  onClick={() => handleChoosePath(p)}
+                >
+                  <div className="l1-card-top">
+                    <span className="l1-icon-box">
+                      <PathRoleIcon roleId={p.id} />
+                    </span>
+                    <span className={`l1-badge ${p.available ? 'l1-badge-playable' : 'l1-badge-soon'}`}>
+                      {p.available ? t('landing.playableNow') : t('intro.comingSoon')}
+                    </span>
+                  </div>
+                  <h3 className="l1-h3">{t(p.labelKey)}</h3>
+                  <p className="l1-card-text">{t(p.descKey)}</p>
+                  <p className="l1-start-with">{t(p.startWithKey)}</p>
+                </button>
+              ))}
+            </div>
+          </div>
         </section>
 
-        {/* Topics */}
-        <section aria-labelledby="topics-heading">
-          <h2
-            id="topics-heading"
-            style={{ fontSize: '1.25rem', fontWeight: 700, color: '#FFFFFF', margin: '0 0 18px 0' }}
-          >
-            {t('intro.topicsTitle')}
-          </h2>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-              gap: '16px'
-            }}
-          >
-            <div
-              data-testid="intro-topic-straw"
-              style={{
-                backgroundColor: '#161C22',
-                border: '1px solid #E09F3E',
-                borderRadius: '10px',
-                padding: '20px'
-              }}
-            >
-              <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#E09F3E', textTransform: 'uppercase', marginBottom: '6px' }}>
-                {t('intro.topicActive')}
-              </div>
-              <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#FFFFFF', marginBottom: '6px' }}>
-                {t('intro.topicStrawTitle')}
-              </div>
-              <div style={{ fontSize: '0.88rem', color: '#9CA3AF', lineHeight: 1.5 }}>
-                {t('intro.topicStrawDesc')}
-              </div>
+        {/* (d) What You Will Learn */}
+        <section id="what-you-will-learn" className="l1-section" aria-labelledby="learn-heading">
+          <div className="l1-container">
+            <div className="l1-section-head">
+              <h2 id="learn-heading" className="l1-h2">
+                {t('landing.learnTitle')}
+              </h2>
+              <p data-testid="landing-learn-summary" className="l1-section-desc">
+                {learnSummary}
+              </p>
             </div>
 
-            {[
-              { id: 'plastic', title: t('intro.topicPlasticTitle'), desc: t('intro.topicPlasticDesc') },
-              { id: 'water', title: t('intro.topicWaterTitle'), desc: t('intro.topicWaterDesc') }
-            ].map((topic) => (
-              <div
-                key={topic.id}
-                aria-disabled="true"
-                data-testid={`intro-topic-${topic.id}`}
-                style={{
-                  backgroundColor: '#12161B',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: '10px',
-                  padding: '20px',
-                  opacity: 0.65
-                }}
-              >
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#9CA3AF', textTransform: 'uppercase', marginBottom: '6px' }}>
-                  {t('intro.comingSoon')}
+            <div className="l1-areas-stack">
+              {AREAS.map((area) => {
+                const items = PLANNED_MISTAKES.filter((m) => m.area === area.id)
+                return (
+                  <div key={area.id} className="l1-area-group">
+                    <h3 className="l1-area-heading">{t(area.labelKey)}</h3>
+                    <div className="l1-mistakes-grid">
+                      {items.map((item) =>
+                        item.available ? (
+                          <button
+                            key={item.id}
+                            type="button"
+                            data-testid={`landing-mistake-${item.id}`}
+                            className="l1-mistake-card"
+                            onClick={() => handlePlayableMistake(item)}
+                          >
+                            <div className="l1-card-top">
+                              <span className="l1-h3">{t(item.titleKey)}</span>
+                              <span className="l1-badge l1-badge-playable">{t('landing.playableNow')}</span>
+                            </div>
+                            <p className="l1-card-text">{t(item.descKey)}</p>
+                          </button>
+                        ) : (
+                          <div
+                            key={item.id}
+                            role="group"
+                            aria-disabled="true"
+                            data-testid={`landing-mistake-${item.id}`}
+                            className="l1-mistake-card"
+                          >
+                            <div className="l1-card-top">
+                              <span className="l1-h3">{t(item.titleKey)}</span>
+                              <span className="l1-badge l1-badge-soon">{t('intro.comingSoon')}</span>
+                            </div>
+                            <p className="l1-card-text">{t(item.descKey)}</p>
+                          </div>
+                        )
+                      )}
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* (e) How It Works */}
+        <section id="how-it-works" className="l1-section" aria-labelledby="how-heading">
+          <div className="l1-container">
+            <div className="l1-section-head">
+              <h2 id="how-heading" className="l1-h2">
+                {t('intro.howItWorksTitle')}
+              </h2>
+            </div>
+
+            <div className="l1-steps-grid">
+              {howItWorksSteps.map((step) => (
+                <article key={step.num} data-testid={`intro-step-${step.num}`} className="l1-step-card">
+                  <img
+                    src={step.img.src}
+                    srcSet={step.img.srcSet}
+                    sizes="(min-width: 768px) 360px, 100vw"
+                    alt={t(step.img.altKey)}
+                    width="640"
+                    height="360"
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <div className="l1-step-body">
+                    <span className="l1-step-num">{step.num}</span>
+                    <h3 className="l1-h3">{step.title}</h3>
+                    <p className="l1-card-text">{step.desc}</p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* (f) Why It Matters + (g) For Classrooms */}
+        <section className="l1-section" aria-labelledby="why-matters-heading">
+          <div className="l1-container l1-split-cards">
+            <div className="l1-card">
+              <h2 id="why-matters-heading" className="l1-h2">
+                {t('intro.whyMattersTitle')}
+              </h2>
+              <p className="l1-card-text">{t('intro.awarenessGap')}</p>
+              {verifiedStat && (
+                <div data-testid="intro-verified-stat" className="l1-stat-box">
+                  <p className="l1-stat-value">{verifiedStat.value}</p>
+                  <p className="l1-stat-source">
+                    {verifiedStat.source} · {t('landing.researchLabel')}
+                  </p>
                 </div>
-                <div style={{ fontSize: '1.05rem', fontWeight: 700, color: '#E5E7EB', marginBottom: '6px' }}>
-                  {topic.title}
-                </div>
-                <div style={{ fontSize: '0.88rem', color: '#9CA3AF', lineHeight: 1.5 }}>
-                  {topic.desc}
-                </div>
+              )}
+            </div>
+
+            <div className="l1-card" aria-labelledby="classrooms-heading">
+              <h2 id="classrooms-heading" className="l1-h2">
+                {t('landing.classroomsTitle')}
+              </h2>
+              <p className="l1-card-text">{t('landing.classroomsDesc')}</p>
+              <div style={{ marginTop: 'auto', paddingTop: '8px' }}>
+                <button
+                  type="button"
+                  data-testid="landing-classroom-button"
+                  className="l1-btn l1-btn-secondary"
+                  onClick={handleClassroomEntry}
+                >
+                  {t('landing.classroomsCta')}
+                </button>
               </div>
-            ))}
+            </div>
           </div>
         </section>
       </main>
 
-      {/* Footer */}
-      <footer
-        style={{
-          borderTop: '1px solid rgba(255, 255, 255, 0.08)',
-          padding: '20px clamp(16px, 5vw, 64px)',
-          display: 'flex',
-          flexWrap: 'wrap',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          gap: '12px',
-          fontSize: '0.85rem',
-          color: '#9CA3AF'
-        }}
-      >
-        <div>Urvah Dynamics Pvt Ltd</div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            data-testid="intro-privacy-link"
-            onClick={onOpenPrivacy}
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#D1D5DB',
-              textDecoration: 'underline',
-              cursor: 'pointer',
-              fontSize: '0.85rem',
-              padding: 0
-            }}
-          >
-            {t('intro.privacyLink')}
-          </button>
-          <div style={{ display: 'flex', gap: '6px' }} role="group" aria-label="Language switcher">
-            {['en', 'te', 'hi'].map((code) => (
+      {/* (h) Footer */}
+      <footer className="l1-footer">
+        <div className="l1-container">
+          <div className="l1-footer-inner">
+            <div>{t('landing.companyName')}</div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
               <button
-                key={code}
                 type="button"
-                data-testid={`intro-lang-${code}`}
-                onClick={() => setLanguage(code)}
-                style={{
-                  backgroundColor: language === code ? '#E09F3E' : 'transparent',
-                  color: language === code ? '#0E1216' : '#D1D5DB',
-                  border: '1px solid rgba(255,255,255,0.2)',
-                  borderRadius: '6px',
-                  padding: '4px 10px',
-                  fontSize: '0.8rem',
-                  fontWeight: 700,
-                  textTransform: 'uppercase',
-                  cursor: 'pointer'
-                }}
+                data-testid="intro-privacy-button"
+                className="l1-btn l1-btn-quiet"
+                onClick={onOpenPrivacy}
               >
-                {code}
+                {t('intro.privacyLink')}
               </button>
-            ))}
+              <label htmlFor="l1-footer-lang" className="l1-skip-link">
+                Language
+              </label>
+              <select
+                id="l1-footer-lang"
+                aria-label="Footer language"
+                className="l1-lang-select"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+              >
+                <option value="en">EN</option>
+                <option value="te">తెలుగు</option>
+                <option value="hi">हिन्दी</option>
+              </select>
+            </div>
           </div>
+
+          {SDGS.length > 0 && (
+            <div className="l1-sdg-row" aria-label={t('landing.sdgLabel')}>
+              {SDGS.map((num) => (
+                <span key={num} className="l1-sdg-chip">
+                  SDG {num}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
       </footer>
     </div>

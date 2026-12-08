@@ -11,10 +11,27 @@ import {
   logSessionEvent
 } from '../../utils/profileStorage'
 
-export default function ProfileGate({ onBack, onComplete, onOpenPrivacy }) {
+const VALID_INITIAL_ROLES = new Set(['farmer', 'student', 'citizen'])
+
+function resolveInitialRole(propRole) {
+  if (VALID_INITIAL_ROLES.has(propRole)) return propRole
+  try {
+    const pending = sessionStorage.getItem('wes_pending_role')
+    if (VALID_INITIAL_ROLES.has(pending)) {
+      sessionStorage.removeItem('wes_pending_role')
+      return pending
+    }
+  } catch {
+    // Ignore storage error
+  }
+  return null
+}
+
+export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPrivacy }) {
   const { language, setLanguage, t } = useLanguage()
-  const [step, setStep] = useState(1)
-  const [role, setRole] = useState(null)
+  const [resolvedInitial] = useState(() => resolveInitialRole(initialRole))
+  const [step, setStep] = useState(() => (resolvedInitial ? 2 : 1))
+  const [role, setRole] = useState(() => resolvedInitial)
   const [form, setForm] = useState({
     state: 'Andhra Pradesh',
     crop: 'Paddy (Rice)',

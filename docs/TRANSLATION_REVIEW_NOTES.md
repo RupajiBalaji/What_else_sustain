@@ -6,3 +6,9 @@ All new `intro.*`, `profile.*`, and `framing.*` keys added to `src/data/translat
 - `te.profile.*` (`back`, `whoAreYouTitle`, `whoAreYouSub`, `roleFarmer`..`roleCitizenDesc`, `stateLabel`, `cropLabel`, `acresLabel`, `ageBandLabel`, `under13Notice`, `classCodeLabel`, `placeTypeLabel`, `nicknameLabel`, `languageLabel`, `consentPrefix`, `startSimulation`)
 - `te.framing.*` (`farmerDecision`, `farmerReport`, `farmerPledge`, `nonFarmerDecision`, `nonFarmerReport`, `nonFarmerPledge`)
 - `hi.intro.*`, `hi.profile.*`, `hi.framing.*` (same key set)
+
+# Translation Review Notes (L1 Landing Redesign)
+
+New `intro.startPlaying`, `intro.continuePlain`, and all `landing.*` keys in `te` and `hi` are machine-assisted translations and **require native speaker review** before production release:
+- `te.landing.*` (`skipToMain`, `navHow`..`companyName`, `mFoodScrapsTitle`..`mFarmPumpDesc`)
+- `hi.landing.*` (`skipToMain`, `navHow`..`companyName`, `mFoodScrapsTitle`..`mFarmPumpDesc`)

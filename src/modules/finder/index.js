@@ -1,2 +1,2 @@
-// Public API for src/modules/finder (populated in M2).
-export {}
+export { default as FindMyMistakes } from './FindMyMistakes'
+export { default as MistakeDetail } from './MistakeDetail'

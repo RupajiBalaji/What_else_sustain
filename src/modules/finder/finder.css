@@ -1,0 +1,318 @@
+:root {
+  color-scheme: dark;
+}
+
+.f-root {
+  --f-bg: #0b0e12;
+  --f-surface: #12171e;
+  --f-surface-elevated: #171e27;
+  --f-border: rgba(255, 255, 255, 0.11);
+  --f-border-strong: rgba(255, 255, 255, 0.22);
+  --f-text: #f3f5f7;
+  --f-text-muted: #b3bdc9;
+  --f-amber: #e09f3e;
+  --f-amber-hover: #ebb158;
+  --f-amber-ink: #0b0e12;
+  --f-green: #68c179;
+  --f-green-bg: rgba(104, 193, 121, 0.14);
+  --f-green-border: rgba(104, 193, 121, 0.36);
+
+  color-scheme: dark;
+  min-height: 100dvh;
+  background-color: var(--f-bg);
+  color: var(--f-text);
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  line-height: 1.5;
+  padding-block: clamp(20px, 4vw, 48px);
+  overflow-x: clip;
+}
+
+.f-root *,
+.f-root *::before,
+.f-root *::after {
+  box-sizing: border-box;
+}
+
+.f-container {
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-inline: 24px;
+}
+
+@media (min-width: 768px) {
+  .f-container {
+    padding-inline: 48px;
+  }
+}
+
+.f-root button:focus-visible,
+.f-root a:focus-visible {
+  outline: 2px solid var(--f-amber);
+  outline-offset: 3px;
+}
+
+.f-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.f-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.f-progress-text {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--f-amber);
+  letter-spacing: 0.03em;
+}
+
+.f-progress-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.f-progress-fill {
+  height: 100%;
+  background-color: var(--f-amber);
+  transition: width 180ms ease;
+}
+
+.f-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  font-size: 0.94rem;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: transform 160ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+
+.f-btn:hover:not(:disabled):not([aria-disabled="true"]) {
+  transform: translateY(-2px);
+}
+
+.f-btn-primary {
+  background-color: var(--f-amber);
+  color: var(--f-amber-ink);
+}
+
+.f-btn-primary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: var(--f-amber-hover);
+}
+
+.f-btn-secondary {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--f-text);
+  border-color: var(--f-border-strong);
+}
+
+.f-btn-secondary:hover:not(:disabled):not([aria-disabled="true"]) {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+.f-btn[aria-disabled="true"],
+.f-btn:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+
+.f-card {
+  background-color: var(--f-surface);
+  border: 1px solid var(--f-border);
+  border-radius: 16px;
+  padding: clamp(18px, 3vw, 28px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.36);
+}
+
+.f-h1 {
+  margin: 0 0 8px 0;
+  font-size: clamp(1.45rem, 3vw, 2rem);
+  font-weight: 800;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.f-h2 {
+  margin: 0 0 12px 0;
+  font-size: clamp(1.15rem, 2.2vw, 1.45rem);
+  font-weight: 800;
+  color: #ffffff;
+  text-wrap: balance;
+}
+
+.f-muted {
+  color: var(--f-text-muted);
+  margin: 0;
+}
+
+.f-options-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.f-option-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  border: 1px solid var(--f-border-strong);
+  background-color: var(--f-surface-elevated);
+  color: var(--f-text);
+  text-align: left;
+  font-size: 0.96rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.f-option-btn[aria-pressed="true"] {
+  border-color: var(--f-amber);
+  background-color: rgba(224, 159, 62, 0.14);
+}
+
+.f-question-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.f-results-group {
+  margin-top: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.f-mistake-card {
+  background-color: var(--f-surface);
+  border: 1px solid var(--f-border);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.f-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.f-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.f-badge-likely {
+  background-color: rgba(224, 159, 62, 0.16);
+  color: var(--f-amber);
+  border: 1px solid rgba(224, 159, 62, 0.4);
+}
+
+.f-badge-possible {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: var(--f-text-muted);
+  border: 1px solid var(--f-border);
+}
+
+.f-badge-green {
+  background-color: var(--f-green-bg);
+  color: var(--f-green);
+  border: 1px solid var(--f-green-border);
+}
+
+.f-because {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--f-surface-elevated);
+  border: 1px solid var(--f-border);
+  font-size: 0.88rem;
+  color: var(--f-text-muted);
+}
+
+.f-list {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.f-basis-note {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.76rem;
+  color: var(--f-text-muted);
+}
+
+.f-alts-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 700px) {
+  .f-alts-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.f-alt-box {
+  background-color: var(--f-surface-elevated);
+  border: 1px solid var(--f-border);
+  border-radius: 12px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f-progress-fill,
+  .f-btn {
+    transition: none !important;
+  }
+  .f-btn:hover {
+    transform: none !important;
+  }
+}

@@ -5,7 +5,7 @@
 | **M0** | `docs/`, `scripts/`, `src/core/`, `src/content/_schema/`, `tests/unit/{core,content}/` | DONE (`M0` + `M0.1`) | [M0.md](./status/M0.md) |
 | **M1** | `src/content/{sources.json,mistakes,questions,sims}/` | DONE (`5c22521`) | [BATCH_STATUS.md](./BATCH_STATUS.md) |
 | **M2** | `src/modules/finder/` | DONE (`77ed42e`) | [BATCH_STATUS.md](./BATCH_STATUS.md) |
-| **M3** | `src/app/` (Hub & role entry) | NOT STARTED | — |
+| **M3** | `src/app/` (Hub & role entry) | DONE (`665d3d0`) | [BATCH_STATUS.md](./BATCH_STATUS.md) |
 | **M4** | `src/modules/minisim/` | NOT STARTED | — |
 | **M5** | `src/modules/flagship3d/` | NOT STARTED | — |
 | **M6** | `src/modules/insights/` | NOT STARTED | — |

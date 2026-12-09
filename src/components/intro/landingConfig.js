@@ -123,22 +123,6 @@ export const PLANNED_MISTAKES = [
     available: true,
     launchTarget: 'farm_3d',
   },
-  {
-    id: 'farm_straw_alternatives',
-    area: 'farm',
-    titleKey: 'landing.mFarmStrawAltTitle',
-    descKey: 'landing.mFarmStrawAltDesc',
-    available: true,
-    launchTarget: 'farm_3d',
-  },
-  {
-    id: 'farm_pump_timing',
-    area: 'farm',
-    titleKey: 'landing.mFarmPumpTitle',
-    descKey: 'landing.mFarmPumpDesc',
-    available: false,
-    launchTarget: null,
-  },
 ]
 
 export const HERO_SCREENSHOTS = [

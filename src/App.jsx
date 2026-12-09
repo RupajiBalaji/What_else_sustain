@@ -12,6 +12,7 @@ import scenariosData from './data/scenarios.json'
 const FarmScene = lazy(() => import('./game3d/FarmScene'))
 const IntroPage = lazy(() => import('./components/intro/IntroPage'))
 const ProfileGate = lazy(() => import('./components/intro/ProfileGate'))
+const ModeChoice = lazy(() => import('./components/intro/ModeChoice'))
 const PrivacyModal = lazy(() => import('./components/PrivacyModal').then((m) => ({ default: m.PrivacyModal })))
 import { loadUserProfile, clearUserProfile, logSessionEvent } from './utils/profileStorage'
 
@@ -187,7 +188,7 @@ function MainContent() {
             onEnter={() => setEntryStage('profile')}
             onContinueExisting={() => {
               logSessionEvent('game_started', { role: existingProfile?.role || 'farmer', returning: true })
-              setEntryStage('game')
+              setEntryStage('mode_choice')
             }}
             onResetProfile={() => {
               clearUserProfile()
@@ -220,7 +221,7 @@ function MainContent() {
             onBack={() => setEntryStage('intro')}
             onComplete={(saved) => {
               setExistingProfile(saved)
-              setEntryStage('game')
+              setEntryStage('mode_choice')
             }}
             onOpenPrivacy={() => setShowPrivacyModal(true)}
           />
@@ -229,6 +230,27 @@ function MainContent() {
           {showPrivacyModal && <PrivacyModal onClose={() => setShowPrivacyModal(false)} />}
         </Suspense>
       </>
+    )
+  }
+
+  if (entryStage === 'mode_choice') {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <ModeChoice
+          onStart3D={(startMode) => {
+            try {
+              sessionStorage.setItem('wes_pending_3d_start', startMode)
+            } catch {}
+            handleSwitchTo3D()
+            setEntryStage('game')
+          }}
+          onSwitchToLite={() => {
+            handleSwitchToLite()
+            setEntryStage('game')
+          }}
+          onChangeRole={() => setEntryStage('profile')}
+        />
+      </Suspense>
     )
   }
 

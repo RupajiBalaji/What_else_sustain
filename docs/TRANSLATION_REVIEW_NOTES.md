@@ -10,5 +10,11 @@ All new `intro.*`, `profile.*`, and `framing.*` keys added to `src/data/translat
 # Translation Review Notes (L1 Landing Redesign)
 
 New `intro.startPlaying`, `intro.continuePlain`, and all `landing.*` keys in `te` and `hi` are machine-assisted translations and **require native speaker review** before production release:
-- `te.landing.*` (`skipToMain`, `navHow`..`companyName`, `mFoodScrapsTitle`..`mFarmPumpDesc`)
-- `hi.landing.*` (`skipToMain`, `navHow`..`companyName`, `mFoodScrapsTitle`..`mFarmPumpDesc`)
+- `te.landing.*` (`skipToMain`..`companyName`, `mFoodScrapsTitle`..`mFarmBurnDesc`)
+- `hi.landing.*` (`skipToMain`..`companyName`, `mFoodScrapsTitle`..`mFarmBurnDesc`)
+
+# Translation Review Notes (L2 Mode Choice)
+
+All new `modechoice.*` keys in `te` and `hi` are machine-assisted translations and **require native speaker review** before production release:
+- `te.modechoice.*` (`heading`..`sourcePrefix`)
+- `hi.modechoice.*` (`heading`..`sourcePrefix`)

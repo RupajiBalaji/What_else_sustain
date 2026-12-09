@@ -158,6 +158,28 @@ test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests
     await soonMistake.click({ force: true })
     await expect(page.locator('[data-testid="profile-gate"]')).toHaveCount(0)
 
+    // L2-5(c): Computed mistake heading counts match actual rendered cards & playable badges
+    const countsCheck = await page.evaluate(() => {
+      const summaryText = document.querySelector('[data-testid="landing-learn-summary"]')?.textContent || ''
+      const match = summaryText.match(/(\d+)\s+everyday mistakes planned,\s*(\d+)\s+playable now/i)
+      const totalCards = document.querySelectorAll('[data-testid^="landing-mistake-"]').length
+      const playableCards = Array.from(document.querySelectorAll('[data-testid^="landing-mistake-"]')).filter(
+        (el) => el.tagName === 'BUTTON' && el.textContent?.includes('Playable now')
+      ).length
+      return {
+        summaryText,
+        headingPlanned: match ? Number(match[1]) : -1,
+        headingPlayable: match ? Number(match[2]) : -1,
+        totalCards,
+        playableCards,
+      }
+    })
+    expect(countsCheck.headingPlanned, `Bad summary: ${countsCheck.summaryText}`).toBe(countsCheck.totalCards)
+    expect(countsCheck.headingPlayable, `Bad summary: ${countsCheck.summaryText}`).toBe(countsCheck.playableCards)
+    expect(countsCheck.playableCards).toBe(1)
+    await expect(page.locator('[data-testid="landing-mistake-farm_straw_alternatives"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="landing-mistake-farm_pump_timing"]')).toHaveCount(0)
+
     // T3: Zero serious or critical axe-core violations in en
     const axeResults = await new AxeBuilder({ page }).analyze()
     const severe = axeResults.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')

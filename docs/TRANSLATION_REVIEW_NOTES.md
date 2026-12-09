@@ -16,5 +16,5 @@ New `intro.startPlaying`, `intro.continuePlain`, and all `landing.*` keys in `te
 # Translation Review Notes (L2 Mode Choice)
 
 All new `modechoice.*` keys in `te` and `hi` are machine-assisted translations and **require native speaker review** before production release:
-- `te.modechoice.*` (`heading`..`sourcePrefix`)
-- `hi.modechoice.*` (`heading`..`sourcePrefix`)
+- `te.modechoice.*` (`heading`..`sourcePrefix`, including `slowDeviceHint`, `cardLiteTitle`, `cardLiteDesc`)
+- `hi.modechoice.*` (`heading`..`sourcePrefix`, including `slowDeviceHint`, `cardLiteTitle`, `cardLiteDesc`)

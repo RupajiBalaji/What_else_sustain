@@ -224,4 +224,42 @@ test.describe('L2 Mode Choice Screen', () => {
     }
     await page.locator('[data-testid="in-world-choice-panel"]').waitFor({ state: 'visible', timeout: 30000 })
   })
+
+  test('L2.1: student and citizen see 3D recommended; deviceMemory<=2 moves badge to lightweight with slow hint', async ({ page }) => {
+    await page.route('**/api/**', (route) =>
+      route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' }) })
+    )
+
+    // 1. Student with deviceMemory undefined -> 3D recommended
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'deviceMemory', { get: () => undefined, configurable: true })
+      Object.defineProperty(navigator, 'hardwareConcurrency', { get: () => 8, configurable: true })
+      localStorage.setItem('wes_user_profile', JSON.stringify({ role: 'student', ageBand: '13_17', language: 'en' }))
+    })
+    await page.goto('/')
+    await page.locator('[data-testid="intro-continue-button"]').click()
+    await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
+    await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
+    await expect(page.locator('[data-testid="mode-choice-card-lite"] [data-testid="mode-choice-recommended-badge"]')).toHaveCount(0)
+
+    // 2. Citizen with deviceMemory undefined -> 3D recommended
+    await page.addInitScript(() => {
+      localStorage.setItem('wes_user_profile', JSON.stringify({ role: 'citizen', ageBand: '25_plus', language: 'en' }))
+    })
+    await page.goto('/')
+    await page.locator('[data-testid="intro-continue-button"]').click()
+    await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
+    await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
+
+    // 3. deviceMemory forced to 2 -> lightweight card recommended and slow hint visible
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'deviceMemory', { get: () => 2, configurable: true })
+    })
+    await page.goto('/')
+    await page.locator('[data-testid="intro-continue-button"]').click()
+    await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
+    await expect(page.locator('[data-testid="mode-choice-card-lite"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
+    await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="mode-choice-slow-device-hint"]')).toContainText('This device may run 3D slowly.')
+  })
 })

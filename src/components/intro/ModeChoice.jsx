@@ -35,10 +35,13 @@ const SUSTAINABILITY_TIPS = [
   },
 ]
 
-const ROLE_RECOMMENDED_MODE = {
-  farmer: '3d',
-  student: 'lite',
-  citizen: 'lite',
+function detectLowEndDevice() {
+  if (typeof navigator === 'undefined') return false
+  const mem = navigator.deviceMemory
+  const cores = navigator.hardwareConcurrency
+  if (typeof mem === 'number' && mem <= 2) return true
+  if (typeof cores === 'number' && cores <= 2) return true
+  return false
 }
 
 function Cube3DIcon() {
@@ -98,7 +101,8 @@ export default function ModeChoice({
 
   const farmConfig = propFarmConfig || localFarmConfig
   const activeRole = profile?.role || 'farmer'
-  const recommendedMode = ROLE_RECOMMENDED_MODE[activeRole] || '3d'
+  const [isLowEndDevice] = useState(() => detectLowEndDevice())
+  const recommendedMode = isLowEndDevice ? 'lite' : '3d'
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -247,6 +251,11 @@ export default function ModeChoice({
                   {t('modechoice.card3dDesc')}
                 </p>
                 <p className="l2-hint">{t('modechoice.card3dHint')}</p>
+                {isLowEndDevice && (
+                  <p data-testid="mode-choice-slow-device-hint" className="l2-hint" style={{ color: 'var(--l1-amber)' }}>
+                    {t('modechoice.slowDeviceHint')}
+                  </p>
+                )}
 
                 <div className="l2-farm-chip" style={{ marginTop: '12px' }}>
                   <span>

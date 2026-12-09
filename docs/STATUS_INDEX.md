@@ -3,7 +3,7 @@
 | Module | Folder(s) | State | Status Doc |
 | :--- | :--- | :--- | :--- |
 | **M0** | `docs/`, `scripts/`, `src/core/`, `src/content/_schema/`, `tests/unit/{core,content}/` | DONE (`M0` + `M0.1`) | [M0.md](./status/M0.md) |
-| **M1** | `src/content/{sources.json,mistakes,questions,sims}/` | NOT STARTED | — |
+| **M1** | `src/content/{sources.json,mistakes,questions,sims}/` | DONE (`5c22521`) | [BATCH_STATUS.md](./BATCH_STATUS.md) |
 | **M2** | `src/modules/finder/` | NOT STARTED | — |
 | **M3** | `src/app/` (Hub & role entry) | NOT STARTED | — |
 | **M4** | `src/modules/minisim/` | NOT STARTED | — |

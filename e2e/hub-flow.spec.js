@@ -61,6 +61,7 @@ test.describe('A3 Hub, Homemaker & Finder Flow (BROWSER PASS A)', () => {
     })
 
     await page.goto('/')
+    await page.locator('[data-testid="intro-page"]').waitFor({ state: 'visible', timeout: 15000 })
 
     // (f) Landing page heading counter matches actual cards
     const landingCounts = await page.evaluate(() => {
@@ -176,6 +177,7 @@ test.describe('A3 Hub, Homemaker & Finder Flow (BROWSER PASS A)', () => {
     })
 
     await page.goto('/')
+    await page.locator('[data-testid="intro-page"]').waitFor({ state: 'visible', timeout: 15000 })
     await page.locator('[data-testid="landing-path-farmer"]').click()
     await page.locator('[data-testid="profile-nickname-input"]').fill('KisanHub')
     await page.locator('[data-testid="profile-consent-checkbox"]').check()

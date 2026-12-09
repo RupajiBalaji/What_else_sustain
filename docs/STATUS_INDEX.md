@@ -12,4 +12,4 @@
 | **M7** | Accessibility, i18n & perf verification | NOT STARTED | — |
 | **M8** | `src/app/` (Cross-module wiring & legacy cutover) | NOT STARTED | — |
 | **L1** | `src/components/intro/`, `public/intro/`, `e2e/landing-visual.spec.js` | DONE | [L1.md](./status/L1.md) |
-| **L2** | `src/components/intro/ModeChoice.jsx`, `src/App.jsx`, `src/game3d/components/LoadingScreen.jsx`, `e2e/mode-choice.spec.js` | DONE | [L2.md](./status/L2.md) |
+| **L2** | `src/components/intro/ModeChoice.jsx`, `src/App.jsx`, `src/game3d/components/LoadingScreen.jsx`, `e2e/mode-choice.spec.js` | DONE (`L2` + `L2.1`) | [L2.md](./status/L2.md) |

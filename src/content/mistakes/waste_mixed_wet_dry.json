@@ -1,0 +1,103 @@
+{
+  "id": "waste_mixed_wet_dry",
+  "area": "waste",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Mixing wet and dry waste",
+    "te": "తడి మరియు పొడి చెత్త కలపడం",
+    "hi": "गीला और सूखा कचरा मिलाना",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Putting kitchen peels, paper, plastic, and glass into one bin ruins clean recyclables and makes composting impossible.",
+    "te": "వంటగది తొక్కలు, కాగితం, ప్లాస్టిక్, గాజు అన్నీ ఒకే బుట్టలో వేయడం వల్ల రీసైక్లింగ్ మరియు కంపోస్ట్ రెండూ జరగవు.",
+    "hi": "रसोई के छिलके, कागज़, प्लास्टिक और कांच एक ही डिब्बे में डालने से रीसायकल और खाद दोनों असंभव हो जाते हैं।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Wet food spoils clean paper, cardboard, and dry packaging in the same bag.",
+        "te": "తడి ఆహారం ఒకే సంచిలో ఉన్న శుభ్రమైన కాగితం మరియు అట్టలను పాడు చేస్తుంది.",
+        "hi": "गीला खाना एक ही थैली में रखे साफ कागज़ और पैकेजिंग को खराब कर देता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Sanitation workers face unsafe glass shards and spoiled waste when sorting mixed bags by hand.",
+        "te": "కలిపిన చెత్తను చేతితో వేరు చేసేటప్పుడు పారిశుద్ధ్య కార్మికులకు గాయాలు మరియు ఆరోగ్య ప్రమాదాలు కలుగుతాయి.",
+        "hi": "मिले कचरे को हाथ से छांटते समय सफाई कर्मियों को कांच और सड़न से खतरा होता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Mixed loads go straight to open dumps instead of composting or recycling centres.",
+        "te": "కలిపిన చెత్త కంపోస్ట్ లేదా రీసైక్లింగ్‌కు వెళ్లకుండా నేరుగా డంపింగ్ యార్డుకు వెళ్తుంది.",
+        "hi": "मिला-जुला कचरा खाद या रीसायकल केंद्र के बजाय सीधे कूड़े के ढेर में जाता है।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_two_bins",
+      "title": {
+        "en": "Keep separate wet and dry bins in the kitchen",
+        "te": "వంటగదిలో తడి మరియు పొడి చెత్తకు వేర్వేరు బుట్టలు ఉంచండి",
+        "hi": "रसोई में गीले और सूखे कचरे के दो अलग डिब्बे रखें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Use a green bin for peels and leftovers, and a dry bin for clean paper, metal, and plastic.",
+        "te": "ఆకుపచ్చ బుట్టలో ఆహార వ్యర్థాలు, పొడి బుట్టలో కాగితం, ప్లాస్టిక్ వేయండి.",
+        "hi": "गीले कचरे के लिए अलग डिब्बा और साफ कागज़-प्लास्टिक के लिए सूखा डिब्बा रखें।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_rinse_dry_items",
+      "title": {
+        "en": "Empty and shake out food packets before putting them in dry waste",
+        "te": "ఆహార ప్యాకెట్లను ఖాళీ చేసి పొడి చెత్తలో వేయండి",
+        "hi": "खाने के पैकेट खाली कर सूखे कचरे में डालें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Dry packets stay odour-free and keep the dry bin clean.",
+        "te": "పొడి ప్యాకెట్లు వాసన లేకుండా పొడి బుట్టను శుభ్రంగా ఉంచుతాయి.",
+        "hi": "सूखे पैकेट से बदबू नहीं आती और सूखा डिब्बा साफ रहता है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_separate_sanitary_sharp",
+      "title": {
+        "en": "Wrap broken glass and sanitary waste separately",
+        "te": "పగిలిన గాజు మరియు శానిటరీ వ్యర్థాలను వేరుగా చుట్టి ఇవ్వండి",
+        "hi": "टूटा कांच और सैनिटरी कचरा अलग लपेटकर दें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Protects waste collectors from cuts and infection.",
+        "te": "చెత్త సేకరించే కార్మికులను గాయాల నుండి కాపాడుతుంది.",
+        "hi": "कचरा संग्रह कर्मियों को चोट और संक्रमण से बचाता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "waste_mixed_wet_dry" },
+  "sdg": [],
+  "editorialPriority": 1,
+  "status": "draft"
+}

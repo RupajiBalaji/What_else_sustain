@@ -1,0 +1,680 @@
+[
+  {
+    "id": "q01_kitchen_peels",
+    "area": "kitchen",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "Where do vegetable peels and fruit scraps usually go in your kitchen?",
+      "te": "మీ వంటగదిలో కూరగాయల తొక్కలు మరియు పండ్ల వ్యర్థాలు సాధారణంగా ఎక్కడికి వెళ్తాయి?",
+      "hi": "आपकी रसोई में सब्ज़ियों के छिलके और बचे फल आमतौर पर कहां जाते हैं?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q01_opt_mixed",
+        "label": {
+          "en": "Into the same bin as wrappers and dust",
+          "te": "కవర్లు మరియు దుమ్ముతో పాటు ఒకే బుట్టలోకి",
+          "hi": "रैपर और धूल के साथ एक ही कूड़ेदान में",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "kitchen_food_scraps_bin", "strength": "likely" },
+          { "mistakeId": "waste_mixed_wet_dry", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q01_opt_separate",
+        "label": {
+          "en": "Into a separate wet-waste bucket or compost pot",
+          "te": "ప్రత్యేక తడి చెత్త బకెట్ లేదా కంపోస్ట్ కుండలోకి",
+          "hi": "अलग गीले कचरे की बाल्टी या खाद गमले में",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q02_leftover_food",
+    "area": "kitchen",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "What tends to happen to cooked food left over after dinner?",
+      "te": "రాత్రి భోజనం తర్వాత మిగిలిన వండిన ఆహారం ఏమవుతుంది?",
+      "hi": "रात के खाने के बाद बचे पके भोजन का क्या होता है?",
+      "needs_review": true
+    },
+    "multi": true,
+    "options": [
+      {
+        "id": "q02_opt_spoil",
+        "label": {
+          "en": "It stays out or gets forgotten and thrown away",
+          "te": "బయటే ఉండిపోయి లేదా మర్చిపోయి పారేయాల్సి వస్తుంది",
+          "hi": "बाहर रह जाता है या खराब होकर फेंकना पड़ता है",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "kitchen_overcooking", "strength": "likely" },
+          { "mistakeId": "kitchen_food_scraps_bin", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q02_opt_extra_batch",
+        "label": {
+          "en": "We often cook extra just in case",
+          "te": "ఎప్పుడూ కొంచెం ఎక్కువగానే వండుతాము",
+          "hi": "अक्सर अंदाज़ से ज्यादा पका लेते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "kitchen_overcooking", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q02_opt_reused",
+        "label": {
+          "en": "Stored early and eaten at the next meal",
+          "te": "త్వరగా నిల్వ చేసి తర్వాతి భోజనంలో తింటాము",
+          "hi": "जल्दी संभालकर अगले भोजन में खा लेते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q03_meal_planning",
+    "area": "kitchen",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "How do you decide how much grain or curry to cook?",
+      "te": "ఎంత అన్నం లేదా కూర వండాలో ఎలా నిర్ణయిస్తారు?",
+      "hi": "कितना अनाज या सब्ज़ी पकाना है, यह कैसे तय करते हैं?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q03_opt_guess",
+        "label": {
+          "en": "Roughly by eye without counting who is eating",
+          "te": "ఎవరు తింటున్నారో లెక్కపెట్టకుండా అందాజుగా",
+          "hi": "बिना गिने अंदाज़ से पकाते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "kitchen_overcooking", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q03_opt_measure",
+        "label": {
+          "en": "Measured with a cup based on who is home",
+          "te": "ఇంట్లో ఉన్నవారిని బట్టి కప్పుతో కొలిచి",
+          "hi": "घर में मौजूद लोगों के हिसाब से नापकर",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q04_travel_water",
+    "area": "plastic",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "When you head out for work, school, or errands, how do you handle drinking water?",
+      "te": "పని, పాఠశాల లేదా బయటకు వెళ్ళినప్పుడు తాగునీటిని ఎలా తీసుకుంటారు?",
+      "hi": "काम, स्कूल या बाहर जाते समय पीने के पानी का इंतज़ाम कैसे करते हैं?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q04_opt_buy_bottle",
+        "label": {
+          "en": "Usually buy a packaged plastic water bottle outside",
+          "te": "సాధారణంగా బయట ప్లాస్టిక్ నీటి బాటిల్ కొంటాము",
+          "hi": "आमतौर पर बाहर पैक्ड प्लास्टिक की बोतल खरीदते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "plastic_single_use_bottles", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q04_opt_sometimes",
+        "label": {
+          "en": "Carry a bottle sometimes, buy one when I forget",
+          "te": "కొన్నిసార్లు బాటిల్ తీసుకెళ్తాము, మర్చిపోతే కొంటాము",
+          "hi": "कभी-कभी बोतल ले जाते हैं, भूलने पर खरीदते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "plastic_single_use_bottles", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q04_opt_steel",
+        "label": {
+          "en": "Always carry a refillable bottle",
+          "te": "ఎప్పుడూ తిరిగి నింపుకునే బాటిల్ తీసుకెళ్తాము",
+          "hi": "हमेशा दोबारा भरने वाली बोतल साथ रखते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q05_empty_bottles",
+    "area": "plastic",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "After finishing a cold drink or water bottle at home, where does the bottle go?",
+      "te": "ఇంట్లో కూల్ డ్రింక్ లేదా నీటి బాటిల్ తాగిన తర్వాత ఆ బాటిల్ ఎక్కడికి వెళ్తుంది?",
+      "hi": "घर पर पानी या कोल्ड ड्रिंक की बोतल खाली होने के बाद कहां जाती है?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q05_opt_trash",
+        "label": {
+          "en": "Straight into the general dustbin",
+          "te": "నేరుగా సాధారణ చెత్తబుట్టలోకి",
+          "hi": "सीधे सामान्य कूड़ेदान में",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "plastic_single_use_bottles", "strength": "possible" },
+          { "mistakeId": "waste_mixed_wet_dry", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q05_opt_recycle",
+        "label": {
+          "en": "Rinsed and kept aside for dry recycling or scrap dealer",
+          "te": "కడిగి పొడి రీసైక్లింగ్ లేదా పాత సామాను వారికి ఇస్తాము",
+          "hi": "धोकर सूखे रीसायकल या कबाड़ी के लिए अलग रखते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q06_grocery_bags",
+    "area": "plastic",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "When buying vegetables or groceries from a nearby shop, what bag do you carry items home in?",
+      "te": "దగ్గరి దుకాణంలో కూరగాయలు లేదా సరుకులు కొనేటప్పుడు ఇంటికి ఏ సంచిలో తెస్తారు?",
+      "hi": "पास की दुकान से सब्ज़ी या राशन खरीदते समय सामान किस थैले में लाते हैं?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q06_opt_plastic_bags",
+        "label": {
+          "en": "Thin plastic carry bags given by the shop",
+          "te": "దుకాణం వారు ఇచ్చే పల్చని ప్లాస్టిక్ కవర్లలో",
+          "hi": "दुकान से मिलने वाली पतली प्लास्टिक थैलियों में",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "plastic_bags_mixed", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q06_opt_backup",
+        "label": {
+          "en": "Cloth bag when planned, plastic bags on quick stops",
+          "te": "గుర్తున్నప్పుడు గుడ్డ సంచి, లేకపోతే ప్లాస్టిక్ కవర్",
+          "hi": "याद रहने पर कपड़े का थैला, वरना प्लास्टिक थैली",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "plastic_bags_mixed", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q06_opt_cloth",
+        "label": {
+          "en": "Reusable cloth or jute bag every time",
+          "te": "ప్రతిసారీ గుడ్డ లేదా జనపనార సంచి",
+          "hi": "हर बार कपड़े या जूट का थैला",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q07_washing_taps",
+    "area": "water_power",
+    "roles": ["farmer", "homemaker", "student", "citizen"],
+    "text": {
+      "en": "While soaping dishes, washing hands, or brushing teeth, what happens to the tap?",
+      "te": "గిన్నెలు తోమేటప్పుడు, చేతులు కడిగేటప్పుడు లేదా బ్రష్ చేసేటప్పుడు కుళాయి ఎలా ఉంటుంది?",
+      "hi": "बर्तन मांजते, हाथ धोते या ब्रश करते समय नल की स्थिति क्या रहती है?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q07_opt_running",
+        "label": {
+          "en": "Stays running until I finish",
+          "te": "పని పూర్తయ్యే వరకు నీరు వస్తూనే ఉంటుంది",
+          "hi": "काम पूरा होने तक नल चलता रहता है",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "water_running_taps", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q07_opt_closed",
+        "label": {
+          "en": "Turned off while scrubbing and opened only to rinse",
+          "te": "తోమేటప్పుడు కట్టేసి కడిగేటప్పుడు మాత్రమే తెరుస్తాను",
+          "hi": "रगड़ते समय बंद रहता है और धोते समय ही खोलते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q08_produce_wash",
+    "area": "water_power",
+    "roles": ["farmer", "homemaker", "student", "citizen"],
+    "text": {
+      "en": "How are vegetables, fruits, or hands usually rinsed at home?",
+      "te": "ఇంట్లో కూరగాయలు లేదా పండ్లను సాధారణంగా ఎలా కడుగుతారు?",
+      "hi": "घर पर सब्ज़ियां या फल आमतौर पर कैसे धोए जाते हैं?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q08_opt_stream",
+        "label": {
+          "en": "Under a steady open tap stream",
+          "te": "నిరంతరంగా పారే కుళాయి కింద",
+          "hi": "लगातार चलते खुले नल के नीचे",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "water_running_taps", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q08_opt_bowl",
+        "label": {
+          "en": "In a bowl or bucket of water",
+          "te": "ఒక గిన్నె లేదా బకెట్ నీటిలో",
+          "hi": "एक बर्तन या बाल्टी के पानी में",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q09_standby_sockets",
+    "area": "water_power",
+    "roles": ["farmer", "homemaker", "student", "citizen"],
+    "text": {
+      "en": "At night or when leaving a room, what stays switched on at the wall socket?",
+      "te": "రాత్రిపూట లేదా గది నుండి బయటకు వెళ్ళినప్పుడు వాల్ సాకెట్ వద్ద ఏవి ఆన్‌లో ఉంటాయి?",
+      "hi": "रात में या कमरे से निकलते समय दीवार के सॉकेट पर क्या ऑन रह जाता है?",
+      "needs_review": true
+    },
+    "multi": true,
+    "options": [
+      {
+        "id": "q09_opt_tv_box",
+        "label": {
+          "en": "TV or set-top box left in standby",
+          "te": "స్టాండ్‌బైలో ఉన్న టీవీ లేదా సెట్-టాప్ బాక్స్",
+          "hi": "स्टैंडबाय पर छोड़ा गया टीवी या सेट-टॉप बॉक्स",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "power_standby", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q09_opt_chargers",
+        "label": {
+          "en": "Phone or laptop chargers left plugged in and on",
+          "te": "ప్లగ్ చేసి ఆన్‌లో ఉంచిన ఫోన్ లేదా ల్యాప్‌టాప్ ఛార్జర్లు",
+          "hi": "प्लग में लगे और ऑन छोड़े गए फोन या लैपटॉप चार्जर",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "power_standby", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q09_opt_none",
+        "label": {
+          "en": "All wall switches are turned off",
+          "te": "అన్ని వాల్ స్విచ్‌లు ఆఫ్ చేయబడతాయి",
+          "hi": "सभी दीवार के स्विच बंद किए जाते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q10_home_bins",
+    "area": "waste",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "How many waste bins are used daily in your home?",
+      "te": "మీ ఇంట్లో రోజూ ఎన్ని చెత్తబుట్టలు వాడుతారు?",
+      "hi": "आपके घर में रोज़ कितने कूड़ेदान उपयोग किए जाते हैं?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q10_opt_one",
+        "label": {
+          "en": "Just one bin for everything",
+          "te": "అన్నింటికీ కలిపి ఒకే బుట్ట",
+          "hi": "सब कुछ के लिए बस एक ही कूड़ेदान",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "waste_mixed_wet_dry", "strength": "likely" },
+          { "mistakeId": "kitchen_food_scraps_bin", "strength": "possible" },
+          { "mistakeId": "plastic_bags_mixed", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q10_opt_two",
+        "label": {
+          "en": "Separate bins for wet kitchen waste and dry waste",
+          "te": "తడి వంటగది వ్యర్థాలు మరియు పొడి చెత్తకు వేర్వేరు బుట్టలు",
+          "hi": "गीले रसोई कचरे और सूखे कचरे के अलग डिब्बे",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q11_yard_leaves",
+    "area": "waste",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "When dry leaves or yard sweepings pile up outside, how are they cleared?",
+      "te": "బయట ఎండు ఆకులు లేదా చెత్త పేరుకుపోయినప్పుడు వాటిని ఎలా తొలగిస్తారు?",
+      "hi": "बाहर सूखे पत्ते या झाड़न इकट्ठा होने पर उन्हें कैसे हटाया जाता है?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q11_opt_burn",
+        "label": {
+          "en": "Gathered into a pile and burned",
+          "te": "కుప్పగా చేసి కాల్చేస్తాము",
+          "hi": "ढेर लगाकर जला देते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "waste_burning_leaves_garbage", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q11_opt_compost",
+        "label": {
+          "en": "Composted or handed to collection without burning",
+          "te": "కాల్చకుండా కంపోస్ట్ చేస్తాము లేదా సేకరణకు ఇస్తాము",
+          "hi": "बिना जलाए खाद बनाते हैं या कचरा संग्रह को देते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q12_ewaste_disposal",
+    "area": "waste",
+    "roles": ["homemaker", "student", "citizen"],
+    "text": {
+      "en": "What happens to dead batteries, broken earphones, or old phones at home?",
+      "te": "పాడైన బ్యాటరీలు, ఇయర్‌ఫోన్లు లేదా పాత ఫోన్లను ఏం చేస్తారు?",
+      "hi": "घर में खराब बैटरियों, टूटे ईयरफोन या पुराने फोन का क्या करते हैं?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q12_opt_bin",
+        "label": {
+          "en": "Dropped into the regular household bin",
+          "te": "సాధారణ ఇంటి చెత్తబుట్టలో వేస్తాము",
+          "hi": "सामान्य घरेलू कूड़ेदान में डाल देते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "waste_ewaste_bin", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q12_opt_drawer",
+        "label": {
+          "en": "Stored in a box or given to an e-waste drop-off",
+          "te": "పెట్టెలో ఉంచి ఈ-వ్యర్థ సేకరణ కేంద్రానికి ఇస్తాము",
+          "hi": "डिब्बे में रखकर ई-कचरा संग्रह केंद्र पर देते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q13_neighbourhood_smoke",
+    "area": "waste",
+    "roles": ["farmer", "homemaker", "student", "citizen"],
+    "text": {
+      "en": "When mixed wrappers or dry trash collect near a house or plot, what is the quickest habit you see?",
+      "te": "ఇల్లు లేదా స్థలం దగ్గర ప్లాస్టిక్ కవర్లు లేదా పొడి చెత్త పేరుకున్నప్పుడు సాధారణంగా ఏం చేస్తారు?",
+      "hi": "घर या प्लॉट के पास रैपर या सूखा कचरा जमा होने पर अक्सर क्या किया जाता है?",
+      "needs_review": true
+    },
+    "multi": true,
+    "options": [
+      {
+        "id": "q13_opt_fire",
+        "label": {
+          "en": "Burned in the open corner",
+          "te": "బయట మూలన కాల్చేయడం",
+          "hi": "खुले कोने में जला देना",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "waste_burning_leaves_garbage", "strength": "likely" },
+          { "mistakeId": "plastic_bags_mixed", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q13_opt_ewaste_mix",
+        "label": {
+          "en": "Old bulbs or cells tossed in the same heap",
+          "te": "పాత బల్బులు లేదా సెల్స్‌ను అదే కుప్పలో వేయడం",
+          "hi": "पुराने बल्ब या सेल उसी ढेर में फेंकना",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "waste_ewaste_bin", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q13_opt_clean",
+        "label": {
+          "en": "Sorted for dry collection and composting",
+          "te": "పొడి చెత్త మరియు కంపోస్ట్ కోసం వేరు చేయడం",
+          "hi": "सूखे संग्रह और खाद के लिए अलग करना",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q14_harvest_straw",
+    "area": "farm",
+    "roles": ["farmer", "student", "citizen"],
+    "text": {
+      "en": "After paddy is harvested by combine, how is the leftover standing stubble usually cleared?",
+      "te": "కంబైన్ హార్వెస్టర్‌తో వరి కోసిన తర్వాత మిగిలిన గడ్డిని సాధారణంగా ఎలా తొలగిస్తారు?",
+      "hi": "कंबाइन से धान कटने के बाद बची खड़ी पराली को आमतौर पर कैसे साफ किया जाता है?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q14_opt_burn",
+        "label": {
+          "en": "Set on fire in the field to prepare fast",
+          "te": "త్వరగా సిద్ధం చేయడానికి పొలంలోనే కాల్చేస్తాము",
+          "hi": "जल्दी तैयारी के लिए खेत में आग लगा देते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "farm_burning_crop_residue", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q14_opt_seeder_bale",
+        "label": {
+          "en": "Sown with Happy Seeder, baled, or sprayed with decomposer",
+          "te": "హ్యాపీ సీడర్, బేలింగ్ లేదా డీకంపోజర్ వాడుతాము",
+          "hi": "हैप्पी सीडर, बेलिंग या डीकंपोजर उपयोग करते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q15_tight_sowing_window",
+    "area": "farm",
+    "roles": ["farmer", "student", "citizen"],
+    "text": {
+      "en": "When there are very few days left before wheat sowing, what feels hardest about managing straw?",
+      "te": "గోధుమ విత్తడానికి తక్కువ రోజులు మిగిలినప్పుడు గడ్డిని నిర్వహించడంలో ఏది కష్టంగా అనిపిస్తుంది?",
+      "hi": "गेहूं की बुवाई के लिए कम दिन बचने पर पराली संभालने में सबसे बड़ी चुनौती क्या लगती है?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q15_opt_burn_fallback",
+        "label": {
+          "en": "Burning feels like the only quick option when machines are scarce",
+          "te": "యంత్రాలు దొరకనప్పుడు కాల్చడమే త్వరగా అనిపిస్తుంది",
+          "hi": "मशीन न मिलने पर जलाना ही सबसे तेज़ रास्ता लगता है",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "farm_burning_crop_residue", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q15_opt_booked",
+        "label": {
+          "en": "We book a custom-hiring seeder or baler ahead of harvest",
+          "te": "కోతకు ముందే సీడర్ లేదా బేలర్‌ను బుక్ చేసుకుంటాము",
+          "hi": "कटाई से पहले ही सीडर या बेलर बुक कर लेते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q16_idle_appliances_day",
+    "area": "water_power",
+    "roles": ["farmer", "homemaker", "student", "citizen"],
+    "text": {
+      "en": "When a phone finishes charging or a room is empty during the day, what happens to switches?",
+      "te": "పగటిపూట ఫోన్ ఛార్జింగ్ పూర్తయిన తర్వాత లేదా గది ఖాళీగా ఉన్నప్పుడు స్విచ్‌లు ఎలా ఉంటాయి?",
+      "hi": "दिन में फोन चार्ज होने या कमरा खाली रहने पर स्विच की क्या स्थिति रहती है?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q16_opt_left_on",
+        "label": {
+          "en": "Often left on until someone notices later",
+          "te": "ఎవరైనా గమనించే వరకు ఆన్‌లోనే ఉండిపోతాయి",
+          "hi": "अक्सर किसी के ध्यान देने तक ऑन रहते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "power_standby", "strength": "possible" }
+        ]
+      },
+      {
+        "id": "q16_opt_switched_off",
+        "label": {
+          "en": "Switched off right away",
+          "te": "వెంటనే ఆఫ్ చేస్తాము",
+          "hi": "तुरंत बंद कर देते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  },
+  {
+    "id": "q17_field_smoke_belief",
+    "area": "farm",
+    "roles": ["farmer", "student", "citizen"],
+    "text": {
+      "en": "How do people around your village usually clear thick loose paddy straw left after harvest?",
+      "te": "మీ గ్రామం చుట్టుపక్కల కోత తర్వాత మిగిలిన దట్టమైన వరి గడ్డిని సాధారణంగా ఎలా తొలగిస్తారు?",
+      "hi": "आपके गांव के आसपास कटाई के बाद बची मोटी पराली को आमतौर पर कैसे साफ किया जाता है?",
+      "needs_review": true
+    },
+    "multi": false,
+    "options": [
+      {
+        "id": "q17_opt_matchstick",
+        "label": {
+          "en": "Light it in the evening so the field clears overnight",
+          "te": "రాత్రికల్లా పొలం ఖాళీ అవ్వాలని సాయంత్రం మంట పెడతారు",
+          "hi": "रात भर में खेत साफ करने के लिए शाम को आग लगा देते हैं",
+          "needs_review": true
+        },
+        "flags": [
+          { "mistakeId": "farm_burning_crop_residue", "strength": "likely" }
+        ]
+      },
+      {
+        "id": "q17_opt_mulch",
+        "label": {
+          "en": "Incorporate or mulch it back into the soil",
+          "te": "నేలలో కలిపి లేదా మల్చింగ్‌గా ఉంచుతారు",
+          "hi": "मिट्टी में मिलाते हैं या मल्च की तरह छोड़ते हैं",
+          "needs_review": true
+        },
+        "flags": []
+      }
+    ]
+  }
+]

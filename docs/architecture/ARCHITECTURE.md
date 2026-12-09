@@ -126,3 +126,9 @@ Enforced by `scripts/check_boundaries.mjs` (`npm run check:boundaries`):
 ## 11. Legacy Isolation
 
 `src/game3d/` and `src/components/` (legacy Lite mode and current 3D game) remain **untouched** until **M5** (wrapping the 3D scene in `src/modules/flagship3d`) and **M8** (app-level routing cutover in `src/app`). All existing tests and gameplay continue to run unchanged.
+
+## 12. Content Catalog (`src/content/`)
+
+- **Public API (`src/content/index.js`)**: Exports `getMistakes()`, `getMistake(id)`, `getQuestions()`, `getSources()`, `getSource(id)`, `getSim(ref)`, and `formatFigureDisplay(figure, label)` without React or `core` imports.
+- **Sources (`src/content/sources.json`)**: Contains only verified/documented references from `SOURCES.md` and `scenarios.json`; missing URLs stay `""` with `"URL to be confirmed by the founder"`.
+- **Mistakes & Questions**: Stored as structured JSON under `mistakes/` and `questions/`, audited by `scripts/audit_content.mjs` (enforcing `\p{Nd}` and number-word prose guards, `{{fig}}` parity across `en`/`te`/`hi`, and `reviewedBy`/`reviewedAt` for `"reviewed"` items).

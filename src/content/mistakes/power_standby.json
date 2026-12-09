@@ -1,0 +1,103 @@
+{
+  "id": "power_standby",
+  "area": "water_power",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Appliances left on standby",
+    "te": "స్టాండ్‌బైలో ఉన్న పరికరాలు",
+    "hi": "स्टैंडबाय पर उपकरण",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Leaving televisions, set-top boxes, chargers, and fans switched on at the socket draws steady idle power day and night.",
+    "te": "టీవీలు, సెట్-టాప్ బాక్సులు, ఛార్జర్లు సాకెట్ వద్ద ఆన్‌లో ఉంచడం వల్ల రోజంతా వృథా విద్యుత్ ఖర్చవుతుంది.",
+    "hi": "टीवी, सेट-टॉप बॉक्स और चार्जर सॉकेट से ऑन छोड़ने पर रात-दिन बेकार बिजली खर्च होती रहती है।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Plugged-in adapters and standby lights consume electricity even when screens are off.",
+        "te": "స్క్రీన్ ఆఫ్‌లో ఉన్నా ప్లగ్ చేసిన అడాప్టర్లు మరియు స్టాండ్‌బై లైట్లు విద్యుత్‌ను వాడుతాయి.",
+        "hi": "स्क्रीन बंद होने पर भी प्लग किए हुए एडाप्टर और इंडिकेटर बिजली खींचते रहते हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Idle power demand adds up across homes and increases peak grid load.",
+        "te": "అనేక ఇళ్లలో వృథా లోడ్ కలిసి గ్రిడ్‌పై ఒత్తిడిని పెంచుతుంది.",
+        "hi": "कई घरों की बेकार खपत जुड़कर बिजली ग्रिड पर दबाव बढ़ाती है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Continuous heat inside idle chargers and routers shortens their lifespan.",
+        "te": "ఎల్లప్పుడూ ఆన్‌లో ఉండటం వల్ల ఛార్జర్లు మరియు రూటర్లు త్వరగా పాడవుతాయి.",
+        "hi": "लगातार गरम रहने से चार्जर और राउटर जल्दी खराब होते हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_switch_off_socket",
+      "title": {
+        "en": "Switch off at the wall socket before sleeping or leaving",
+        "te": "నిద్రపోయే ముందు లేదా బయటకు వెళ్లే ముందు సాకెట్ స్విచ్ ఆఫ్ చేయండి",
+        "hi": "सोने या बाहर जाने से पहले दीवार का स्विच बंद करें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "One quick check at the main room switchboard stops overnight standby draw.",
+        "te": "గది స్విచ్‌బోర్డు వద్ద ఒక్కసారి ఆఫ్ చేస్తే రాత్రంతా విద్యుత్ ఆదా అవుతుంది.",
+        "hi": "कमरे के स्विचबोर्ड को बंद करने से रात भर की बेकार खपत रुकती है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_power_strip",
+      "title": {
+        "en": "Group desk or TV devices onto one switched power strip",
+        "te": "డెస్క్ లేదా టీవీ పరికరాలను ఒక స్విచ్డ్ పవర్ స్ట్రిప్‌కు కలపండి",
+        "hi": "टीवी या डेस्क उपकरणों को एक स्विच वाले एक्सटेंशन बोर्ड से जोड़ें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "A single master switch shuts off TV, speaker, and set-top box together.",
+        "te": "ఒకే మాస్టర్ స్విచ్‌తో టీవీ, స్పీకర్, బాక్స్ అన్నీ ఒకేసారి ఆఫ్ అవుతాయి.",
+        "hi": "एक मुख्य स्विच से टीवी, स्पीकर और बॉक्स सब साथ बंद हो जाते हैं।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_unplug_chargers",
+      "title": {
+        "en": "Unplug phone and laptop chargers once charged",
+        "te": "ఛార్జింగ్ పూర్తయిన తర్వాత ఫోన్ మరియు ల్యాప్‌టాప్ ఛార్జర్లను తీసేయండి",
+        "hi": "चार्ज होने के बाद फोन और लैपटॉप चार्जर अनप्लग करें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Protects both the battery and the adapter from unnecessary wear.",
+        "te": "బ్యాటరీ మరియు అడాప్టర్ రెంటినీ అనవసర ఒత్తిడి నుండి కాపాడుతుంది.",
+        "hi": "बैटरी और एडाप्टर दोनों को अनावश्यक खराबी से बचाता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "power_standby" },
+  "sdg": [],
+  "editorialPriority": 2,
+  "status": "draft"
+}

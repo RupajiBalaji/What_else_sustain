@@ -1,0 +1,103 @@
+{
+  "id": "kitchen_overcooking",
+  "area": "kitchen",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Cooking more than is eaten",
+    "te": "అవసరానికి మించి వండటం",
+    "hi": "जरूरत से ज्यादा पकाना",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Preparing extra portions out of habit leads to spoiled leftovers, wasted cooking fuel, and lost household money.",
+    "te": "అలవాటుగా ఎక్కువ వండటం వల్ల ఆహారం పాడై వంట ఇంధనం మరియు డబ్బు వృథా అవుతాయి.",
+    "hi": "आदतन ज्यादा पकाने से बचा खाना खराब होता है और ईंधन व पैसे की बर्बादी होती है।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Water, fertilizer, and transport energy spent growing the food go unused when plates are discarded.",
+        "te": "ఆహారం పండించడానికి వాడిన నీరు, ఎరువులు మరియు రవాణా శక్తి వృథా అవుతాయి.",
+        "hi": "अनाज उगाने में लगा पानी, खाद और ढुलाई की ऊर्जा थाली फेंकने पर बेकार जाती है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Extra cooking gas or firewood is burned for food that nobody eats.",
+        "te": "ఎవరూ తినని ఆహారం కోసం అదనపు వంట గ్యాస్ లేదా కట్టెలు ఖర్చవుతాయి.",
+        "hi": "जो खाना कोई नहीं खाता, उसके लिए अतिरिक्त गैस या ईंधन जलता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Spoiled leftovers end up in bins and add to neighbourhood waste.",
+        "te": "పాడైపోయిన మిగులు ఆహారం చెత్తబుట్టలో చేరి పరిసర వ్యర్థాలను పెంచుతుంది.",
+        "hi": "खराब हुआ बचा खाना कूड़ेदान में जाकर मोहल्ले का कचरा बढ़ाता है।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_measure_portions",
+      "title": {
+        "en": "Measure grains and portions before cooking",
+        "te": "వండే ముందు ధాన్యం మరియు మోతాదును కొలవండి",
+        "hi": "पकाने से पहले अनाज और मात्रा नापें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Use one standard cup per person so leftovers stay intentional.",
+        "te": "మనిషికి ఒక కొలత కప్పు వాడితే వృథా తగ్గుతుంది.",
+        "hi": "प्रति व्यक्ति एक नाप तय करने से अतिरिक्त खाना नहीं बचता।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_plan_leftovers",
+      "title": {
+        "en": "Store and repurpose extra food promptly",
+        "te": "మిగిలిన ఆహారాన్ని వెంటనే నిల్వ చేసి మళ్ళీ వాడండి",
+        "hi": "बचे खाने को समय पर ढककर रखें और अगले भोजन में उपयोग करें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Cool and refrigerate clean extras early so they stay safe for the next meal.",
+        "te": "శుభ్రమైన మిగులు ఆహారాన్ని త్వరగా ఫ్రిజ్‌లో ఉంచి తర్వాతి భోజనానికి వాడండి.",
+        "hi": "साफ बचे भोजन को जल्दी ठंडा कर रखें ताकि अगले समय सुरक्षित खाया जा सके।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_small_serve",
+      "title": {
+        "en": "Serve smaller first helpings",
+        "te": "మొదట తక్కువగా వడ్డించి అవసరమైతే మళ్ళీ తీసుకోండి",
+        "hi": "थाली में पहले कम परोसें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Second helpings keep untouched food clean enough to save or share.",
+        "te": "ప్లేటులో మిగిలిపోకుండా అవసరమైనంతే వడ్డించుకోవడం సులభమైన మార్పు.",
+        "hi": "जरूरत के अनुसार दोबारा लेने से बर्तन का खाना साफ बचा रहता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "kitchen_overcooking" },
+  "sdg": [],
+  "editorialPriority": 2,
+  "status": "draft"
+}

@@ -1,0 +1,103 @@
+{
+  "id": "water_running_taps",
+  "area": "water_power",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Running taps",
+    "te": "తెరిచి ఉన్న కుళాయిలు",
+    "hi": "खुले चलते नल",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Leaving taps running while soaping dishes, brushing, or washing vegetables drains treated household water unnecessarily.",
+    "te": "గిన్నెలు తోమేటప్పుడు, పళ్లు తోమేటప్పుడు కుళాయిని తెరిచి ఉంచడం వల్ల శుభ్రమైన నీరు వృథా అవుతుంది.",
+    "hi": "बर्तन धोते या ब्रश करते समय नल खुला छोड़ने से साफ घरेलू पानी बेवजह बह जाता है।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Clean water flows straight into drains before it is used for rinsing.",
+        "te": "నీటిని వాడకముందే శుభ్రమైన నీరు నేరుగా కాలువలోకి పోతుంది.",
+        "hi": "उपयोग में आने से पहले ही साफ पानी सीधे नाली में बह जाता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Extra pumping and treatment electricity is spent replacing wasted household water.",
+        "te": "వృథా అయిన నీటిని భర్తీ చేయడానికి అదనపు విద్యుత్ మరియు పంపింగ్ అవసరం అవుతుంది.",
+        "hi": "बर्बाद हुए पानी की भरपाई के लिए अतिरिक्त पंपिंग और बिजली खर्च होती है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Summer shortages and tanker dependence hit neighbourhoods sooner when reserves drop.",
+        "te": "నీటి నిల్వలు తగ్గి వేసవిలో ట్యాంకర్లపై ఆధారపడాల్సి వస్తుంది.",
+        "hi": "भंडार घटने पर गर्मियों में पानी की कमी और टैंकर पर निर्भरता जल्दी आती है।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_turn_off_soaping",
+      "title": {
+        "en": "Close the tap while scrubbing or brushing",
+        "te": "సబ్బు రాసేటప్పుడు లేదా బ్రష్ చేసేటప్పుడు కుళాయి కట్టేయండి",
+        "hi": "साबुन लगाते या ब्रश करते समय नल बंद रखें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Open the tap only for wetting and final rinsing.",
+        "te": "తడపడానికి మరియు కడగడానికి మాత్రమే కుళాయి తెరవండి.",
+        "hi": "केवल भिगोने और आखिर में धोने के लिए नल खोलें।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_wash_basin_bowl",
+      "title": {
+        "en": "Wash vegetables and fruits in a bowl of water",
+        "te": "కూరగాయలు మరియు పండ్లను గిన్నెలో నీటితో కడగండి",
+        "hi": "सब्जियां और फल एक बर्तन के पानी में धोएं",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "The leftover rinse water can safely water balcony or garden plants.",
+        "te": "కడిగిన నీటిని మొక్కలకు పోయవచ్చు.",
+        "hi": "धोने के बाद बचा पानी पौधों को दिया जा सकता है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_tap_aerator",
+      "title": {
+        "en": "Fit a simple tap aerator and fix dripping washers",
+        "te": "కుళాయికి ఏరేటర్ పెట్టి కారుతున్న వాషర్లను మార్చండి",
+        "hi": "नल में एरेटर लगाएं और टपकते वॉशर ठीक करें",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "Aerators mix air into the stream so rinsing feels steady with less water.",
+        "te": "ఏరేటర్లు తక్కువ నీటితోనే మంచి ప్రవాహాన్ని ఇస్తాయి.",
+        "hi": "एरेटर हवा मिलाकर कम पानी में अच्छा बहाव देते हैं।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "water_running_taps" },
+  "sdg": [],
+  "editorialPriority": 1,
+  "status": "draft"
+}

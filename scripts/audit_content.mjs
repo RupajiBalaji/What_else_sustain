@@ -19,13 +19,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const defaultRoot = path.resolve(__dirname, '..')
 
 const PROSE_NUMBER_PATTERNS = [
-  { name: 'ASCII digit (0-9)', re: /[0-9]/ },
-  { name: 'Devanagari digit', re: /[\u0966-\u096F]/ },
-  { name: 'Telugu digit', re: /[\u0C66-\u0C6F]/ },
+  { name: 'Unicode decimal digit (\\p{Nd})', re: /\p{Nd}/u },
   { name: 'percent symbol (%)', re: /%/ },
   { name: 'rupee sign (₹)', re: /\u20B9/ },
   { name: 'currency code (Rs/INR)', re: /\b(?:rs|inr)\b/i },
   { name: 'word "percent" / "per cent"', re: /\bper\s*cent\b/i },
+  {
+    name: 'English number word',
+    re: /\b(?:eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|crore|million|billion|dozen)\b/i,
+  },
 ]
 
 function findProseNumberViolation(text) {

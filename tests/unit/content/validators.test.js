@@ -47,6 +47,8 @@ const validMistake = {
   sdg: [3, 13, 15],
   editorialPriority: 1,
   status: 'reviewed',
+  reviewedBy: 'editorial_lead',
+  reviewedAt: '2026-12-08',
 }
 
 const mistakeIds = new Set(['burn_straw'])
@@ -91,8 +93,13 @@ const validSimSpec = {
   ],
 }
 
-test('validateSource: accepts valid source and rejects invalid fields', () => {
+test('validateSource: accepts valid source and empty url with founder note; rejects invalid fields', () => {
   assert.equal(validateSource(validSource).ok, true)
+  assert.equal(
+    validateSource({ ...validSource, url: '', note: 'URL to be confirmed by the founder' }).ok,
+    true
+  )
+  assert.equal(validateSource({ ...validSource, url: '', note: 'Other note' }).ok, false)
   const bad = validateSource({ ...validSource, year: 1800, url: 'not-a-url', id: '' })
   assert.equal(bad.ok, false)
   assert.ok(bad.errors.some((e) => e.includes('source.id')))
@@ -133,6 +140,11 @@ test('validateMistake: accepts valid mistake and catches rule violations', () =>
 
   const badSdg = validateMistake({ ...validMistake, sdg: [99] }, { sourceIds })
   assert.equal(badSdg.ok, false)
+
+  const unreviewedMissing = validateMistake({ ...validMistake, reviewedBy: '', reviewedAt: '' }, { sourceIds })
+  assert.equal(unreviewedMissing.ok, false)
+  assert.ok(unreviewedMissing.errors.some((e) => e.includes('reviewedBy')))
+  assert.ok(unreviewedMissing.errors.some((e) => e.includes('reviewedAt')))
 })
 
 test('validateQuestion: accepts valid question and rejects bad mistakeId/multi/strength', () => {

@@ -1,0 +1,103 @@
+{
+  "id": "waste_ewaste_bin",
+  "area": "waste",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Old phones and batteries in the bin",
+    "te": "కూర చెత్తలో పాత ఫోన్లు మరియు బ్యాటరీలు",
+    "hi": "कूड़ेदान में पुराने फोन और बैटरियां",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Dropping spent batteries, bulbs, or broken electronics into daily trash leaks heavy metals and causes dump fires.",
+    "te": "పాత బ్యాటరీలు, బల్బులు లేదా ఎలక్ట్రానిక్ వస్తువులను సాధారణ చెత్తలో వేయడం వల్ల భార లోహాలు లీకై మంటలు చెలరేగుతాయి.",
+    "hi": "खराब बैटरियां, बल्ब या इलेक्ट्रॉनिक सामान सामान्य कूड़े में डालने से भारी धातुएं रिसती हैं और आग लग सकती है।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Crushed lithium batteries inside waste trucks or dumpsites can spark fires.",
+        "te": "చెత్త వాహనాల్లో నలిగిపోయిన లిథియం బ్యాటరీలు మంటలకు కారణమవుతాయి.",
+        "hi": "कचरा गाड़ियों या ढेर में दबने पर लिथियम बैटरियां आग पकड़ सकती हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Lead, mercury, and cadmium from electronics can leach into soil and groundwater.",
+        "te": "ఎలక్ట్రానిక్స్ లోని సీసం మరియు పాదరసం నేల మరియు భూగర్భ జలాల్లోకి చేరతాయి.",
+        "hi": "इलेक्ट्रॉनिक सामान से सीसा और पारा मिट्टी व भूजल में घुल सकते हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Recoverable copper, aluminium, and circuit metals are lost permanently.",
+        "te": "తిరిగి వాడుకోగల రాగి మరియు అల్యూమినియం లోహాలు శాశ్వతంగా వృథా అవుతాయి.",
+        "hi": "तांबा और एल्यूमीनियम जैसी उपयोगी धातुएं हमेशा के लिए नष्ट हो जाती हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_ewaste_box",
+      "title": {
+        "en": "Keep a small dry box at home for dead batteries and cables",
+        "te": "పాడైన బ్యాటరీలు మరియు కేబుళ్ల కోసం ఇంట్లో ఒక పొడి పెట్టె ఉంచండి",
+        "hi": "खराब बैटरियों और केबल के लिए घर में एक सूखा डिब्बा रखें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Store them safely indoors until you pass an electronics drop-off point.",
+        "te": "ఎలక్ట్రానిక్ సేకరణ కేంద్రానికి ఇచ్చే వరకు సురక్షితంగా భద్రపరచండి.",
+        "hi": "ई-कचरा संग्रह केंद्र पर देने तक उन्हें घर के अंदर सुरक्षित रखें।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_authorized_ewaste_drop",
+      "title": {
+        "en": "Drop electronics at authorized e-waste bins or repair shops",
+        "te": "అధికారిక ఈ-వ్యర్థ సేకరణ కేంద్రాలు లేదా రిపేర్ దుకాణాల్లో ఇవ్వండి",
+        "hi": "अधिकृत ई-कचरा संग्रह केंद्र या रिपेयर दुकान पर दें",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "Authorized recyclers extract metals safely without backyard acid burning.",
+        "te": "అధికారిక రీసైక్లర్లు కాలుష్యం లేకుండా లోహాలను సురక్షితంగా వేరు చేస్తారు.",
+        "hi": "अधिकृत रीसायकलर बिना खुले में जलाए सुरक्षित तरीके से धातुएं निकालते हैं।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_repair_donate",
+      "title": {
+        "en": "Repair or pass on working older devices",
+        "te": "పనిచేసే పాత పరికరాలను రిపేర్ చేయించి లేదా అవసరమైన వారికి ఇవ్వండి",
+        "hi": "काम करने वाले पुराने उपकरणों की मरम्मत कराएं या दान करें",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "Extending a phone or charger life avoids early manufacturing waste.",
+        "te": "పరికరం జీవితకాలాన్ని పొడిగించడం కొత్త వ్యర్థాలను తగ్గిస్తుంది.",
+        "hi": "उपकरण का जीवन बढ़ाने से नया ई-कचरा बनने से बचता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "waste_ewaste_bin" },
+  "sdg": [],
+  "editorialPriority": 2,
+  "status": "draft"
+}

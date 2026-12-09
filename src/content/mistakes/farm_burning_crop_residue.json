@@ -1,0 +1,108 @@
+{
+  "id": "farm_burning_crop_residue",
+  "area": "farm",
+  "roles": ["farmer", "student", "citizen"],
+  "title": {
+    "en": "Burning crop residue",
+    "te": "పంట అవశేషాలను కాల్చడం",
+    "hi": "फसल अवशेष जलाना",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Setting paddy straw on fire clears fields quickly before wheat sowing, but burns away soil nutrients and sends dense smoke into nearby villages.",
+    "te": "గోధుమ విత్తే ముందు పొలాన్ని త్వరగా ఖాళీ చేయడానికి వరి గడ్డిని కాల్చడం వల్ల నేల పోషకాలు నశించి గ్రామంలో పొగ వ్యాపిస్తుంది.",
+    "hi": "गेहूं की बुवाई से पहले खेत जल्दी खाली करने के लिए पराली जलाने से मिट्टी के पोषक तत्व नष्ट होते हैं और गांव में घना धुआं फैलता है।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Burning straw vaporizes nitrogen and organic carbon from the field ({{fig}}).",
+        "te": "గడ్డిని కాల్చడం వల్ల పొలంలోని నత్రజని మరియు సేంద్రియ కర్బనం నశిస్తాయి ({{fig}}).",
+        "hi": "पराली जलाने से खेत से नाइट्रोजन और जैविक कार्बन नष्ट हो जाते हैं ({{fig}}).",
+        "needs_review": true
+      },
+      "figure": {
+        "value": 5.5,
+        "unit": "kg N / tonne burnt straw",
+        "basis": "sourced",
+        "sourceId": "npmcr-2021-review"
+      }
+    },
+    {
+      "text": {
+        "en": "Dense smoke carries fine particles straight into nearby homes, schools, and lungs.",
+        "te": "దట్టమైన పొగ సూక్ష్మ కణాలను సమీప ఇళ్లు, పాఠశాలలు మరియు ఊపిరితిత్తుల్లోకి చేర్చుతుంది.",
+        "hi": "घना धुआं महीन कणों को सीधे पास के घरों, स्कूलों और फेफड़ों तक पहुंचाता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Intense surface heat kills helpful soil microbes and earthworms that keep fields fertile.",
+        "te": "అధిక వేడి నేలను సారవంతం చేసే సూక్ష్మజీవులు మరియు వానపాములను నాశనం చేస్తుంది.",
+        "hi": "तेज़ आंच मिट्टी को उपजाऊ रखने वाले सूक्ष्मजीवों और केंचुओं को खत्म कर देती है।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_happy_seeder",
+      "title": {
+        "en": "Direct sow wheat with a Happy Seeder",
+        "te": "హ్యాపీ సీడర్‌తో నేరుగా గోధుమ విత్తండి",
+        "hi": "हैप्पी सीडर से सीधे गेहूं की बुवाई करें",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "Cuts narrow strips in standing stubble and leaves straw as protective mulch.",
+        "te": "నిలబడి ఉన్న గడ్డిలోనే విత్తనాలు వేసి, గడ్డిని నేలపై మల్చ్‌గా ఉంచుతుంది.",
+        "hi": "खड़ी पराली में ही बुवाई कर पराली को सुरक्षात्मक मल्च के रूप में छोड़ देता है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_bale_and_sell",
+      "title": {
+        "en": "Bale straw for biomass or paper mills",
+        "te": "బయోమాస్ లేదా పేపర్ మిల్లుల కోసం గడ్డిని బేలింగ్ చేయండి",
+        "hi": "बायोमास या पेपर मिल के लिए पराली के गट्ठे बनाएं",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "Removes straw cleanly without smoke and supplies industrial fuel.",
+        "te": "పొగ లేకుండా గడ్డిని తొలగించి పరిశ్రమలకు ఇంధనంగా అందిస్తుంది.",
+        "hi": "बिना धुएं के पराली हटाता है और उद्योगों को ईंधन उपलब्ध कराता है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_bio_decomposer",
+      "title": {
+        "en": "Spray bio-decomposer to compost straw in the field",
+        "te": "పొలంలోనే గడ్డిని కుళ్ళబెట్టడానికి బయో-డీకంపోజర్ చల్లండి",
+        "hi": "खेत में पराली सड़ाने के लिए बायो-डीकंपोजर का छिड़काव करें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Turns leftover straw into dark organic matter before sowing.",
+        "te": "విత్తడానికి ముందు మిగిలిన గడ్డిని సేంద్రియ ఎరువుగా మారుస్తుంది.",
+        "hi": "बुवाई से पहले बची पराली को जैविक खाद में बदल देता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "3d", "ref": "farm_crop_residue" },
+  "sdg": [],
+  "editorialPriority": 1,
+  "status": "draft"
+}

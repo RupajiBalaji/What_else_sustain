@@ -31,11 +31,14 @@ function validateLocalizedString(obj, path, errors, maxPlaceholders = 0) {
     errors.push(`${path} must be an object with keys en, te, hi`)
     return
   }
+  const counts = {}
   for (const lang of LANG_KEYS) {
     if (!isNonEmptyString(obj[lang])) {
       errors.push(`${path}.${lang} must be a non-empty string`)
+      counts[lang] = 0
     } else {
       const count = countPlaceholders(obj[lang])
+      counts[lang] = count
       if (count > maxPlaceholders) {
         errors.push(
           maxPlaceholders === 0
@@ -44,6 +47,14 @@ function validateLocalizedString(obj, path, errors, maxPlaceholders = 0) {
         )
       }
     }
+  }
+  if (
+    isNonEmptyString(obj.en) &&
+    isNonEmptyString(obj.te) &&
+    isNonEmptyString(obj.hi) &&
+    (counts.en !== counts.te || counts.en !== counts.hi)
+  ) {
+    errors.push(`${path}: ${FIGURE_PLACEHOLDER_TOKEN} count must match across en (${counts.en}), te (${counts.te}), hi (${counts.hi})`)
   }
   if (obj.needs_review !== undefined && typeof obj.needs_review !== 'boolean') {
     errors.push(`${path}.needs_review must be a boolean when provided`)
@@ -77,11 +88,16 @@ export function validateSource(source) {
   if (!Number.isInteger(source.year) || source.year < 1900 || source.year > 2100) {
     errors.push('source.year must be an integer between 1900 and 2100')
   }
-  if (!isNonEmptyString(source.url) || !/^https?:\/\/\S+/.test(source.url)) {
-    errors.push('source.url must be a valid http(s) URL')
-  }
   if (typeof source.note !== 'string') {
     errors.push('source.note must be a string')
+  }
+  const allowsEmptyUrl =
+    typeof source.url === 'string' &&
+    source.url === '' &&
+    typeof source.note === 'string' &&
+    source.note.includes('URL to be confirmed by the founder')
+  if (!allowsEmptyUrl && (!isNonEmptyString(source.url) || !/^https?:\/\/\S+/.test(source.url))) {
+    errors.push('source.url must be a valid http(s) URL (or "" with note "URL to be confirmed by the founder")')
   }
   return { ok: errors.length === 0, errors }
 }
@@ -211,8 +227,8 @@ export function validateMistake(mistake, options = {}) {
     }
   }
 
-  if (!Array.isArray(mistake.sdg) || mistake.sdg.length === 0 || !mistake.sdg.every((n) => Number.isInteger(n) && n >= 1 && n <= 17)) {
-    errors.push('mistake.sdg must be a non-empty array of integers between 1 and 17')
+  if (!Array.isArray(mistake.sdg) || !mistake.sdg.every((n) => Number.isInteger(n) && n >= 1 && n <= 17)) {
+    errors.push('mistake.sdg must be an array of integers between 1 and 17')
   }
 
   if (![1, 2, 3].includes(mistake.editorialPriority)) {
@@ -221,6 +237,13 @@ export function validateMistake(mistake, options = {}) {
 
   if (!MISTAKE_STATUSES.includes(mistake.status)) {
     errors.push(`mistake.status must be one of: ${MISTAKE_STATUSES.join(', ')}`)
+  } else if (mistake.status === 'reviewed') {
+    if (!isNonEmptyString(mistake.reviewedBy)) {
+      errors.push('mistake.reviewedBy is required when status is "reviewed"')
+    }
+    if (!isNonEmptyString(mistake.reviewedAt)) {
+      errors.push('mistake.reviewedAt is required when status is "reviewed"')
+    }
   }
 
   return { ok: errors.length === 0, errors }

@@ -1,0 +1,103 @@
+{
+  "id": "plastic_bags_mixed",
+  "area": "plastic",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Carry bags and mixed plastic waste",
+    "te": "క్యారీ బ్యాగులు మరియు ప్లాస్టిక్ చెత్త",
+    "hi": "कैरी बैग और मिला-जुला प्लास्टिक",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Accepting thin plastic carry bags for every small purchase clogs street drains and traps wet waste in non-recyclable film.",
+    "te": "ప్రతి చిన్న కొనుగోలుకు ప్లాస్టిక్ సంచులు తీసుకోవడం వల్ల కాలువలు మూసుకుపోయి చెత్త నిర్వహణ కష్టమవుతుంది.",
+    "hi": "हर छोटी खरीदारी पर पतली प्लास्टिक थैली लेने से नालियां जाम होती हैं और कचरा सड़ता है।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Lightweight bags blow into storm drains and cause waterlogging during rain.",
+        "te": "తేలికపాటి ప్లాస్టిక్ సంచులు వర్షపు నీటి కాలువల్లోకి చేరి నీరు నిలిచిపోయేలా చేస్తాయి.",
+        "hi": "हल्की थैलियां नालियों में फंसकर बारिश के समय जलभराव करती हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Stray cattle and animals ingest food-scented plastic bags mixed with scraps.",
+        "te": "ఆహార వాసన ఉన్న ప్లాస్టిక్ సంచులను పశువులు తినడం వల్ల వాటి ఆరోగ్యం దెబ్బతింటుంది.",
+        "hi": "खाने की गंध वाली थैलियां पशु निगल लेते हैं जिससे उनकी सेहत बिगड़ती है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Thin film bags rarely get recycled once soiled with food or dust.",
+        "te": "మట్టి లేదా ఆహారం అంటిన పల్చని సంచులు రీసైక్లింగ్‌కు పనికిరావు.",
+        "hi": "गंदी हो चुकी पतली थैलियां शायद ही कभी रीसायकल हो पाती हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_cloth_jute_bag",
+      "title": {
+        "en": "Keep folded cloth or jute bags near the door or scooter",
+        "te": "గుడ్డ లేదా జనపనార సంచులను తలుపు దగ్గర లేదా వాహనంలో ఉంచండి",
+        "hi": "कपड़े या जूट का थैला दरवाजे या बैग में रखें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Keeping a spare tote where you grab keys makes refusing plastic effortless.",
+        "te": "తాళాల దగ్గర సంచి ఉంచుకుంటే ప్లాస్టిక్ సంచి అవసరం రాదు.",
+        "hi": "चाबी के पास थैला रखने से प्लास्टिक बैग लेना अपने आप बंद होता है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_reusable_containers",
+      "title": {
+        "en": "Carry steel boxes for wet groceries, meat, or takeaway",
+        "te": "కూరగాయలు లేదా పార్శిల్ కోసం స్టీల్ డబ్బాలు తీసుకెళ్లండి",
+        "hi": "गीले सामान या टेकअवे के लिए स्टील का डिब्बा साथ ले जाएं",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "Boxes replace multiple single-use pouches and stay easy to wash.",
+        "te": "డబ్బాలు అనేక ప్లాస్టిక్ కవర్లను తగ్గించి శుభ్రంగా ఉంటాయి.",
+        "hi": "डिब्बे कई सिंगल-यूज़ पैकेट की जगह लेते हैं और धोना आसान है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_clean_dry_film",
+      "title": {
+        "en": "Keep clean dry wrappers separate from wet kitchen waste",
+        "te": "పొడి ప్లాస్టిక్ కవర్లను తడి చెత్త నుండి వేరుగా ఉంచండి",
+        "hi": "सूखे साफ रैपर को गीले रसोई कचरे से अलग रखें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Dry packaging can go to authorized plastic collection drives.",
+        "te": "పొడి ప్యాకేజింగ్‌ను ప్లాస్టిక్ సేకరణ కేంద్రాలకు పంపవచ్చు.",
+        "hi": "सूखी पैकेजिंग को अधिकृत प्लास्टिक संग्रह में दिया जा सकता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "plastic_bags_mixed" },
+  "sdg": [],
+  "editorialPriority": 2,
+  "status": "draft"
+}

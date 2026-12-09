@@ -1,0 +1,103 @@
+{
+  "id": "waste_burning_leaves_garbage",
+  "area": "waste",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Burning leaves or garbage",
+    "te": "ఆకులు లేదా చెత్తను కాల్చడం",
+    "hi": "पत्ते या कचरा जलाना",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Lighting piles of dry garden leaves or mixed trash sends fine smoke particles and plastic fumes straight into nearby homes.",
+    "te": "ఎండు ఆకులు లేదా చెత్త కుప్పలను కాల్చడం వల్ల సూక్ష్మ పొగ కణాలు మరియు విష వాయువులు ఇళ్లలోకి చేరుతాయి.",
+    "hi": "सूखे पत्तों या कचरे के ढेर जलाने से महीन धुआं और जहरीली गैसें सीधे आसपास के घरों में पहुंचती हैं।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Low-temperature smoldering releases dense fine particles that irritate lungs and eyes.",
+        "te": "తక్కువ వేడిలో మండించడం వల్ల ఊపిరితిత్తులు మరియు కళ్లకు హాని చేసే పొగ వెలువడుతుంది.",
+        "hi": "धीमी आग से उठने वाला घना धुआं फेफड़ों और आंखों को नुकसान पहुंचाता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Any plastic wrapper hidden in leaf piles releases toxic fumes when burned.",
+        "te": "ఆకుల కుప్పలో ఉన్న ప్లాస్టిక్ కవర్లు కాలినప్పుడు విషపూరిత పొగ వస్తుంది.",
+        "hi": "पत्तों के ढेर में मिला प्लास्टिक जलने पर जहरीला धुआं छोड़ता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Dry leaves lose their natural mulch and compost value when reduced to ash.",
+        "te": "ఎండు ఆకులు బూడిదగా మారితే వాటి సహజ ఎరువు విలువ నశించిపోతుంది.",
+        "hi": "सूखे पत्तों के राख बन जाने से उनकी प्राकृतिक खाद और मल्च क्षमता खत्म हो जाती है।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_leaf_mulch_compost",
+      "title": {
+        "en": "Use dry leaves as garden mulch or brown compost layer",
+        "te": "ఎండు ఆకులను తోటలో మల్చింగ్‌గా లేదా కంపోస్ట్ పొరగా వాడండి",
+        "hi": "सूखे पत्तों को बगीचे में मल्च या खाद की परत के रूप में उपयोग करें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Dry leaves balance wet kitchen scraps and keep compost odour-free.",
+        "te": "ఎండు ఆకులు తడి వంటగది వ్యర్థాలతో కలిసి వాసన లేని ఎరువుగా మారుతాయి.",
+        "hi": "सूखे पत्ते गीले रसोई कचरे को संतुलित कर बदबू रहित खाद बनाते हैं।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_park_leaf_pit",
+      "title": {
+        "en": "Sweep leaves into a shared colony leaf pit",
+        "te": "కాలనీలోని ఉమ్మడి ఆకుల కంపోస్ట్ గుంతలో వేయండి",
+        "hi": "कॉलोनी के साझा पत्ती खाद गड्ढे में डालें",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "A simple mesh or brick pit turns street leaves into free park soil.",
+        "te": "చిన్న గుంత లేదా మెష్ బిన్ వీధి ఆకులను ఉచిత తోట మట్టిగా మారుస్తుంది.",
+        "hi": "एक साधारण गड्ढा या जालीदार बिन सड़कों के पत्तों को मुफ्त खाद में बदल देता है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_hand_segregated_dry",
+      "title": {
+        "en": "Separate plastics and hand dry trash to collection",
+        "te": "ప్లాస్టిక్‌ను వేరు చేసి పొడి చెత్తను సేకరణ వాహనానికి ఇవ్వండి",
+        "hi": "प्लास्टिक अलग करें और सूखा कचरा संग्रह गाड़ी को दें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Keeps plastics out of open fires completely.",
+        "te": "ప్లాస్టిక్ మంటల్లోకి వెళ్లకుండా పూర్తిగా నివారిస్తుంది.",
+        "hi": "प्लास्टिक को खुली आग में जलने से पूरी तरह रोकता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "waste_burning_leaves_garbage" },
+  "sdg": [],
+  "editorialPriority": 1,
+  "status": "draft"
+}

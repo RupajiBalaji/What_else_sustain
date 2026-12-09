@@ -1,0 +1,103 @@
+{
+  "id": "plastic_single_use_bottles",
+  "area": "plastic",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Single-use bottles",
+    "te": "ఒకేసారి వాడే బాటిళ్లు",
+    "hi": "सिंगल-यूज़ बोतलें",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Buying packaged water or drinks daily creates plastic waste that breaks into tiny fragments and lingers in soil and drains.",
+    "te": "రోజూ ప్యాకేజ్డ్ నీరు లేదా పానీయాలు కొనడం వల్ల ప్లాస్టిక్ వ్యర్థాలు పేరుకుపోయి నేల మరియు కాలువల్లో ఉండిపోతాయి.",
+    "hi": "रोज़ पैक्ड पानी या पेय खरीदने से प्लास्टिक कचरा बढ़ता है जो मिट्टी और नालियों में बना रहता है।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Discarded plastic bottles break down slowly into microplastics in waterways and soil.",
+        "te": "పారేసిన ప్లాస్టిక్ బాటిళ్లు నీరు మరియు నేలలో మైక్రోప్లాస్టిక్‌లుగా విడిపోతాయి.",
+        "hi": "फेंकी गई प्लास्टिक बोतलें पानी और मिट्टी में छोटे कणों में टूटती रहती हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Bottles tossed into mixed waste lose recycling value and crowd local dumpsites.",
+        "te": "కలిపిన చెత్తలో వేసిన బాటిళ్లు రీసైక్లింగ్ విలువ కోల్పోయి డంపింగ్ యార్డులను నింపుతాయి.",
+        "hi": "मिले कचरे में डाली गई बोतलें रीसायकल मूल्य खोकर कूड़े के ढेर बढ़ाती हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Repeated small bottle purchases add steady avoidable expense over the year.",
+        "te": "తరచుగా చిన్న బాటిళ్లు కొనడం వల్ల ఏడాది పొడవునా అనవసర ఖర్చు పెరుగుతుంది.",
+        "hi": "बार-बार छोटी बोतलें खरीदने से साल भर अनावश्यक खर्च जुड़ता जाता है।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_steel_bottle",
+      "title": {
+        "en": "Carry a refillable steel or glass bottle",
+        "te": "తిరిగి నింపుకోగల స్టీల్ లేదా గాజు బాటిల్ తీసుకెళ్లండి",
+        "hi": "दोबारा भरने योग्य स्टील या कांच की बोतल साथ रखें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Keeping a bottle in your bag avoids impulse packaged water purchases.",
+        "te": "బ్యాగులో బాటిల్ ఉంచుకుంటే బయట నీటి బాటిళ్లు కొనాల్సిన అవసరం ఉండదు.",
+        "hi": "बैग में बोतल रखने से बाहर पैक्ड पानी खरीदने की जरूरत नहीं पड़ती।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_rinse_crush_recycle",
+      "title": {
+        "en": "Rinse, dry, and hand clean bottles to recyclers",
+        "te": "బాటిళ్లను కడిగి ఆరబెట్టి రీసైక్లర్లకు ఇవ్వండి",
+        "hi": "बोतलों को धोकर सुखाएं और रीसायकल संग्रह को दें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Clean dry plastic stays uncontaminated and enters formal or informal recovery.",
+        "te": "శుభ్రమైన పొడి ప్లాస్టిక్ సులభంగా రీసైక్లింగ్‌లోకి వెళ్తుంది.",
+        "hi": "साफ और सूखा प्लास्टिक आसानी से रीसायकल प्रक्रिया में जाता है।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_refill_stations",
+      "title": {
+        "en": "Use public or campus drinking water refill points",
+        "te": "పాఠశాల లేదా బహిరంగ తాగునీటి కేంద్రాలను వాడండి",
+        "hi": "स्कूल या सार्वजनिक पेयजल रीफिल पॉइंट का उपयोग करें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Refilling at stations cuts single-use packaging during commutes.",
+        "te": "ప్రయాణాల్లో నీటి కేంద్రాల వద్ద నింపుకోవడం ప్లాస్టిక్ వాడకాన్ని తగ్గిస్తుంది.",
+        "hi": "यात्रा के दौरान रीफिल करने से सिंगल-यूज़ प्लास्टिक कम होता है।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "plastic_single_use_bottles" },
+  "sdg": [],
+  "editorialPriority": 1,
+  "status": "draft"
+}

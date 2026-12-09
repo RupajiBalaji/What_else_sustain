@@ -1,0 +1,103 @@
+{
+  "id": "kitchen_food_scraps_bin",
+  "area": "kitchen",
+  "roles": ["homemaker", "student", "citizen"],
+  "title": {
+    "en": "Food scraps in the bin",
+    "te": "చెత్తబుట్టలో ఆహార వ్యర్థాలు",
+    "hi": "कूड़ेदान में बचा हुआ खाना",
+    "needs_review": true
+  },
+  "summary": {
+    "en": "Tossing wet vegetable peels and leftover food into mixed household trash stops nutrients from returning to soil.",
+    "te": "తడి కూరగాయల తొక్కలు మరియు మిగిలిన ఆహారాన్ని కలిపిన చెత్తలో వేయడం వల్ల పోషకాలు నేలకు చేరవు.",
+    "hi": "गीले छिलकों और बचे खाने को मिले कचरे में डालने से पोषक तत्व मिट्टी में नहीं लौट पाते।",
+    "needs_review": true
+  },
+  "whatHappens": [
+    {
+      "text": {
+        "en": "Wet scraps buried in landfills break down without air and release methane gas.",
+        "te": "చెత్తకుప్పల్లో గాలి లేకుండా కుళ్ళిపోయే ఆహార వ్యర్థాలు మీథేన్ వాయువును విడుదల చేస్తాయి.",
+        "hi": "लैंडफिल में हवा के बिना सड़ने वाला गीला कचरा मीथेन गैस छोड़ता है।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Moisture from food waste soils paper and cardboard nearby, making recyclables unusable.",
+        "te": "ఆహార తేమ పక్కనున్న కాగితం మరియు అట్టలను తడిపి రీసైక్లింగ్‌కు పనికిరాకుండా చేస్తుంది.",
+        "hi": "खाने की नमी पास के कागज़ और गत्ते को खराब कर रीसायकल के लायक नहीं छोड़ती।",
+        "needs_review": true
+      },
+      "figure": null
+    },
+    {
+      "text": {
+        "en": "Useful organic carbon and plant nutrients leave the household loop instead of enriching soil.",
+        "te": "ఉపయోగకరమైన సేంద్రియ పోషకాలు నేలను బలపరచకుండా వృథా అవుతాయి.",
+        "hi": "उपयोगी जैविक पोषक तत्व मिट्टी को उपजाऊ बनाने के बजाय बेकार चले जाते हैं।",
+        "needs_review": true
+      },
+      "figure": null
+    }
+  ],
+  "alternatives": [
+    {
+      "id": "alt_home_compost_bin",
+      "title": {
+        "en": "Keep a separate wet-waste bucket for home composting",
+        "te": "ఇంటి కంపోస్ట్ కోసం ప్రత్యేక తడి చెత్త బకెట్ ఉంచండి",
+        "hi": "घर में खाद बनाने के लिए अलग गीले कचरे की बाल्टी रखें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Layer kitchen peels with dry leaves in a ventilated pot or community compost pit.",
+        "te": "గాలి ఆడే కుండ లేదా కంపోస్ట్ గుంతలో వంటగది వ్యర్థాలను ఎండు ఆకులతో పొరలుగా వేయండి.",
+        "hi": "हवादार गमले या खाद गड्ढे में सूखे पत्तों के साथ रसोई का कचरा परत दर परत डालें।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_municipal_wet_bin",
+      "title": {
+        "en": "Hand over segregated wet waste to collection",
+        "te": "వేరు చేసిన తడి చెత్తను సేకరణ వాహనానికి ఇవ్వండి",
+        "hi": "अलग किया गया गीला कचरा संग्रह गाड़ी को दें",
+        "needs_review": true
+      },
+      "effort": "low",
+      "cost": null,
+      "note": {
+        "en": "Keeping wet waste separate lets municipal plants turn it into compost.",
+        "te": "తడి చెత్తను వేరుగా ఉంచితే మున్సిపల్ కేంద్రాలు దాన్ని ఎరువుగా మారుస్తాయి.",
+        "hi": "गीला कचरा अलग रखने से नगर निकाय इसे खाद में बदल पाते हैं।",
+        "needs_review": true
+      }
+    },
+    {
+      "id": "alt_peel_stock_feed",
+      "title": {
+        "en": "Use clean vegetable trims for broth or livestock feed",
+        "te": "శుభ్రమైన కూరగాయల తొక్కలను వంట లేదా పశుగ్రాసానికి వాడండి",
+        "hi": "साफ सब्ज़ी के छिलकों को सूप स्टॉक या पशु चारे में उपयोग करें",
+        "needs_review": true
+      },
+      "effort": "medium",
+      "cost": null,
+      "note": {
+        "en": "Where safe and clean, fresh trims can nourish animals or make kitchen stock.",
+        "te": "శుభ్రంగా ఉన్నప్పుడు తాజా తొక్కలు పశువులకు లేదా వంటకు ఉపయోగపడతాయి.",
+        "hi": "साफ होने पर ताज़ा छिलके चारे या रसोई उपयोग में आ सकते हैं।",
+        "needs_review": true
+      }
+    }
+  ],
+  "simulation": { "tier": "card", "ref": "kitchen_food_scraps_bin" },
+  "sdg": [],
+  "editorialPriority": 1,
+  "status": "draft"
+}

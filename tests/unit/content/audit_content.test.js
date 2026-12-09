@@ -60,6 +60,8 @@ function makeFixture({
       sdg: [3, 13],
       editorialPriority: 1,
       status: 'reviewed',
+      reviewedBy: 'tester',
+      reviewedAt: '2026-12-08',
     }),
   )
 
@@ -128,6 +130,10 @@ test('auditContent NEGATIVE: fails on "70%", Devanagari "७०", Telugu "౭౦
     { label: '70%', opts: { summary: l10n('Burning plastic increases pollution by 70%', 'పొగ హాని చేస్తుంది', 'धुआं नुकसान करता है') } },
     { label: 'Devanagari ७०', opts: { summary: l10n('Smoke harms lungs', 'పొగ హాని చేస్తుంది', 'प्रदूषण ७० बढ़ता है') } },
     { label: 'Telugu ౭౦', opts: { summary: l10n('Smoke harms lungs', 'కాలుష్యం ౭౦ పెరుగుతుంది', 'धुआं नुकसान करता है') } },
+    { label: 'Fullwidth ７０', opts: { summary: l10n('Smoke ７０ harms lungs', 'పొగ హాని చేస్తుంది', 'धुआं नुकसान करता है') } },
+    { label: 'Arabic-Indic ٧٠', opts: { summary: l10n('Smoke ٧٠ harms lungs', 'పొగ హాని చేస్తుంది', 'धुआं नुकसान करता है') } },
+    { label: 'English word seventy', opts: { summary: l10n('Smoke rises seventy times', 'పొగ హాని చేస్తుంది', 'धुआं नुकसान करता है') } },
+    { label: 'English word a crore', opts: { summary: l10n('Affects a crore people', 'పొగ హాని చేస్తుంది', 'धुआं नुकसान करता है') } },
     { label: 'Rs 500', opts: { summary: l10n('Costs Rs 500 extra', 'అదనపు ఖర్చు', 'अतिरिक्त खर्च') } },
     { label: 'rupee sign ₹', opts: { summary: l10n('Costs ₹ extra', 'అదనపు ఖర్చు', 'अतिरिक्त खर्च') } },
     { label: '50 percent', opts: { summary: l10n('Drops by 50 percent', 'తగ్గుతుంది', 'कम होता है') } },
@@ -139,6 +145,15 @@ test('auditContent NEGATIVE: fails on "70%", Devanagari "७०", Telugu "౭౦
     assert.equal(res.ok, false, `Expected failure for ${c.label}`)
     assert.ok(res.errors.some((e) => e.includes('mistakes/burn.json') && e.includes('summary.')), `Error must name file and path for ${c.label}`)
   }
+})
+
+test('auditContent NEGATIVE: fails when {{fig}} token is missing in te', () => {
+  const res = runWithFixture({
+    whatHappensText: l10n(`Smoke rises by ${FIGURE_PLACEHOLDER_TOKEN}`, 'పొగ పెరుగుతుంది', `धुआं ${FIGURE_PLACEHOLDER_TOKEN}`),
+    whatHappensFigure: { value: 120, unit: 'ug/m3', basis: 'game_estimate' },
+  })
+  assert.equal(res.ok, false)
+  assert.ok(res.errors.some((e) => e.includes('must match across en')))
 })
 
 test('auditContent NEGATIVE: fails on digit in question option label and digit in alternative note', () => {

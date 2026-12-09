@@ -13,8 +13,12 @@ const FarmScene = lazy(() => import('./game3d/FarmScene'))
 const IntroPage = lazy(() => import('./components/intro/IntroPage'))
 const ProfileGate = lazy(() => import('./components/intro/ProfileGate'))
 const ModeChoice = lazy(() => import('./components/intro/ModeChoice'))
+const Hub = lazy(() => import('./app/Hub'))
+const FindMyMistakes = lazy(() => import('./modules/finder/index.js').then((m) => ({ default: m.FindMyMistakes })))
+const MistakeDetail = lazy(() => import('./modules/finder/index.js').then((m) => ({ default: m.MistakeDetail })))
 const PrivacyModal = lazy(() => import('./components/PrivacyModal').then((m) => ({ default: m.PrivacyModal })))
 import { loadUserProfile, clearUserProfile, logSessionEvent } from './utils/profileStorage'
+import { getMistake, getSim } from './content/index.js'
 
 // Lite Mode (2D Cartoon Map & Playable Scenarios — lazy-loaded only when Lite mode is active)
 const VillageMapHome = lazy(() => import('./game/VillageMapHome'))
@@ -90,6 +94,7 @@ function MainContent() {
   })
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
   const [existingProfile, setExistingProfile] = useState(() => loadUserProfile())
+  const [activeMistakeId, setActiveMistakeId] = useState(null)
   const [entryStage, setEntryStage] = useState(() => {
     if (typeof window === 'undefined') return 'intro'
     const params = new URLSearchParams(window.location.search)
@@ -188,7 +193,7 @@ function MainContent() {
             onEnter={() => setEntryStage('profile')}
             onContinueExisting={() => {
               logSessionEvent('game_started', { role: existingProfile?.role || 'farmer', returning: true })
-              setEntryStage('mode_choice')
+              setEntryStage('hub')
             }}
             onResetProfile={() => {
               clearUserProfile()
@@ -221,7 +226,7 @@ function MainContent() {
             onBack={() => setEntryStage('intro')}
             onComplete={(saved) => {
               setExistingProfile(saved)
-              setEntryStage('mode_choice')
+              setEntryStage('hub')
             }}
             onOpenPrivacy={() => setShowPrivacyModal(true)}
           />
@@ -230,6 +235,64 @@ function MainContent() {
           {showPrivacyModal && <PrivacyModal onClose={() => setShowPrivacyModal(false)} />}
         </Suspense>
       </>
+    )
+  }
+
+  const handleSeeIt = (mistakeId) => {
+    const m = getMistake(mistakeId)
+    if (!m?.simulation) return
+    if (m.simulation.tier === '3d') {
+      setEntryStage('mode_choice')
+      return
+    }
+    if (m.simulation.tier === 'mini' && getSim(m.simulation.ref)) {
+      // Reserved for Part B mini-sim wiring
+      setEntryStage('mode_choice')
+    }
+  }
+
+  if (entryStage === 'hub') {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <Hub
+          role={existingProfile?.role || 'citizen'}
+          onChangeRole={() => setEntryStage('profile')}
+          onOpenFinder={() => setEntryStage('finder')}
+          onOpenFarmSim={() => setEntryStage('mode_choice')}
+          onOpenMistake={(id) => {
+            setActiveMistakeId(id)
+            setEntryStage('mistake_detail')
+          }}
+        />
+      </Suspense>
+    )
+  }
+
+  if (entryStage === 'finder') {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <FindMyMistakes
+          role={existingProfile?.role || 'citizen'}
+          language={language}
+          onBack={() => setEntryStage('hub')}
+          onSeeIt={handleSeeIt}
+          onEvent={(name, payload) => logSessionEvent(name, payload)}
+        />
+      </Suspense>
+    )
+  }
+
+  if (entryStage === 'mistake_detail') {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <MistakeDetail
+          mistakeId={activeMistakeId}
+          language={language}
+          onBack={() => setEntryStage('hub')}
+          onSeeIt={handleSeeIt}
+          onEvent={(name, payload) => logSessionEvent(name, payload)}
+        />
+      </Suspense>
     )
   }
 

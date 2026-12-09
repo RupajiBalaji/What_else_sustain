@@ -391,8 +391,10 @@ export default function IntroPage({
                   <div key={area.id} className="l1-area-group">
                     <h3 className="l1-area-heading">{t(area.labelKey)}</h3>
                     <div className="l1-mistakes-grid">
-                      {items.map((item) =>
-                        item.available ? (
+                      {items.map((item) => {
+                        const itemTitle = item.title?.[language] || item.title?.en || (item.titleKey ? t(item.titleKey) : item.id)
+                        const itemDesc = item.summary?.[language] || item.summary?.en || (item.descKey ? t(item.descKey) : '')
+                        return item.available ? (
                           <button
                             key={item.id}
                             type="button"
@@ -401,10 +403,10 @@ export default function IntroPage({
                             onClick={() => handlePlayableMistake(item)}
                           >
                             <div className="l1-card-top">
-                              <span className="l1-h3">{t(item.titleKey)}</span>
+                              <span className="l1-h3">{itemTitle}</span>
                               <span className="l1-badge l1-badge-playable">{t('landing.playableNow')}</span>
                             </div>
-                            <p className="l1-card-text">{t(item.descKey)}</p>
+                            <p className="l1-card-text">{itemDesc}</p>
                           </button>
                         ) : (
                           <div
@@ -415,13 +417,13 @@ export default function IntroPage({
                             className="l1-mistake-card"
                           >
                             <div className="l1-card-top">
-                              <span className="l1-h3">{t(item.titleKey)}</span>
+                              <span className="l1-h3">{itemTitle}</span>
                               <span className="l1-badge l1-badge-soon">{t('intro.comingSoon')}</span>
                             </div>
-                            <p className="l1-card-text">{t(item.descKey)}</p>
+                            <p className="l1-card-text">{itemDesc}</p>
                           </div>
                         )
-                      )}
+                      })}
                     </div>
                   </div>
                 )

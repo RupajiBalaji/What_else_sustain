@@ -13,6 +13,19 @@ def test_profile_validation_and_under13_minimization(client, db_session):
     })
     assert bad.status_code == 422
 
+    # Homemaker role accepted
+    hm = client.post("/api/sessions/profile", json={
+        "session_id": "wes_homemaker_test",
+        "role": "homemaker",
+        "age_band": "25_plus",
+        "place_type": "City",
+        "nickname": "HomeCook",
+        "language": "en",
+    })
+    assert hm.status_code == 200
+    assert hm.json()["role"] == "homemaker"
+    client.delete("/api/sessions/wes_homemaker_test")
+
     # Out-of-bounds acres rejected
     bad_acres = client.post("/api/sessions/profile", json={
         "session_id": "wes_bad_acres",

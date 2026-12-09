@@ -370,6 +370,21 @@
       "cropLabel": "Main crop",
       "sourcePrefix": "Source:"
     },
+    "hub": {
+      "heading": "Where would you like to start?",
+      "subline": "Explore everyday habits for your role, or jump into the 3D farm simulation.",
+      "recommended": "Recommended",
+      "finderTitle": "Find my mistakes",
+      "finderDesc": "Answer short daily-life questions to surface likely sustainability mistakes and practical swaps.",
+      "finderCta": "Start questionnaire",
+      "farmTitle": "Play the farm simulation",
+      "farmDesc": "Step into a 3D village to compare stubble burning with Happy Seeder, baling, mulching, and bio-decomposer.",
+      "farmCta": "Open simulation options",
+      "allTitle": "All mistakes",
+      "tag3d": "3D simulation",
+      "tagMini": "Mini simulation",
+      "tagCard": "Card only"
+    },
     "profile": {
       "back": "Back",
       "whoAreYouTitle": "Who are you?",
@@ -772,6 +787,21 @@
       "cropLabel": "ప్రధాన పంట",
       "sourcePrefix": "మూలం:"
     },
+    "hub": {
+      "heading": "మీరు ఎక్కడ ప్రారంభించాలనుకుంటున్నారు?",
+      "subline": "మీ పాత్రకు తగిన రోజువారీ అలవాట్లను అన్వేషించండి లేదా 3D పొలం సిమ్యులేషన్‌లోకి వెళ్లండి.",
+      "recommended": "సిఫార్సు చేయబడింది",
+      "finderTitle": "నా తప్పులను కనుగొనండి",
+      "finderDesc": "రోజువారీ జీవితంలోని తప్పులు మరియు ఆచరణాత్మక మార్పులను కనుగొనడానికి చిన్న ప్రశ్నలకు సమాధానం ఇవ్వండి.",
+      "finderCta": "ప్రశ్నావళి ప్రారంభించండి",
+      "farmTitle": "పొలం సిమ్యులేషన్ ఆడండి",
+      "farmDesc": "గడ్డి దహనం మరియు హ్యాపీ సీడర్, బేలింగ్, మల్చింగ్ ప్రత్యామ్నాయాలను 3D గ్రామంలో పోల్చి చూడండి.",
+      "farmCta": "సిమ్యులేషన్ ఎంపికలు తెరవండి",
+      "allTitle": "అన్ని తప్పులు",
+      "tag3d": "3D సిమ్యులేషన్",
+      "tagMini": "మినీ సిమ్యులేషన్",
+      "tagCard": "కార్డ్ మాత్రమే"
+    },
     "profile": {
       "back": "వెనక్కి",
       "whoAreYouTitle": "మీరు ఎవరు?",
@@ -1173,6 +1203,21 @@
       "acresLabel": "एकड़",
       "cropLabel": "मुख्य फसल",
       "sourcePrefix": "स्रोत:"
+    },
+    "hub": {
+      "heading": "आप कहां से शुरू करना चाहते हैं?",
+      "subline": "अपनी भूमिका से जुड़ी रोज़मर्रा की आदतें देखें या 3D खेत सिमुलेशन आज़माएं।",
+      "recommended": "अनुशंसित",
+      "finderTitle": "मेरी गलतियां खोजें",
+      "finderDesc": "संभावित गलतियों और व्यावहारिक विकल्पों को देखने के लिए दैनिक जीवन के सरल प्रश्नों के उत्तर दें।",
+      "finderCta": "प्रश्नावली शुरू करें",
+      "farmTitle": "खेत सिमुलेशन खेलें",
+      "farmDesc": "पराली जलाने और हैप्पी सीडर, बेलिंग, मल्चिंग व बायो-डीकंपोजर की तुलना 3D गांव में देखें।",
+      "farmCta": "सिमुलेशन विकल्प खोलें",
+      "allTitle": "सभी गलतियां",
+      "tag3d": "3D सिमुलेशन",
+      "tagMini": "मिनी सिमुलेशन",
+      "tagCard": "केवल कार्ड"
     },
     "profile": {
       "back": "वापस",

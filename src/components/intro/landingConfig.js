@@ -1,7 +1,7 @@
 /**
- * Single source of truth for the Landing Page (L1-3).
- * Later modules flip `available` / `sdgs` flags here without changing layout code.
+ * Single source of truth for the Landing Page (derived from src/content/index.js in A3-4).
  */
+import { getMistakes, getSim } from '../../content/index.js'
 
 export const PATHS = [
   {
@@ -20,7 +20,7 @@ export const PATHS = [
   },
   {
     id: 'homemaker',
-    available: false,
+    available: true,
     labelKey: 'landing.pathHomemakerTitle',
     descKey: 'landing.pathHomemakerDesc',
     startWithKey: 'landing.pathHomemakerStart',
@@ -42,88 +42,18 @@ export const AREAS = [
   { id: 'farm', labelKey: 'landing.areaFarm' },
 ]
 
-export const PLANNED_MISTAKES = [
-  {
-    id: 'kitchen_food_scraps',
-    area: 'kitchen',
-    titleKey: 'landing.mFoodScrapsTitle',
-    descKey: 'landing.mFoodScrapsDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'kitchen_overcooking',
-    area: 'kitchen',
-    titleKey: 'landing.mOvercookingTitle',
-    descKey: 'landing.mOvercookingDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'plastic_bottles',
-    area: 'plastic',
-    titleKey: 'landing.mPlasticBottlesTitle',
-    descKey: 'landing.mPlasticBottlesDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'plastic_carry_bags',
-    area: 'plastic',
-    titleKey: 'landing.mCarryBagsTitle',
-    descKey: 'landing.mCarryBagsDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'water_running_taps',
-    area: 'water_power',
-    titleKey: 'landing.mRunningTapsTitle',
-    descKey: 'landing.mRunningTapsDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'power_standby',
-    area: 'water_power',
-    titleKey: 'landing.mStandbyTitle',
-    descKey: 'landing.mStandbyDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'waste_mixing',
-    area: 'waste',
-    titleKey: 'landing.mWasteMixingTitle',
-    descKey: 'landing.mWasteMixingDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'waste_burning_leaves',
-    area: 'waste',
-    titleKey: 'landing.mBurningLeavesTitle',
-    descKey: 'landing.mBurningLeavesDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'waste_ewaste_bin',
-    area: 'waste',
-    titleKey: 'landing.mEwasteTitle',
-    descKey: 'landing.mEwasteDesc',
-    available: false,
-    launchTarget: null,
-  },
-  {
-    id: 'farm_burning_residue',
-    area: 'farm',
-    titleKey: 'landing.mFarmBurnTitle',
-    descKey: 'landing.mFarmBurnDesc',
-    available: true,
-    launchTarget: 'farm_3d',
-  },
-]
+export const PLANNED_MISTAKES = getMistakes().map((m) => {
+  const tier = m.simulation?.tier
+  const available = tier === '3d' || (tier === 'mini' && Boolean(getSim(m.simulation?.ref)))
+  return {
+    id: m.id,
+    area: m.area,
+    title: m.title,
+    summary: m.summary,
+    available,
+    launchTarget: available ? m.simulation?.ref || null : null,
+  }
+})
 
 export const HERO_SCREENSHOTS = [
   {
@@ -149,7 +79,6 @@ export const HERO_SCREENSHOTS = [
   },
 ]
 
-// UN SDG numbers confirmed by founder; empty by default.
 export const SDGS = []
 
 export function getMistakeCounts() {

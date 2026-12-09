@@ -11,7 +11,7 @@ import {
   logSessionEvent
 } from '../../utils/profileStorage'
 
-const VALID_INITIAL_ROLES = new Set(['farmer', 'student', 'citizen'])
+const VALID_INITIAL_ROLES = new Set(['farmer', 'student', 'citizen', 'homemaker'])
 
 function resolveInitialRole(propRole) {
   if (VALID_INITIAL_ROLES.has(propRole)) return propRole
@@ -45,7 +45,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
-  const isUnder13 = (role === 'student' || role === 'citizen') && form.ageBand === 'under_13'
+  const isUnder13 = (role === 'student' || role === 'citizen' || role === 'homemaker') && form.ageBand === 'under_13'
 
   const handleSelectRole = (chosenRole) => {
     setRole(chosenRole)
@@ -181,6 +181,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
               {[
                 { id: 'farmer', title: t('profile.roleFarmer'), desc: t('profile.roleFarmerDesc') },
                 { id: 'student', title: t('profile.roleStudent'), desc: t('profile.roleStudentDesc') },
+                { id: 'homemaker', title: t('landing.pathHomemakerTitle'), desc: t('landing.pathHomemakerDesc') },
                 { id: 'citizen', title: t('profile.roleCitizen'), desc: t('profile.roleCitizenDesc') }
               ].map((item) => (
                 <button
@@ -226,7 +227,13 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
             }}
           >
             <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800, color: '#FFFFFF' }}>
-              {role === 'farmer' ? t('profile.roleFarmer') : role === 'student' ? t('profile.roleStudent') : t('profile.roleCitizen')}
+              {role === 'farmer'
+                ? t('profile.roleFarmer')
+                : role === 'student'
+                  ? t('profile.roleStudent')
+                  : role === 'homemaker'
+                    ? t('landing.pathHomemakerTitle')
+                    : t('profile.roleCitizen')}
             </h2>
 
             {role === 'farmer' && (
@@ -280,7 +287,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
               </>
             )}
 
-            {(role === 'student' || role === 'citizen') && (
+            {(role === 'student' || role === 'citizen' || role === 'homemaker') && (
               <div>
                 <label htmlFor="profile-age-band" style={labelStyle}>{t('profile.ageBandLabel')}</label>
                 <select
@@ -323,7 +330,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
               </div>
             )}
 
-            {role === 'citizen' && !isUnder13 && (
+            {(role === 'citizen' || role === 'homemaker') && !isUnder13 && (
               <div>
                 <label htmlFor="profile-place-type" style={labelStyle}>{t('profile.placeTypeLabel')}</label>
                 <select

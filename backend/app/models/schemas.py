@@ -208,7 +208,7 @@ class ClassDashboardResponse(BaseModel):
 
 class SessionProfileRequest(BaseModel):
     session_id: str = Field(..., min_length=1, max_length=128)
-    role: str = Field(..., pattern="^(farmer|student|citizen)$")
+    role: str = Field(..., pattern="^(farmer|student|citizen|homemaker)$")
     age_band: Optional[str] = Field(default=None, pattern="^(under_13|13_17|18_24|25_plus)$")
     state: Optional[str] = Field(default=None, max_length=64)
     place_type: Optional[str] = Field(default=None, pattern="^(City|Town|Village)$")

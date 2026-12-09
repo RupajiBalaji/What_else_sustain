@@ -18,3 +18,9 @@ New `intro.startPlaying`, `intro.continuePlain`, and all `landing.*` keys in `te
 All new `modechoice.*` keys in `te` and `hi` are machine-assisted translations and **require native speaker review** before production release:
 - `te.modechoice.*` (`heading`..`sourcePrefix`, including `slowDeviceHint`, `cardLiteTitle`, `cardLiteDesc`)
 - `hi.modechoice.*` (`heading`..`sourcePrefix`, including `slowDeviceHint`, `cardLiteTitle`, `cardLiteDesc`)
+
+# Translation Review Notes (A3 Hub)
+
+All new `hub.*` keys in `te` and `hi` are machine-assisted translations and **require native speaker review** before production release:
+- `te.hub.*` (`heading`..`tagCard`)
+- `hi.hub.*` (`heading`..`tagCard`)

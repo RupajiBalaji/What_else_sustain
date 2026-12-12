@@ -5,6 +5,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { minisimReducer, createInitialState } from '../../../src/modules/minisim/reducer.js'
 import { MINISIM_STRINGS } from '../../../src/modules/minisim/strings.js'
+import { SIM_ART } from '../../../src/modules/minisim/simArt.js'
 import { validateSimSpec } from '../../../src/content/_schema/index.js'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -78,4 +79,31 @@ test('reference sim plastic_single_use_bottles.json passes validateSimSpec', () 
   const mistakeIds = new Set(['plastic_single_use_bottles'])
   const res = validateSimSpec(sim, { mistakeIds })
   assert.equal(res.ok, true, `Expected valid sim, got: ${res.errors.join('; ')}`)
+})
+
+test('C4 sim-art: every sim has non-empty before and after scenes, reducedMotion skips playing, and zero digits/%', () => {
+  const simsDir = path.join(rootDir, 'src/content/sims')
+  const simFiles = fs.readdirSync(simsDir).filter((f) => f.endsWith('.json')).sort()
+  assert.equal(simFiles.length, 9)
+
+  for (const file of simFiles) {
+    const spec = JSON.parse(fs.readFileSync(path.join(simsDir, file), 'utf8'))
+    const art = SIM_ART[spec.id]
+    assert.ok(art, `Missing SIM_ART entry for ${spec.id}`)
+    assert.ok(Array.isArray(art.before) && art.before.length >= 5, `${spec.id} must have >=5 before shapes`)
+    assert.ok(Array.isArray(art.afterHarmful) && art.afterHarmful.length >= 5, `${spec.id} must have >=5 afterHarmful shapes`)
+    assert.ok(Array.isArray(art.afterAlt) && art.afterAlt.length >= 5, `${spec.id} must have >=5 afterAlt shapes`)
+
+    const rawText = JSON.stringify(spec)
+    assert.equal(/\d|%|\u20B9/.test(rawText.replace(/"atMs":\s*\d+/g, '')), false, `No digits/% allowed in ${file}`)
+  }
+
+  // Reduced-motion path jumps straight to static outcome without playing phase
+  const rmState = minisimReducer(createInitialState(), {
+    type: 'START_CHOICE',
+    choiceId: 'c_bad',
+    kind: 'mistake',
+    reducedMotion: true,
+  })
+  assert.equal(rmState.phase, 'outcome')
 })

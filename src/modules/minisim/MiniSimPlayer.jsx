@@ -167,9 +167,10 @@ export default function MiniSimPlayer({
         <p className="ms-subtitle">{pickLocalized(simSpec.scene?.after, language)}</p>
 
         <MiniSimScene
-          preset={simSpec.scene?.preset}
-          effect={activeStep?.effect}
+          simId={simSpec.id}
+          phase={state.phase}
           isHarmful={selectedChoice?.kind === 'mistake'}
+          reducedMotion={reducedMotion}
           caption={sceneCaption}
           modelCaption={ui.gameModelCaption}
         />

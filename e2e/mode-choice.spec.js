@@ -1,11 +1,6 @@
-import fs from 'node:fs'
 import path from 'node:path'
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-
-const scenariosData = JSON.parse(
-  fs.readFileSync(path.resolve('src/data/scenarios.json'), 'utf8')
-)
 
 async function checkVisibleElementsNoOverlapOrClip(page) {
   return page.evaluate(() => {
@@ -104,17 +99,14 @@ test.describe('L2 Mode Choice Screen', () => {
     for (const tid of [
       'start-quick-play-button',
       'start-full-season-button',
-      'switch-to-lite-button',
+      'open-minisim-hub-button',
       'student-class-code-input',
       'open-your-farm-button',
       'mode-choice-tip',
     ]) {
       await expect(page.locator(`[data-testid="${tid}"]`)).toBeVisible()
     }
-
-    // T1(f): 2D challenge titles match src/data/scenarios.json
-    const renderedTitles = await page.locator('[data-testid^="mode-choice-2d-item-"]').allInnerTexts()
-    expect(renderedTitles).toEqual(scenariosData.map((s) => s.title.en))
+    await expect(page.locator('[data-testid="mode-choice-card-lite"]')).toHaveCount(0)
 
     // T1(g): Dark background luminance check (< 0.15)
     const luminances = await page.evaluate(() => {
@@ -126,12 +118,12 @@ test.describe('L2 Mode Choice Screen', () => {
       return {
         page: parseLum('[data-testid="mode-choice-page"]'),
         card3d: parseLum('[data-testid="mode-choice-card-3d"]'),
-        cardLite: parseLum('[data-testid="mode-choice-card-lite"]'),
+        cardHub: parseLum('[data-testid="mode-choice-card-hub"]'),
       }
     })
     expect(luminances.page).toBeLessThan(0.15)
     expect(luminances.card3d).toBeLessThan(0.15)
-    expect(luminances.cardLite).toBeLessThan(0.15)
+    expect(luminances.cardHub).toBeLessThan(0.15)
 
     // T1(c) & (d): No overlap, no clipping, no horizontal scroll
     const layout = await checkVisibleElementsNoOverlapOrClip(page)
@@ -180,9 +172,9 @@ test.describe('L2 Mode Choice Screen', () => {
       expect(i18nLayout.scrollWidth).toBeLessThanOrEqual(i18nLayout.vw + 1)
     }
 
-    // T1(e) part 1: Open General / 2D Mode opens 2D VillageMapHome without loading 3D
-    await page.locator('[data-testid="switch-to-lite-button"]').click()
-    await expect(page.getByText('The Farm & Straw Field')).toBeVisible({ timeout: 15000 })
+    // T1(e) part 1: Open mini-simulations returns to Hub without loading 3D
+    await page.locator('[data-testid="open-minisim-hub-button"]').click()
+    await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
     expect(early3D).toEqual([])
     trackBefore3DChoice = false
   })
@@ -246,7 +238,7 @@ test.describe('L2 Mode Choice Screen', () => {
     await page.locator('[data-testid="hub-open-farm-button"]').click()
     await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
     await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
-    await expect(page.locator('[data-testid="mode-choice-card-lite"] [data-testid="mode-choice-recommended-badge"]')).toHaveCount(0)
+    await expect(page.locator('[data-testid="mode-choice-card-hub"] [data-testid="mode-choice-recommended-badge"]')).toHaveCount(0)
 
     // 2. Citizen with deviceMemory undefined -> 3D recommended
     await page.addInitScript(() => {
@@ -259,7 +251,7 @@ test.describe('L2 Mode Choice Screen', () => {
     await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
     await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
 
-    // 3. deviceMemory forced to 2 -> lightweight card recommended and slow hint visible
+    // 3. deviceMemory forced to 2 -> hub/minisim card recommended and slow hint visible
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'deviceMemory', { get: () => 2, configurable: true })
     })
@@ -268,7 +260,7 @@ test.describe('L2 Mode Choice Screen', () => {
     await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
     await page.locator('[data-testid="hub-open-farm-button"]').click()
     await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
-    await expect(page.locator('[data-testid="mode-choice-card-lite"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
+    await expect(page.locator('[data-testid="mode-choice-card-hub"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
     await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toHaveCount(0)
     await expect(page.locator('[data-testid="mode-choice-slow-device-hint"]')).toContainText('This device may run 3D slowly.')
   })

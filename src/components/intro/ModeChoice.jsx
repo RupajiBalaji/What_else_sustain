@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
-import scenariosData from '../../data/scenarios.json'
 import { safeStorage } from '../../utils/safeStorage'
 import {
   loadUserProfile,
@@ -317,10 +316,10 @@ export default function ModeChoice({
               </div>
             </section>
 
-            {/* Card 2: Lightweight Mode */}
+            {/* Card 2: Everyday Mini-Simulations (Hub) */}
             <section
-              aria-labelledby="card-lite-heading"
-              data-testid="mode-choice-card-lite"
+              aria-labelledby="card-hub-heading"
+              data-testid="mode-choice-card-hub"
               className={`l2-card ${recommendedMode === 'lite' ? 'l2-card-recommended' : ''}`}
             >
               <div>
@@ -329,8 +328,8 @@ export default function ModeChoice({
                     <span className="l1-icon-box">
                       <Layers2DIcon />
                     </span>
-                    <h2 id="card-lite-heading" className="l1-h3">
-                      {t('modechoice.cardLiteTitle')}
+                    <h2 id="card-hub-heading" className="l1-h3">
+                      Everyday mini-simulations
                     </h2>
                   </div>
                   {recommendedMode === 'lite' && (
@@ -341,29 +340,18 @@ export default function ModeChoice({
                 </div>
 
                 <p className="l1-card-text" style={{ marginTop: '10px' }}>
-                  {t('modechoice.cardLiteDesc')}
+                  Lightweight SVG simulations for kitchen, plastic, water, power, and waste habits. Works on every phone.
                 </p>
-
-                <div style={{ marginTop: '14px' }}>
-                  <div className="l1-area-heading">{t('modechoice.cardLiteListTitle')}</div>
-                  <ul className="l2-challenge-list" data-testid="mode-choice-2d-challenges">
-                    {scenariosData.map((s) => (
-                      <li key={s.id} data-testid={`mode-choice-2d-item-${s.id}`}>
-                        {s.title?.[language] || s.title?.en || s.id}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               </div>
 
               <div className="l2-actions">
                 <button
                   type="button"
-                  data-testid="switch-to-lite-button"
+                  data-testid="open-minisim-hub-button"
                   className="l1-btn l1-btn-primary"
                   onClick={onSwitchToLite}
                 >
-                  {t('modechoice.liteBtn')}
+                  Open mini-simulations
                 </button>
 
                 <div>

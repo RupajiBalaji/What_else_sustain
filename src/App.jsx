@@ -336,8 +336,7 @@ function MainContent() {
             setEntryStage('game')
           }}
           onSwitchToLite={() => {
-            handleSwitchToLite()
-            setEntryStage('game')
+            setEntryStage('hub')
           }}
           onChangeRole={() => setEntryStage('profile')}
         />

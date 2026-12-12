@@ -56,8 +56,11 @@ export function recordSimPledge(role = 'citizen', simId) {
   const cur = store[role] || { xp: 0, pledgedIds: [], achievements: [] }
   const pledgedSet = new Set(Array.isArray(cur.pledgedIds) ? cur.pledgedIds : [])
   const isNew = !pledgedSet.has(simId)
+  if (!isNew) {
+    return getRoleRewards(role)
+  }
   pledgedSet.add(simId)
-  const xp = Number(cur.xp || 0) + (isNew ? 30 : 5)
+  const xp = Number(cur.xp || 0) + 30
   const achievements = new Set(Array.isArray(cur.achievements) ? cur.achievements : [])
   if (pledgedSet.size >= 1) achievements.add('first_pledge')
   if (pledgedSet.size >= 3) achievements.add('three_pledges')

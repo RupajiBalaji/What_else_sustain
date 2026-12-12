@@ -147,13 +147,11 @@ test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests
       expect(Math.abs(x - leftEdges[0]), `Container left edge ${x} differs from ${leftEdges[0]}`).toBeLessThanOrEqual(2)
     }
 
-    // T2(f): Homemaker & Coming soon cards are aria-disabled and do not navigate
+    // T2(f): Coming soon cards are aria-disabled and do not navigate (Homemaker is enabled as of A3-1)
     const homemaker = page.locator('[data-testid="landing-path-homemaker"]')
-    await expect(homemaker).toHaveAttribute('aria-disabled', 'true')
-    await homemaker.click({ force: true })
-    await expect(page.locator('[data-testid="profile-gate"]')).toHaveCount(0)
+    await expect(homemaker).not.toHaveAttribute('aria-disabled', 'true')
 
-    const soonMistake = page.locator('[data-testid="landing-mistake-kitchen_food_scraps"]')
+    const soonMistake = page.locator('[data-testid="landing-mistake-kitchen_food_scraps_bin"]')
     await expect(soonMistake).toHaveAttribute('aria-disabled', 'true')
     await soonMistake.click({ force: true })
     await expect(page.locator('[data-testid="profile-gate"]')).toHaveCount(0)

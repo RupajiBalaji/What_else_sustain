@@ -113,7 +113,9 @@ test.describe('Round 6 Intro & Profile Flow', () => {
     await checkVisibleElementsNoOverlapOrClip(page)
     await page.locator('[data-testid="profile-submit-button"]').click()
 
-    // Reaches LoadingScreen -> Quick Play -> Decision panel
+    // Reaches Hub -> Farm card -> ModeChoice -> Quick Play -> Decision panel
+    await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
+    await page.locator('[data-testid="hub-open-farm-button"]').click()
     const startBtn = page.locator('[data-testid="start-quick-play-button"], [data-testid="start-3d-button"]').first()
     await startBtn.waitFor({ state: 'visible', timeout: 60000 })
     await startBtn.click()

@@ -59,6 +59,8 @@ async function navigateToModeChoice(page) {
   await page.locator('[data-testid="profile-nickname-input"]').fill('KisanOne')
   await page.locator('[data-testid="profile-consent-checkbox"]').check()
   await page.locator('[data-testid="profile-submit-button"]').click()
+  await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
+  await page.locator('[data-testid="hub-open-farm-button"]').click()
   await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible', timeout: 15000 })
 }
 
@@ -209,6 +211,8 @@ test.describe('L2 Mode Choice Screen', () => {
     await page.locator('[data-testid="profile-nickname-input"]').fill('KisanTwo')
     await page.locator('[data-testid="profile-consent-checkbox"]').check()
     await page.locator('[data-testid="profile-submit-button"]').click()
+    await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
+    await page.locator('[data-testid="hub-open-farm-button"]').click()
     await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
 
     // Quick Play in 3D reaches in-world-choice-panel
@@ -238,6 +242,8 @@ test.describe('L2 Mode Choice Screen', () => {
     })
     await page.goto('/')
     await page.locator('[data-testid="intro-continue-button"]').click()
+    await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
+    await page.locator('[data-testid="hub-open-farm-button"]').click()
     await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
     await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
     await expect(page.locator('[data-testid="mode-choice-card-lite"] [data-testid="mode-choice-recommended-badge"]')).toHaveCount(0)
@@ -248,6 +254,8 @@ test.describe('L2 Mode Choice Screen', () => {
     })
     await page.goto('/')
     await page.locator('[data-testid="intro-continue-button"]').click()
+    await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
+    await page.locator('[data-testid="hub-open-farm-button"]').click()
     await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
     await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
 
@@ -257,6 +265,8 @@ test.describe('L2 Mode Choice Screen', () => {
     })
     await page.goto('/')
     await page.locator('[data-testid="intro-continue-button"]').click()
+    await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 15000 })
+    await page.locator('[data-testid="hub-open-farm-button"]').click()
     await page.locator('[data-testid="mode-choice-page"]').waitFor({ state: 'visible' })
     await expect(page.locator('[data-testid="mode-choice-card-lite"] [data-testid="mode-choice-recommended-badge"]')).toBeVisible()
     await expect(page.locator('[data-testid="mode-choice-card-3d"] [data-testid="mode-choice-recommended-badge"]')).toHaveCount(0)

@@ -331,15 +331,16 @@ export default function StrawPiles() {
       const tour = pileTourRef?.current
       const tourLead = tour?.piles?.length ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
       const leadPile = tourLead || STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
-      window.__wes_debug.getIgnitedPileScreenPos = () => {
+      window.__wes_debug.getIgnitedPileScreenPos = (preferredPileId) => {
         const liveTour = pileTourRef?.current
+        const preferredPile = preferredPileId ? STRAW_PILES_DATA.find((p) => p.id === preferredPileId) : null
         const actingPile = liveTour?.piles?.find((p) => p.status === 'acting')
         const lastIgnitedId = ignitedPiles?.length ? ignitedPiles[ignitedPiles.length - 1] : null
         const lastIgnitedPile = lastIgnitedId ? STRAW_PILES_DATA.find((p) => p.id === lastIgnitedId) : null
         const liveTourLead = liveTour?.piles?.length
           ? (liveTour.piles[liveTour.currentIndex] || liveTour.piles[liveTour.piles.length - 1])
           : null
-        const targetPile = actingPile || lastIgnitedPile || liveTourLead || leadPile
+        const targetPile = preferredPile || actingPile || lastIgnitedPile || liveTourLead || leadPile
         camera.updateMatrixWorld()
         camera.matrixWorldInverse.copy(camera.matrixWorld).invert()
         const centerV = new THREE.Vector3(targetPile.x, 1.3, targetPile.z)

@@ -87,8 +87,16 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
 
           if (!tookSprayShot && actingPile.id === expectedOrder[0]) {
             tookSprayShot = true
-            await page.waitForTimeout(150)
-            sprayShotPos = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
+            const targetId = actingPile.id
+            const deadline = Date.now() + 5000
+            let pos = null
+            while (Date.now() < deadline) {
+              pos = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, targetId)
+              if (pos?.inFrustum) break
+              await page.waitForTimeout(120)
+            }
+            expect(pos?.inFrustum, `Actively sprayed pile ${targetId} stayed off-screen for 5s`).toBe(true)
+            sprayShotPos = pos
             await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-compost-spray.png`) })
           }
         }
@@ -142,15 +150,17 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
     })
     await page.locator('[data-testid="choice-option-compost"]').click({ force: true })
     await page.locator('[data-testid="confirm-choice-button"]').click({ force: true })
+    let actNegId = null
     for (let i = 0; i < 40; i++) {
       const tour = await page.evaluate(() => window.__wes_debug?.getPileTourState?.() || null)
-      if (tour?.piles?.some((p) => p.status === 'acting')) break
+      const act = tour?.piles?.find((p) => p.status === 'acting')
+      if (act) { actNegId = act.id; break }
       await page.waitForTimeout(250)
     }
     await page.waitForTimeout(250)
     const shotPath = path.join('tests/screenshots', 'r12-compost-neg-ctrl.png')
-    const pileScreen = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
     await page.screenshot({ path: shotPath })
+    const pileScreen = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, actNegId)
     expect(pileScreen).toBeTruthy()
     const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
     const sprayPixels = countMatchingPixelsNear(shotPath, pileScreen.x, pileScreen.y, radiusPx, isSprayMistPixel)

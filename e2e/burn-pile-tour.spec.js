@@ -88,8 +88,18 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
 
       if (!tookTorchShot && snap.tour?.piles?.[0]?.status === 'acting' && snap.ignited.length >= 1) {
         tookTorchShot = true
-        await page.waitForTimeout(150)
-        torchShotPileScreen = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
+        const litId = snap.ignited[snap.ignited.length - 1]
+        const deadline = Date.now() + 5000
+        let pos = null
+        let prevPos = null
+        while (Date.now() < deadline) {
+          pos = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, litId)
+          if (pos?.inFrustum && prevPos && Math.hypot(pos.x - prevPos.x, pos.y - prevPos.y) <= 12) break
+          prevPos = pos
+          await page.waitForTimeout(120)
+        }
+        expect(pos?.inFrustum, `Most recently lit pile ${litId} stayed off-screen for 5s`).toBe(true)
+        torchShotPileScreen = pos
         await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1.png`) })
       }
 
@@ -145,14 +155,14 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
     })
     await page.locator('[data-testid="choice-option-burn"]').click({ force: true })
     await page.locator('[data-testid="confirm-choice-button"]').click({ force: true })
+    let litNegId = null
     for (let i = 0; i < 40; i++) {
       const ignited = await page.evaluate(() => window.__wes_debug?.getIgnitedPiles?.() || [])
-      if (ignited.length >= 1) break
+      if (ignited.length >= 1) { litNegId = ignited[ignited.length - 1]; break }
       await page.waitForTimeout(250)
     }
-    await page.waitForTimeout(250)
     const shotPath = path.join('tests/screenshots', 'r12-burn-neg-ctrl.png')
-    const pileScreen = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
+    const pileScreen = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, litNegId)
     await page.screenshot({ path: shotPath })
     expect(pileScreen).toBeTruthy()
     const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))

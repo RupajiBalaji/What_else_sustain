@@ -69,7 +69,7 @@ export default function CompostSprayEffect() {
         p.y += p.vy * delta
         p.z += p.vz * delta
         const prog = Math.min(1, p.life / p.maxLife)
-        const scale = 0.09 + prog * 0.18
+        const scale = 0.22 + prog * 0.28
         _mistDummy.position.set(p.x, p.y, p.z)
         _mistDummy.scale.set(scale, scale, scale)
       } else {
@@ -106,9 +106,9 @@ export default function CompostSprayEffect() {
       >
         <sphereGeometry args={[0.3, 6, 6]} />
         <meshBasicMaterial
-          color="#00E5FF"
+          color="#26F0FF"
           transparent
-          opacity={0.75}
+          opacity={0.9}
           depthWrite={false}
         />
       </instancedMesh>

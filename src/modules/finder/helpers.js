@@ -1,5 +1,5 @@
 import { getRecommendedAreas } from '../../core/roles.js'
-import { getQuestions, getMistakes, getSim, formatFigureDisplay } from '../../content/index.js'
+import { getQuestions, getMistakes, getSim, hasSim, formatFigureDisplay } from '../../content/index.js'
 
 export function pickLang(localized, language = 'en') {
   if (!localized) return ''
@@ -70,8 +70,8 @@ export function renderTextWithFigure(localizedText, figure, language = 'en') {
 export function isMistakePlayable(mistake) {
   if (!mistake?.simulation) return false
   if (mistake.simulation.tier === '3d') return true
-  if (mistake.simulation.tier === 'mini') {
-    return Boolean(getSim(mistake.simulation.ref))
+  if (mistake.simulation.tier === 'mini' || mistake.simulation.tier === 'card') {
+    return Boolean(getSim(mistake.simulation.ref) || hasSim(mistake.simulation.ref || mistake.id))
   }
   return false
 }

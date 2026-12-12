@@ -89,6 +89,13 @@ export async function loadSim(ref) {
 }
 
 /**
+ * Returns true if a MiniSimSpec loader exists for ref.
+ */
+export function hasSim(ref) {
+  return Boolean(ref && (cachedSims.has(ref) || SIM_LOADERS[ref]))
+}
+
+/**
  * Returns cached MiniSimSpec by ref (or null if not yet loaded).
  */
 export function getSim(ref) {

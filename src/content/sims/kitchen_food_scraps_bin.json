@@ -1,0 +1,87 @@
+{
+  "id": "kitchen_food_scraps_bin",
+  "mistakeId": "kitchen_food_scraps_bin",
+  "scene": {
+    "preset": "kitchen",
+    "before": {
+      "en": "Vegetable peels and leftover scraps sit on the kitchen counter beside one mixed bin.",
+      "te": "వంటగదిలో కూరగాయల తొక్కలు మరియు మిగిలిన ఆహారం ఒకే చెత్త డబ్బా పక్కన ఉన్నాయి.",
+      "hi": "रसोई में सब्जियों के छिलके और बचा हुआ खाना एक मिले कचरे के डिब्बे के पास रखे हैं।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "See how sorting wet scraps changes bin odour and soil recovery.",
+      "te": "తడి చెత్తను వేరు చేయడం వల్ల వాసన మరియు నేల పోషకాలు ఎలా మారతాయో చూడండి.",
+      "hi": "गीले कचरे को अलग करने से बदबू और मिट्टी की उर्वरता कैसे बदलती है, देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "soil_recovery", "label": { "en": "Organic recovery", "te": "సేంద్రీయ పునరుద్ధరణ", "hi": "जैविक पुनर्प्राप्ति", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "bin_odour", "label": { "en": "Bin cleanliness", "te": "డబ్బా శుభ్రత", "hi": "डिब्बे की सफाई", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Daily convenience", "te": "రోజువారీ సౌకర్యం", "hi": "दैनिक सुविधा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_scraps_mixed_bin",
+      "kind": "mistake",
+      "label": { "en": "Drop wet food scraps into the mixed dry bin", "te": "తడి ఆహార వ్యర్థాలను పొడి చెత్తతో కలిపి వేయండి", "hi": "गीले खाने के कचरे को सूखे कचरे के डिब्बे में डालें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "food_waste_pile", "caption": { "en": "Wet scraps soak paper and plastic in the same bag.", "te": "తడి చెత్త అదే సంచిలోని కాగితం, ప్లాస్టిక్‌ను తడుపుతుంది.", "hi": "गीला कचरा उसी थैले में कागज और प्लास्टिक को भिगो देता है।", "needs_review": true } },
+        { "atMs": 2000, "effect": "bin_mixed_pile", "caption": { "en": "Mixed waste rots together and cannot be easily recycled.", "te": "కలిసిన చెత్త కుళ్ళిపోయి రీసైక్లింగ్‌కు పనికిరాకుండా పోతుంది.", "hi": "मिला कचरा सड़ जाता है और रीसायकल नहीं हो पाता।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Wet scraps spoil dry recyclables and rot inside landfill piles.", "te": "తడి చెత్త పొడి రీసైక్లబుల్స్‌ను పాడుచేసి చెత్త కుప్పల్లో కుళ్ళిపోతుంది.", "hi": "गीला कचरा सूखे सामान को खराब कर देता है और ढेर में सड़ता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "soil_recovery", "level": "much_worse" },
+          { "meterId": "bin_odour", "level": "worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_home_compost",
+      "kind": "alternative",
+      "effort": "medium",
+      "cost": "low",
+      "label": { "en": "Compost peels and scraps in a covered pot or pit", "te": "తొక్కలు, ఆహార వ్యర్థాలను మూత ఉన్న కుండ లేదా గుంటలో కంపోస్ట్ చేయండి", "hi": "छिलकों और बचे खाने को ढके मटके या गड्ढे में खाद बनाएं", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "compost_heap", "caption": { "en": "Scraps break down with dry leaves into dark compost.", "te": "ఎండు ఆకులతో కలిసి వ్యర్థాలు మంచి కంపోస్ట్‌గా మారతాయి.", "hi": "सूखे पत्तों के साथ कचरा उपजाऊ खाद में बदलता है।", "needs_review": true } },
+        { "atMs": 2000, "effect": "sprout", "caption": { "en": "Plants gain nutrients while the main bin stays dry.", "te": "మొక్కలకు పోషకాలు అందుతాయి, ప్రధాన డబ్బా పొడిగా ఉంటుంది.", "hi": "पौधों को पोषण मिलता है और मुख्य डिब्बा सूखा रहता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Composting turns kitchen scraps into useful soil food.", "te": "కంపోస్టింగ్ వంటగది వ్యర్థాలను నేలకు ఉపయోగపడే ఎరువుగా మారుస్తుంది.", "hi": "कम्पोस्टिंग रसोई के कचरे को मिट्टी के लिए उपयोगी खाद बनाती है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "soil_recovery", "level": "much_better" },
+          { "meterId": "bin_odour", "level": "better" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_separate_wet_bin",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Keep a small covered wet bin for municipal collection", "te": "మున్సిపల్ సేకరణ కోసం మూత ఉన్న చిన్న తడి చెత్త డబ్బాను ఉంచండి", "hi": "नगर संग्रह के लिए अलग ढका हुआ गीला डिब्बा रखें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bin_sorted", "caption": { "en": "Wet scraps stay separate from dry paper and bottles.", "te": "తడి చెత్త పొడి కాగితం, బాటిళ్ల నుండి వేరుగా ఉంటుంది.", "hi": "गीला कचरा सूखे कागज और बोतलों से अलग रहता है।", "needs_review": true } },
+        { "atMs": 2000, "effect": "sprout", "caption": { "en": "Municipal composters can process clean organic waste.", "te": "శుభ్రమైన సేంద్రీయ వ్యర్థాలను సులభంగా కంపోస్ట్ చేయవచ్చు.", "hi": "साफ जैविक कचरे से आसानी से खाद बनाई जा सकती है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Keeping wet waste separate protects dry recyclables and reduces odour.", "te": "తడి చెత్తను వేరుగా ఉంచడం వల్ల పొడి చెత్త పాడవదు, వాసన తగ్గుతుంది.", "hi": "गीले कचरे को अलग रखने से सूखा कचरा सुरक्षित रहता है और बदबू घटती है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "soil_recovery", "level": "better" },
+          { "meterId": "bin_odour", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will keep kitchen wet scraps separate from dry waste every day.",
+    "te": "నేను ప్రతిరోజూ వంటగది తడి చెత్తను పొడి చెత్త నుండి వేరుగా ఉంచుతాను.",
+    "hi": "मैं रोज़ रसोई का गीला कचरा सूखे कचरे से अलग रखूंगा।",
+    "needs_review": true
+  }
+}

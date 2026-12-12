@@ -1,0 +1,85 @@
+{
+  "id": "kitchen_overcooking",
+  "mistakeId": "kitchen_overcooking",
+  "scene": {
+    "preset": "kitchen",
+    "before": {
+      "en": "Cooking a large extra portion without checking who is eating at home.",
+      "te": "ఇంట్లో ఎవరు తింటారో చూసుకోకుండా ఎక్కువ ఆహారం వండుతున్నారు.",
+      "hi": "घर पर कौन खाएगा यह देखे बिना अधिक मात्रा में खाना पकाया जा रहा है।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "Compare wasted food and cooking fuel when portions match household needs.",
+      "te": "ఇంటి అవసరానికి తగినంత వండితే ఆహార వ్యర్థం, ఇంధనం ఎలా ఆదా అవుతాయో చూడండి.",
+      "hi": "जरूरत के अनुसार पकाने पर खाने और ईंधन की बचत कैसे होती है, देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "food_saved", "label": { "en": "Food saved", "te": "ఆదా అయిన ఆహారం", "hi": "बचाया गया भोजन", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "fuel_use", "label": { "en": "Cooking fuel efficiency", "te": "వంట ఇంధన ఆదా", "hi": "ईंधन की बचत", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Daily convenience", "te": "రోజువారీ సౌకర్యం", "hi": "दैनिक सुविधा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_cook_excess",
+      "kind": "mistake",
+      "label": { "en": "Cook extra by habit and throw leftovers away later", "te": "అలవాటుగా ఎక్కువ వండి మిగిలినది తర్వాత పారేయండి", "hi": "आदतन ज्यादा पकाएं और बचा खाना बाद में फेंक दें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "food_waste_pile", "caption": { "en": "Uneaten dishes spoil in warm weather and end up in the bin.", "te": "తినని వంటకాలు వేడికి చెడిపోయి చెత్త డబ్బాలో పడతాయి.", "hi": "न खाया गया खाना गर्मी में खराब होकर डिब्बे में जाता है।", "needs_review": true } },
+        { "atMs": 2000, "effect": "bin_fill", "caption": { "en": "Water, labour, and cooking fuel used to grow and cook it are lost.", "te": "దానిని పండించడానికి, వండడానికి వాడిన నీరు, శ్రమ, ఇంధనం వృథా అవుతాయి.", "hi": "उसे उगाने और पकाने में लगा पानी, मेहनत और ईंधन बेकार जाता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Repeatedly cooking too much wastes food, water, and kitchen fuel.", "te": "తరచుగా ఎక్కువ వండడం వల్ల ఆహారం, నీరు, ఇంధనం వృథా అవుతాయి.", "hi": "बार-बार ज्यादा पकाने से भोजन, पानी और ईंधन की बर्बादी होती है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "food_saved", "level": "much_worse" },
+          { "meterId": "fuel_use", "level": "worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_measure_portions",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Measure dry grain with a cup matched to who is eating", "te": "తినేవారి సంఖ్యకు తగినట్లు కప్పుతో కొలిచి వండండి", "hi": "खाने वालों के अनुसार कप से नापकर पकाएं", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "sprout", "caption": { "en": "Simple portioning leaves plates clean with little waste.", "te": "సరైన కొలతతో వండితే వ్యర్థం చాలా తక్కువగా ఉంటుంది.", "hi": "सही नाप से पकाने पर खाना कम बचता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Measuring portions cuts food waste and saves cooking fuel.", "te": "కొలత ప్రకారం వండడం ఆహార వ్యర్థాన్ని తగ్గించి ఇంధనాన్ని ఆదా చేస్తుంది.", "hi": "नापकर पकाने से भोजन की बर्बादी घटती है और ईंधन बचता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "food_saved", "level": "much_better" },
+          { "meterId": "fuel_use", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_store_leftovers",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Cool and refrigerate extras promptly for the next meal", "te": "మిగిలిన ఆహారాన్ని చల్లార్చి తదుపరి భోజనానికి ఫ్రిజ్‌లో ఉంచండి", "hi": "बचे खाने को ठंडा करके अगले भोजन के लिए फ्रिज में रखें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "compost_heap", "caption": { "en": "Planned leftovers save time and avoid throwing good food.", "te": "మిగిలిన ఆహారాన్ని జాగ్రత్తగా వాడడం వల్ల సమయం, ఆహారం ఆదా అవుతాయి.", "hi": "बचे खाने का सही उपयोग समय और भोजन दोनों बचाता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Safe storage turns extra portions into a ready next meal.", "te": "సురక్షితంగా నిల్వ చేయడం వల్ల మిగిలిన ఆహారం మరుసటి భోజనంగా ఉపయోగపడుతుంది.", "hi": "सही भंडारण से बचा खाना अगले भोजन में काम आ जाता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "food_saved", "level": "better" },
+          { "meterId": "fuel_use", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will check household portions before cooking and store safe leftovers.",
+    "te": "నేను వండే ముందు అవసరాన్ని చూసి, మిగిలిన ఆహారాన్ని జాగ్రత్తగా వాడతాను.",
+    "hi": "मैं पकाने से पहले मात्रा देखूंगा और बचे खाने को सुरक्षित रखूंगा।",
+    "needs_review": true
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "id": "power_standby",
+  "mistakeId": "power_standby",
+  "scene": {
+    "preset": "living_room",
+    "before": {
+      "en": "The television, set-top box, and phone chargers stay switched on at the wall overnight.",
+      "te": "టీవీ, సెట్-టాప్ బాక్స్, ఫోన్ ఛార్జర్లు రాత్రంతా గోడ స్విచ్ ఆన్‌లో ఉన్నాయి.",
+      "hi": "टीवी, सेट-टॉप बॉक्स और फोन चार्जर रात भर दीवार के स्विच पर चालू हैं।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "See how switching off at the wall socket changes standby power draw.",
+      "te": "గోడ స్విచ్ ఆపడం వల్ల స్టాండ్‌బై విద్యుత్ వినియోగం ఎలా మారుతుందో చూడండి.",
+      "hi": "दीवार का स्विच बंद करने से स्टैंडबाय बिजली की खपत कैसे बदलती है, देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "power_saved", "label": { "en": "Electricity saved", "te": "విద్యుత్ ఆదా", "hi": "बिजली की बचत", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "grid_load", "label": { "en": "Grid & emissions", "te": "గ్రిడ్ భారం", "hi": "ग्रिड भार", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Daily convenience", "te": "రోజువారీ సౌకర్యం", "hi": "दैनिक सुविधा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_leave_standby",
+      "kind": "mistake",
+      "label": { "en": "Use only the remote and leave wall switches on all night", "te": "రిమోట్‌తో మాత్రమే ఆపి రాత్రంతా గోడ స్విచ్‌లు ఆన్‌లో ఉంచండి", "hi": "केवल रिमोट से बंद करें और रात भर दीवार के स्विच चालू रखें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "standby_glow", "caption": { "en": "Indicator lights stay lit and adapters draw quiet standby power.", "te": "ఇండికేటర్ లైట్లు వెలుగుతూ నిశ్శబ్దంగా విద్యుత్‌ను వాడుతూ ఉంటాయి.", "hi": "इंडिकेटर लाइट जलती रहती है और एडाप्टर लगातार बिजली खींचते रहते हैं।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Idle appliances on standby draw steady electricity all night.", "te": "స్టాండ్‌బైలో ఉన్న పరికరాలు రాత్రంతా నిరంతరం విద్యుత్ వాడతాయి.", "hi": "स्टैंडबाय पर रखे उपकरण रात भर बिजली खर्च करते रहते हैं।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "power_saved", "level": "much_worse" },
+          { "meterId": "grid_load", "level": "worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_wall_switch_off",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Flip off the wall socket switch before sleeping", "te": "పడుకునే ముందు గోడ సాకెట్ స్విచ్ ఆపండి", "hi": "सोने से पहले दीवार के सॉकेट का स्विच बंद करें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "plug_pull", "caption": { "en": "Cutting power at the wall stops overnight standby draw.", "te": "గోడ వద్ద స్విచ్ ఆపడం వల్ల రాత్రి స్టాండ్‌బై వినియోగం ఆగుతుంది.", "hi": "दीवार पर स्विच बंद करने से रात की स्टैंडबाय खपत रुकती है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Switching off at the wall stops silent overnight power waste.", "te": "గోడ స్విచ్ ఆపడం వల్ల రాత్రిపూట నిశ్శబ్ద విద్యుత్ వృథా ఆగుతుంది.", "hi": "दीवार का स्विच बंद करने से रात की अनावश्यक बिजली खपत रुकती है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "power_saved", "level": "much_better" },
+          { "meterId": "grid_load", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_power_strip",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "medium",
+      "label": { "en": "Group entertainment plugs on a single switched strip", "te": "పరికరాలన్నింటినీ ఒకే స్విచ్ ఉన్న పవర్ స్ట్రిప్‌కు కలపండి", "hi": "सभी प्लग को एक ही स्विच वाली पावर स्ट्रिप से जोड़ें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "plug_pull", "caption": { "en": "One flick turns off the whole media corner at night.", "te": "ఒక్క స్విచ్ ఆపితే అన్ని పరికరాలు ఒకేసారి ఆగిపోతాయి.", "hi": "एक स्विच बंद करने से सभी उपकरण एक साथ बंद हो जाते हैं।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "A switched strip makes nightly shutoff quick and consistent.", "te": "స్విచ్ ఉన్న పవర్ స్ట్రిప్ వల్ల రాత్రి ఆపడం చాలా సులభమవుతుంది.", "hi": "स्विच वाली स्ट्रिप से रात में बिजली बंद करना आसान हो जाता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "power_saved", "level": "much_better" },
+          { "meterId": "grid_load", "level": "better" },
+          { "meterId": "household_ease", "level": "much_better" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will switch off idle chargers and television sockets at the wall before sleep.",
+    "te": "నేను పడుకునే ముందు ఖాళీ ఛార్జర్లు, టీవీ సాకెట్లను గోడ వద్ద ఆపుతాను.",
+    "hi": "मैं सोने से पहले खाली चार्जर और टीवी के सॉकेट दीवार से बंद करूंगा।",
+    "needs_review": true
+  }
+}

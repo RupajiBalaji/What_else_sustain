@@ -1,0 +1,84 @@
+{
+  "id": "waste_burning_leaves_garbage",
+  "mistakeId": "waste_burning_leaves_garbage",
+  "scene": {
+    "preset": "yard_street",
+    "before": {
+      "en": "Fallen dry leaves and mixed household sweepings are gathered in a roadside heap.",
+      "te": "రాలిన ఎండు ఆకులు మరియు ఇంటి ఊడ్చిన చెత్తను రోడ్డు పక్కన కుప్పగా వేశారు.",
+      "hi": "गिरे सूखे पत्ते और घर का झाड़ा हुआ कचरा सड़क किनारे ढेर में जमा है।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "Compare open smoke in the street with mulching or composting dry leaves.",
+      "te": "వీధిలో పొగకు బదులుగా ఆకులను మల్చింగ్ లేదా కంపోస్ట్ చేయడం వల్ల కలిగే మార్పు చూడండి.",
+      "hi": "गली में खुले धुएं के बजाय पत्तों की मल्चिंग या खाद बनाने का अंतर देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "street_air", "label": { "en": "Street air quality", "te": "వీధి గాలి నాణ్యత", "hi": "गली की हवा", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "soil_health", "label": { "en": "Garden soil cover", "te": "నేల ఆరోగ్యం", "hi": "मिट्टी की सेहत", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Daily convenience", "te": "రోజువారీ సౌకర్యం", "hi": "दैनिक सुविधा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_burn_leaves_heap",
+      "kind": "mistake",
+      "label": { "en": "Set fire to the leaf and wrapper heap to clear it quickly", "te": "త్వరగా శుభ్రం చేయడానికి ఆకులు, కవర్ల కుప్పకు నిప్పు పెట్టండి", "hi": "जल्दी साफ करने के लिए पत्तों और कचरे के ढेर में आग लगा दें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "smoke_rise", "caption": { "en": "Low smouldering fire sends thick smoke directly into nearby homes.", "te": "తక్కువ మంట నుండి వచ్చే దట్టమైన పొగ పక్క ఇళ్లలోకి నేరుగా వెళ్తుంది.", "hi": "धीमी सुलगती आग का घना धुआं सीधे आसपास के घरों में जाता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Burning leaves and wrappers fills street air with irritating smoke at breathing height.", "te": "ఆకులు, కవర్లు కాల్చడం వల్ల శ్వాస తీసుకునే ఎత్తులోనే వీధి గాలిలో పొగ నిండుతుంది.", "hi": "पत्ते और कचरा जलाने से सांस लेने की ऊंचाई पर ही हवा में धुआं भर जाता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "street_air", "level": "much_worse" },
+          { "meterId": "soil_health", "level": "worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_compost_leaves",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Pile clean dry leaves under trees or in a leaf compost corner", "te": "శుభ్రమైన ఎండు ఆకులను చెట్ల కింద లేదా కంపోస్ట్ మూలలో వేయండి", "hi": "साफ सूखे पत्तों को पेड़ों के नीचे या खाद के कोने में डालें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "compost_heap", "caption": { "en": "Leaves shade soil, hold moisture, and break down naturally.", "te": "ఆకులు నేలకు నీడనిచ్చి తేమను నిలుపుతూ సహజంగా కుళ్ళిపోతాయి.", "hi": "पत्ते मिट्टी को ढकते हैं, नमी बचाते हैं और प्राकृतिक रूप से खाद बनते हैं।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Leaf mulch protects tree roots and keeps neighbourhood air clear.", "te": "ఆకుల మల్చింగ్ చెట్ల వేళ్లను రక్షిస్తూ వీధి గాలిని శుభ్రంగా ఉంచుతుంది.", "hi": "पत्तों की मल्चिंग जड़ों की रक्षा करती है और हवा को साफ रखती है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "street_air", "level": "much_better" },
+          { "meterId": "soil_health", "level": "much_better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_sort_non_leaf",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Separate plastic wrappers from leaves for dry collection", "te": "ఆకుల నుండి ప్లాస్టిక్ కవర్లను వేరు చేసి పొడి చెత్త సేకరణకు ఇవ్వండి", "hi": "पत्तों से प्लास्टिक रैपर अलग करके सूखे कचरे के संग्रह को दें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bin_sorted", "caption": { "en": "Wrappers go to dry collection instead of smouldering in the street.", "te": "కవర్లు వీధిలో కాలకుండా పొడి చెత్త సేకరణలోకి వెళ్తాయి.", "hi": "रैपर गली में जलने के बजाय सूखे कचरे के संग्रह में जाते हैं।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Sorting out wrappers stops toxic smoke and keeps leaves clean.", "te": "కవర్లను వేరు చేయడం వల్ల విషపూరిత పొగ ఆగి ఆకులు శుభ్రంగా ఉంటాయి.", "hi": "रैपर अलग करने से जहरीला धुआं रुकता है और पत्ते साफ रहते हैं।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "street_air", "level": "much_better" },
+          { "meterId": "soil_health", "level": "better" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will compost or mulch dry leaves and never burn garbage outdoors.",
+    "te": "నేను ఎండు ఆకులను కంపోస్ట్ చేస్తాను, బయట చెత్తను ఎప్పుడూ కాల్చను.",
+    "hi": "मैं सूखे पत्तों से खाद बनाऊंगा और बाहर कचरा कभी नहीं जलाऊंगा।",
+    "needs_review": true
+  }
+}

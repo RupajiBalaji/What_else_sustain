@@ -1,0 +1,84 @@
+{
+  "id": "waste_ewaste_bin",
+  "mistakeId": "waste_ewaste_bin",
+  "scene": {
+    "preset": "bin_area",
+    "before": {
+      "en": "An old swollen phone battery and broken charger sit beside the household bin.",
+      "te": "పాత ఫోన్ బ్యాటరీ, విరిగిన ఛార్జర్ ఇంటి చెత్త డబ్బా పక్కన ఉన్నాయి.",
+      "hi": "एक पुरानी फूली हुई फोन बैटरी और टूटा चार्जर घर के कचरे के डिब्बे के पास रखे हैं।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "See why e-waste needs an authorised drop-off instead of the regular bin.",
+      "te": "సాధారణ డబ్బాకు బదులుగా ఈ-వేస్ట్ సేకరణ కేంద్రం ఎందుకు అవసరమో చూడండి.",
+      "hi": "सामान्य डिब्बे के बजाय ई-कचरा संग्रह केंद्र क्यों जरूरी है, देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "soil_safety", "label": { "en": "Soil & water safety", "te": "నేల, నీటి భద్రత", "hi": "मिट्टी व जल सुरक्षा", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "metal_recovery", "label": { "en": "Safe metal recovery", "te": "సురక్షిత లోహ సేకరణ", "hi": "सुरक्षित धातु पुनर्प्राप्ति", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Home safety", "te": "ఇంటి భద్రత", "hi": "घर की सुरक्षा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_toss_ewaste_bin",
+      "kind": "mistake",
+      "label": { "en": "Drop old batteries and chargers into the regular household bin", "te": "పాత బ్యాటరీలు, ఛార్జర్లను సాధారణ చెత్త డబ్బాలో వేయండి", "hi": "पुरानी बैटरी और चार्जर सामान्य कचरे के डिब्बे में डाल दें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "battery_leak", "caption": { "en": "Crushed batteries can spark in waste trucks or leak heavy metals.", "te": "నలిగిన బ్యాటరీలు చెత్త వాహనాల్లో నిప్పు రగిలించవచ్చు లేదా లోహాలను లీక్ చేయవచ్చు.", "hi": "दबी हुई बैटरी कचरा गाड़ी में आग लगा सकती है या धातु रिसाव कर सकती है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Batteries in regular trash risk collection fires and soil contamination.", "te": "సాధారణ చెత్తలో బ్యాటరీలు వేయడం వల్ల మంటలు, నేల కాలుష్యం ప్రమాదం పెరుగుతుంది.", "hi": "सामान्य कचरे में बैटरी डालने से आग और मिट्टी प्रदूषण का खतरा बढ़ता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "soil_safety", "level": "much_worse" },
+          { "meterId": "metal_recovery", "level": "worse" },
+          { "meterId": "household_ease", "level": "worse" }
+        ]
+      }
+    },
+    {
+      "id": "alt_ewaste_dropoff",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Store dead electronics in a dry box for an e-waste drop-off point", "te": "పాత ఎలక్ట్రానిక్స్‌ను పొడి పెట్టెలో ఉంచి ఈ-వేస్ట్ సేకరణ కేంద్రానికి ఇవ్వండి", "hi": "पुराने इलेक्ट्रॉनिक्स को सूखे डिब्बे में रखकर ई-कचरा केंद्र पर दें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bin_sorted", "caption": { "en": "Authorised recyclers safely recover copper, tin, and battery parts.", "te": "అధికారిక రీసైక్లర్లు రాగి, ఇతర లోహాలను సురక్షితంగా సేకరిస్తారు.", "hi": "अधिकृत रीसायकलर तांबा और बैटरी के हिस्से सुरक्षित रूप से निकालते हैं।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "E-waste drop-off keeps toxic metals out of dumps and recovers valuable parts.", "te": "ఈ-వేస్ట్ కేంద్రాలకు ఇవ్వడం వల్ల విష లోహాలు నేలలో కలవకుండా ఉంటాయి.", "hi": "ई-कचरा केंद्र पर देने से जहरीली धातुएं मिट्टी में नहीं जातीं।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "soil_safety", "level": "much_better" },
+          { "meterId": "metal_recovery", "level": "much_better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_repair_first",
+      "kind": "alternative",
+      "effort": "medium",
+      "cost": "low",
+      "label": { "en": "Check if a local repair shop can fix the cable or device first", "te": "ముందుగా స్థానిక రిపేర్ దుకాణంలో కేబుల్ లేదా పరికరాన్ని సరిచేయగలరేమో చూడండి", "hi": "पहले देखें कि क्या स्थानीय मरम्मत दुकान इसे ठीक कर सकती है", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "plug_pull", "caption": { "en": "Extending device life delays new manufacturing and waste.", "te": "పరికరం జీవితకాలం పెరగడం వల్ల కొత్త వ్యర్థం తగ్గుతుంది.", "hi": "उपकरण की उम्र बढ़ने से नया कचरा कम बनता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Repairing or reusing working parts keeps electronics out of waste streams.", "te": "మరమ్మతు చేయడం వల్ల ఎలక్ట్రానిక్స్ త్వరగా చెత్తగా మారవు.", "hi": "मरम्मत कराने से इलेक्ट्रॉनिक्स जल्दी कचरा नहीं बनते।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "soil_safety", "level": "better" },
+          { "meterId": "metal_recovery", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will store dead batteries and electronics separately for authorised e-waste collection.",
+    "te": "నేను పాత బ్యాటరీలు, ఎలక్ట్రానిక్స్‌ను వేరుగా ఉంచి ఈ-వేస్ట్ సేకరణకు ఇస్తాను.",
+    "hi": "मैं खराब बैटरी और इलेक्ट्रॉनिक्स अलग रखकर अधिकृत ई-कचरा संग्रह को दूंगा।",
+    "needs_review": true
+  }
+}

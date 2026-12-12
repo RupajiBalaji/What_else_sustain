@@ -1,0 +1,84 @@
+{
+  "id": "plastic_bags_mixed",
+  "mistakeId": "plastic_bags_mixed",
+  "scene": {
+    "preset": "yard_street",
+    "before": {
+      "en": "Returning from the market with thin single-use plastic carry bags.",
+      "te": "మార్కెట్ నుండి పలుచని ఒకేసారి వాడే ప్లాస్టిక్ సంచులతో తిరిగి వస్తున్నారు.",
+      "hi": "बाज़ार से पतली सिंगल-यूज़ प्लास्टिक थैलियों के साथ घर लौट रहे हैं।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "See what happens to street drains and bins when cloth bags replace thin film.",
+      "te": "బట్ట సంచులు వాడినప్పుడు వీధి కాలువలు, చెత్త డబ్బాలు ఎలా మారతాయో చూడండి.",
+      "hi": "कपड़े का थैला इस्तेमाल करने पर नालियों और डिब्बों की स्थिति कैसे बदलती है, देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "plastic_waste", "label": { "en": "Plastic litter", "te": "ప్లాస్టిక్ చెత్త", "hi": "प्लास्टिक कचरा", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "drain_flow", "label": { "en": "Drain flow", "te": "కాలువ ప్రవాహం", "hi": "नाली का बहाव", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Daily convenience", "te": "రోజువారీ సౌకర్యం", "hi": "दैनिक सुविधा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_take_thin_bags",
+      "kind": "mistake",
+      "label": { "en": "Take new thin plastic bags at every shop and discard them", "te": "ప్రతి దుకాణంలో కొత్త పలుచని ప్లాస్టిక్ సంచులు తీసుకుని పారేయండి", "hi": "हर दुकान पर नई पतली प्लास्टिक थैली लें और फेंक दें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bin_mixed_pile", "caption": { "en": "Thin bags tear easily and blow into roadside drains.", "te": "పలుచని సంచులు త్వరగా చిరిగి రోడ్డు పక్క కాలువల్లోకి వెళ్తాయి.", "hi": "पतली थैलियां जल्दी फटकर सड़क किनारे नालियों में उड़ जाती हैं।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Thin plastic bags clog drains and are rarely recycled.", "te": "పలుచని ప్లాస్టిక్ సంచులు కాలువలను అడ్డుకుంటాయి, రీసైకిల్ కావు.", "hi": "पतली प्लास्टिक थैलियां नालियां जाम करती हैं और रीसायकल नहीं होतीं।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "plastic_waste", "level": "much_worse" },
+          { "meterId": "drain_flow", "level": "much_worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_cloth_bag",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Keep a folded cloth bag in your pocket or vehicle", "te": "జేబులో లేదా వాహనంలో మడిచిన బట్ట సంచిని ఉంచుకోండి", "hi": "जेब या वाहन में मुड़ा हुआ कपड़े का थैला रखें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bag_reuse", "caption": { "en": "One sturdy cloth bag replaces dozens of thin bags.", "te": "ఒక గట్టి బట్ట సంచి అనేక ప్లాస్టిక్ సంచుల అవసరాన్ని తగ్గిస్తుంది.", "hi": "एक मजबूत कपड़े का थैला कई प्लास्टिक थैलियों की जगह ले लेता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Reusable cloth bags stop thin plastic litter at the source.", "te": "బట్ట సంచులు వాడడం వల్ల ప్లాస్టిక్ చెత్త మూలంలోనే ఆగుతుంది.", "hi": "कपड़े के थैले प्लास्टिक कचरे को शुरू में ही रोक देते हैं।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "plastic_waste", "level": "much_better" },
+          { "meterId": "drain_flow", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_clean_dry_packaging",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Keep clean dry wrappers separate from wet kitchen waste", "te": "శుభ్రమైన పొడి కవర్లను తడి చెత్త నుండి వేరుగా ఉంచండి", "hi": "साफ सूखे रैपर को गीले रसोई कचरे से अलग रखें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bin_sorted", "caption": { "en": "Dry packaging stays clean for municipal recovery.", "te": "పొడి కవర్లు మున్సిపల్ సేకరణకు శుభ్రంగా ఉంటాయి.", "hi": "सूखी पैकेजिंग संग्रह के लिए साफ रहती है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Sorted dry packaging avoids drain clogging and litter.", "te": "వేరు చేసిన పొడి కవర్లు కాలువల్లో చేరకుండా ఉంటాయి.", "hi": "अलग रखी सूखी पैकेजिंग नालियों में नहीं जाती।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "plastic_waste", "level": "better" },
+          { "meterId": "drain_flow", "level": "better" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will carry a reusable cloth bag whenever I shop.",
+    "te": "నేను షాపింగ్ చేసినప్పుడల్లా మళ్లీ వాడే బట్ట సంచిని తీసుకెళ్తాను.",
+    "hi": "मैं खरीदारी करते समय हमेशा कपड़े का थैला साथ ले जाऊंगा।",
+    "needs_review": true
+  }
+}

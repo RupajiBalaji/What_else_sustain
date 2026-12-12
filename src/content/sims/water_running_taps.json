@@ -1,0 +1,84 @@
+{
+  "id": "water_running_taps",
+  "mistakeId": "water_running_taps",
+  "scene": {
+    "preset": "bathroom_tap",
+    "before": {
+      "en": "Brushing or scrubbing dishes while the tap keeps running continuously.",
+      "te": "బ్రష్ చేస్తున్నప్పుడు లేదా గిన్నెలు తోముతున్నప్పుడు నల్లా నిరంతరం నడుస్తోంది.",
+      "hi": "ब्रश करते या बर्तन मांजते समय नल लगातार खुला चल रहा है।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "See how turning off the tap between rinses protects household water supply.",
+      "te": "కడిగే మధ్యలో నల్లా ఆపడం వల్ల ఇంటి నీటి నిల్వ ఎలా ఆదా అవుతుందో చూడండి.",
+      "hi": "कुल्ला या धोने के बीच नल बंद करने से घर का पानी कैसे बचता है, देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "water_saved", "label": { "en": "Household water reserve", "te": "ఇంటి నీటి నిల్వ", "hi": "घरेलू जल बचत", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "pump_energy", "label": { "en": "Pump energy saved", "te": "పంపు విద్యుత్ ఆదా", "hi": "पंप बिजली बचत", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Daily convenience", "te": "రోజువారీ సౌకర్యం", "hi": "दैनिक सुविधा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_leave_tap_running",
+      "kind": "mistake",
+      "label": { "en": "Leave the tap open while scrubbing or brushing", "te": "తోముతున్నప్పుడు లేదా బ్రష్ చేస్తున్నప్పుడు నల్లా తెరిచి ఉంచండి", "hi": "ब्रश करते या मांजते समय नल खुला छोड़ दें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "flow", "caption": { "en": "Clean treated water pours straight down the drain unused.", "te": "శుభ్రమైన నీరు వాడకుండానే నేరుగా కాలువలోకి వెళ్లిపోతుంది.", "hi": "साफ पानी बिना इस्तेमाल हुए सीधे नाली में बह जाता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Leaving taps open drains treated water and forces pumps to run longer.", "te": "నల్లా తెరిచి ఉంచడం వల్ల నీరు వృథా అయి పంపులు ఎక్కువసేపు నడవాల్సి వస్తుంది.", "hi": "नल खुला छोड़ने से साफ पानी बह जाता है और पंप ज्यादा चलता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "water_saved", "level": "much_worse" },
+          { "meterId": "pump_energy", "level": "worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_turn_off_tap",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Close the tap while soaping, scrubbing, or brushing", "te": "సబ్బు రాసేటప్పుడు, బ్రష్ చేసేటప్పుడు నల్లా ఆపండి", "hi": "साबुन लगाते या ब्रश करते समय नल बंद रखें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "tap_close", "caption": { "en": "Water flows only during the brief rinse.", "te": "కడిగే సమయంలో మాత్రమే నీరు వస్తుంది.", "hi": "केवल धोने के समय ही पानी चलता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Closing the tap between rinses saves clean water without extra effort.", "te": "మధ్యలో నల్లా ఆపడం వల్ల అదనపు శ్రమ లేకుండానే నీరు ఆదా అవుతుంది.", "hi": "बीच में नल बंद करने से बिना अतिरिक्त मेहनत के पानी बचता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "water_saved", "level": "much_better" },
+          { "meterId": "pump_energy", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_fix_drip",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Place a mug for rinsing and fix slow washer drips early", "te": "కడగడానికి మగ్గు వాడండి, చుక్కలు పడే నల్లాను త్వరగా సరిచేయండి", "hi": "कुल्ले के लिए मग रखें और टपकते नल को जल्दी ठीक कराएं", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "drip", "caption": { "en": "Catching drips and using a mug keeps daily water use steady.", "te": "చుక్కలను ఆపడం, మగ్గు వాడడం వల్ల నీటి వాడకం నియంత్రణలో ఉంటుంది.", "hi": "टपकन रोकने और मग के उपयोग से पानी की खपत कम होती है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Fixing drips and rinsing with a mug prevents silent daily loss.", "te": "లీకేజీలు సరిచేయడం వల్ల రోజువారీ నీటి నష్టం తగ్గుతుంది.", "hi": "टपकन ठीक करने से रोज़ होने वाला पानी का नुकसान रुकता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "water_saved", "level": "better" },
+          { "meterId": "pump_energy", "level": "better" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will turn off the tap while brushing and scrubbing dishes.",
+    "te": "నేను బ్రష్ చేస్తున్నప్పుడు, గిన్నెలు తోముతున్నప్పుడు నల్లా ఆపుతాను.",
+    "hi": "मैं ब्रश करते और बर्तन मांजते समय नल बंद रखूंगा।",
+    "needs_review": true
+  }
+}

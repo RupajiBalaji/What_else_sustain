@@ -1,6 +1,10 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { auditContent } from '../../../scripts/audit_content.mjs'
+import { validateSimSpec } from '../../../src/content/_schema/index.js'
 import {
   getMistakes,
   getMistake,
@@ -126,4 +130,21 @@ test('end-to-end ranking with real catalog for homemaker, student, and farmer', 
   assert.equal(farmerFindings[0].mistakeId, 'farm_burning_crop_residue')
   assert.equal(farmerFindings[0].level, 'likely')
   assert.ok(!farmerFindings.some((f) => f.mistakeId === 'kitchen_food_scraps_bin'))
+})
+
+test('all 9 non-farm mistakes have a valid qualitative sim spec in src/content/sims', () => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url))
+  const simsDir = path.resolve(__dirname, '../../../src/content/sims')
+  const mistakes = getMistakes()
+  const mistakeIds = new Set(mistakes.map((m) => m.id))
+  const nonFarm = mistakes.filter((m) => m.id !== 'farm_burning_crop_residue')
+  assert.equal(nonFarm.length, 9)
+
+  for (const m of nonFarm) {
+    const filePath = path.join(simsDir, `${m.id}.json`)
+    assert.ok(fs.existsSync(filePath), `Missing sim spec for ${m.id}`)
+    const spec = JSON.parse(fs.readFileSync(filePath, 'utf8'))
+    const res = validateSimSpec(spec, { mistakeIds })
+    assert.equal(res.ok, true, `Invalid sim spec ${m.id}: ${res.errors.join('; ')}`)
+  }
 })

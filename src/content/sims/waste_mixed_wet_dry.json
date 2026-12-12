@@ -1,0 +1,84 @@
+{
+  "id": "waste_mixed_wet_dry",
+  "mistakeId": "waste_mixed_wet_dry",
+  "scene": {
+    "preset": "bin_area",
+    "before": {
+      "en": "Kitchen peels, dry paper, and plastic packets are heading into a single bin.",
+      "te": "వంటగది తొక్కలు, పొడి కాగితం, ప్లాస్టిక్ కవర్లు ఒకే డబ్బాలోకి వెళ్తున్నాయి.",
+      "hi": "रसोई के छिलके, सूखा कागज और प्लास्टिक पैकेट एक ही डिब्बे में जा रहे हैं।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "See how sorting wet and dry waste keeps materials clean for recovery.",
+      "te": "తడి, పొడి చెత్తను వేరు చేయడం వల్ల పదార్థాలు రీసైక్లింగ్‌కు ఎలా ఉపయోగపడతాయో చూడండి.",
+      "hi": "गीले और सूखे कचरे को अलग रखने से रीसायकल कैसे आसान होता है, देखें।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    { "id": "recovery_rate", "label": { "en": "Material recovery", "te": "పదార్థాల పునరుద్ధరణ", "hi": "सामग्री की रीसायकल", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "dump_load", "label": { "en": "Dumpsite burden", "te": "డంపింగ్ భారం", "hi": "डंपिंग बोझ", "needs_review": true }, "basis": "game_estimate" },
+    { "id": "household_ease", "label": { "en": "Daily convenience", "te": "రోజువారీ సౌకర్యం", "hi": "दैनिक सुविधा", "needs_review": true }, "basis": "game_estimate" }
+  ],
+  "choices": [
+    {
+      "id": "choice_mix_all_waste",
+      "kind": "mistake",
+      "label": { "en": "Throw wet scraps and dry recyclables into one mixed bag", "te": "తడి చెత్తను, పొడి చెత్తను ఒకే సంచిలో కలిపి వేయండి", "hi": "गीले और सूखे कचरे को एक ही थैले में मिलाकर फेंकें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bin_mixed_pile", "caption": { "en": "Food moisture spoils cardboard and clean plastic.", "te": "ఆహార తేమ వల్ల కార్డ్‌బోర్డ్, ప్లాస్టిక్ పాడైపోతాయి.", "hi": "खाने की नमी से गत्ता और साफ प्लास्टिक खराब हो जाता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Mixed waste turns recoverable paper and plastic into rotting landfill.", "te": "కలిపిన చెత్త వల్ల రీసైకిల్ అయ్యే కాగితం, ప్లాస్టిక్ కూడా కుళ్ళిపోతాయి.", "hi": "मिला कचरा कागज और प्लास्टिक को भी सड़ने वाले ढेर में बदल देता है।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "recovery_rate", "level": "much_worse" },
+          { "meterId": "dump_load", "level": "much_worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_twin_bins",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Keep separate wet and dry bins in the kitchen", "te": "వంటగదిలో తడి చెత్తకు, పొడి చెత్తకు వేరు డబ్బాలు ఉంచండి", "hi": "रसोई में गीले और सूखे कचरे के लिए अलग डिब्बे रखें", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bin_sorted", "caption": { "en": "Dry paper and plastic stay clean while wet scraps stay covered.", "te": "పొడి కాగితం, ప్లాస్టిక్ శుభ్రంగా ఉండి తడి చెత్త మూతలో ఉంటుంది.", "hi": "सूखा कागज व प्लास्टिक साफ रहता है और गीला कचरा अलग रहता है।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Segregating at home lets both composters and recyclers work safely.", "te": "ఇంట్లోనే వేరు చేయడం వల్ల కంపోస్టింగ్, రీసైక్లింగ్ సురక్షితంగా జరుగుతాయి.", "hi": "घर पर अलग करने से खाद और रीसायकल दोनों सुरक्षित रूप से हो पाते हैं।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "recovery_rate", "level": "much_better" },
+          { "meterId": "dump_load", "level": "much_better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_rinse_packets",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": { "en": "Rinse food packets briefly before putting them in dry waste", "te": "ఆహార ప్యాకెట్లను పొడి చెత్తలో వేసే ముందు ఒకసారి కడిగి ఆరబెట్టండి", "hi": "खाने के पैकेट सूखे कचरे में डालने से पहले हल्का धोकर सुखाएं", "needs_review": true },
+      "steps": [
+        { "atMs": 0, "effect": "bag_reuse", "caption": { "en": "Clean dry packets stay free of smell and pests.", "te": "శుభ్రమైన పొడి ప్యాకెట్లు వాసన, పురుగులు లేకుండా ఉంటాయి.", "hi": "साफ सूखे पैकेट बिना बदबू और कीड़ों के रहते हैं।", "needs_review": true } }
+      ],
+      "outcome": {
+        "summary": { "en": "Clean dry packets keep the dry bin hygienic and recoverable.", "te": "శుభ్రమైన పొడి ప్యాకెట్లు పొడి డబ్బాను శుభ్రంగా ఉంచుతాయి.", "hi": "साफ सूखे पैकेट सूखे डिब्बे को स्वच्छ और रीसायकल योग्य रखते हैं।", "needs_review": true },
+        "meterEffects": [
+          { "meterId": "recovery_rate", "level": "better" },
+          { "meterId": "dump_load", "level": "better" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will sort wet kitchen scraps and clean dry waste into separate bins.",
+    "te": "నేను తడి వంటగది చెత్తను, శుభ్రమైన పొడి చెత్తను వేరువేరు డబ్బాల్లో వేస్తాను.",
+    "hi": "मैं गीले रसोई कचरे और साफ सूखे कचरे को अलग-अलग डिब्बों में रखूंगा।",
+    "needs_review": true
+  }
+}

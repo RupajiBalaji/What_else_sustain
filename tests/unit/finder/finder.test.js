@@ -7,7 +7,7 @@ import {
   renderTextWithFigure,
   isMistakePlayable,
 } from '../../../src/modules/finder/helpers.js'
-import { getMistake, getQuestions } from '../../../src/content/index.js'
+import { getMistake, loadQuestions } from '../../../src/content/index.js'
 
 test('finder strings: en, te, hi have 100% key parity', () => {
   const enKeys = Object.keys(FINDER_STRINGS.en).sort()
@@ -22,19 +22,20 @@ test('finder strings: en, te, hi have 100% key parity', () => {
   }
 })
 
-test('getQuestionsForRole: filters by role and orders by recommendedArea', () => {
-  const farmerQs = getQuestionsForRole('farmer')
+test('getQuestionsForRole: filters by role and orders by recommendedArea', async () => {
+  const allQuestions = await loadQuestions()
+  const farmerQs = getQuestionsForRole('farmer', allQuestions)
   assert.ok(farmerQs.length >= 8)
   assert.equal(farmerQs[0].area, 'farm')
 
-  const homemakerQs = getQuestionsForRole('homemaker')
+  const homemakerQs = getQuestionsForRole('homemaker', allQuestions)
   assert.ok(homemakerQs.length >= 8)
   assert.equal(homemakerQs[0].area, 'kitchen')
   assert.ok(!homemakerQs.some((q) => q.area === 'farm'))
 })
 
-test('getSelectedOptionLabels: returns chosen option labels for becauseQuestionIds', () => {
-  const qs = getQuestions()
+test('getSelectedOptionLabels: returns chosen option labels for becauseQuestionIds', async () => {
+  const qs = await loadQuestions()
   const labels = getSelectedOptionLabels(['q01_kitchen_peels'], { q01_kitchen_peels: 'q01_opt_mixed' }, qs, 'en')
   assert.deepEqual(labels, ['Into the same bin as wrappers and dust'])
 })

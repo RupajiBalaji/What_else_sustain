@@ -18,7 +18,6 @@ const FindMyMistakes = lazy(() => import('./modules/finder/index.js').then((m) =
 const MistakeDetail = lazy(() => import('./modules/finder/index.js').then((m) => ({ default: m.MistakeDetail })))
 const PrivacyModal = lazy(() => import('./components/PrivacyModal').then((m) => ({ default: m.PrivacyModal })))
 import { loadUserProfile, clearUserProfile, logSessionEvent } from './utils/profileStorage'
-import { getMistake, getSim } from './content/index.js'
 
 // Lite Mode (2D Cartoon Map & Playable Scenarios — lazy-loaded only when Lite mode is active)
 const VillageMapHome = lazy(() => import('./game/VillageMapHome'))
@@ -238,7 +237,8 @@ function MainContent() {
     )
   }
 
-  const handleSeeIt = (mistakeId) => {
+  const handleSeeIt = async (mistakeId) => {
+    const { getMistake, getSim } = await import('./content/index.js')
     const m = getMistake(mistakeId)
     if (!m?.simulation) return
     if (m.simulation.tier === '3d') {

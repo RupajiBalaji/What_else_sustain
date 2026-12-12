@@ -13,7 +13,8 @@ import wasteMixed from './mistakes/waste_mixed_wet_dry.json' with { type: 'json'
 import wasteBurningLeaves from './mistakes/waste_burning_leaves_garbage.json' with { type: 'json' }
 import wasteEwaste from './mistakes/waste_ewaste_bin.json' with { type: 'json' }
 import farmBurning from './mistakes/farm_burning_crop_residue.json' with { type: 'json' }
-import questionsData from './questions/questions.json' with { type: 'json' }
+
+let cachedQuestions = null
 
 const MISTAKES = [
   kitchenFoodScraps,
@@ -39,8 +40,15 @@ export function getMistake(id) {
   return MISTAKES_BY_ID.get(id) || null
 }
 
+export async function loadQuestions() {
+  if (cachedQuestions) return cachedQuestions
+  const mod = await import('./questions/questions.json', { with: { type: 'json' } })
+  cachedQuestions = mod.default || mod
+  return cachedQuestions
+}
+
 export function getQuestions() {
-  return questionsData
+  return cachedQuestions || []
 }
 
 export function getSources() {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { rankFindings } from '../../core/ranking.js'
-import { getMistakes } from '../../content/index.js'
+import { getMistakes, loadQuestions } from '../../content/index.js'
 import { getStrings } from './strings'
 import {
   pickLang,
@@ -28,7 +28,18 @@ export default function FindMyMistakes({
 }) {
   const str = getStrings(language)
   const allMistakes = useMemo(() => getMistakes(), [])
-  const questions = useMemo(() => getQuestionsForRole(role), [role])
+  const [allQuestions, setAllQuestions] = useState([])
+  const questions = useMemo(() => getQuestionsForRole(role, allQuestions), [role, allQuestions])
+
+  useEffect(() => {
+    let cancelled = false
+    loadQuestions().then((qs) => {
+      if (!cancelled) setAllQuestions(qs)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const [stepIndex, setStepIndex] = useState(0)
   const [answers, setAnswers] = useState({})

@@ -4,7 +4,7 @@ import { auditContent } from '../../../scripts/audit_content.mjs'
 import {
   getMistakes,
   getMistake,
-  getQuestions,
+  loadQuestions,
   getSources,
   getSource,
   getSim,
@@ -21,9 +21,9 @@ test('auditContent passes on the real M1 content catalog', () => {
   assert.ok(res.counts.sources >= 1)
 })
 
-test('content coverage: every mistake flagged by >=2 questions, every role >=8 questions, all 5 areas covered', () => {
+test('content coverage: every mistake flagged by >=2 questions, every role >=8 questions, all 5 areas covered', async () => {
   const mistakes = getMistakes()
-  const questions = getQuestions()
+  const questions = await loadQuestions()
 
   // Area coverage
   const mistakeAreas = new Set(mistakes.map((m) => m.area))
@@ -80,9 +80,9 @@ test('content API helpers & formatFigureDisplay', () => {
   assert.equal(estDisp.valueText, '10–20 L')
 })
 
-test('end-to-end ranking with real catalog for homemaker, student, and farmer', () => {
+test('end-to-end ranking with real catalog for homemaker, student, and farmer', async () => {
   const mistakes = getMistakes()
-  const questions = getQuestions()
+  const questions = await loadQuestions()
 
   // 1. Homemaker: answers food scraps + mixed waste + burning leaves; farm answer ignored by role filter
   const homemakerFindings = rankFindings(

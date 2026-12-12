@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
   validateProfileForm,
+  saveUserProfile,
+  loadUserProfile,
+  clearUserProfile,
   getRoleFraming
 } from '../../src/utils/profileStorage.js'
 
@@ -60,4 +63,34 @@ test('R6: validateProfileForm enforces bounds and Under-13 minimization', () => 
     consentAccepted: true
   })
   assert.equal(citizen.valid, true)
+})
+
+test('R13 ITEM 1: homemaker validates, saves, reloads, and unknown role is rejected', () => {
+  clearUserProfile()
+  const validHomemaker = {
+    role: 'homemaker',
+    ageBand: '25_plus',
+    placeType: 'Town',
+    nickname: 'AshaHome',
+    language: 'en',
+    consentAccepted: true
+  }
+  const check = validateProfileForm('homemaker', validHomemaker)
+  assert.equal(check.valid, true)
+
+  const saved = saveUserProfile(validHomemaker)
+  assert.ok(saved)
+  assert.equal(saved.role, 'homemaker')
+  assert.equal(saved.placeType, 'Town')
+
+  const reloaded = loadUserProfile()
+  assert.ok(reloaded)
+  assert.equal(reloaded.role, 'homemaker')
+  assert.equal(reloaded.nickname, 'AshaHome')
+
+  // Negative control: unknown role rejected
+  const badRole = validateProfileForm('admin', validHomemaker)
+  assert.equal(badRole.valid, false)
+  assert.equal(saveUserProfile({ ...validHomemaker, role: 'admin' }), null)
+  clearUserProfile()
 })

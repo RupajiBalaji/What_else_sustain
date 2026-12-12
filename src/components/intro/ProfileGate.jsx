@@ -67,6 +67,10 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
       ...form,
       language
     })
+    if (!saved) {
+      setErrors({ submit: 'Could not save your profile. Please check your entries and try again.' })
+      return
+    }
 
     const sessionId = getOrCreateSessionId()
     // Sync profile to backend (Under-13 sends no nickname or optional fields)
@@ -409,6 +413,16 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
               </label>
               {errors.consent && <div style={{ color: '#F87171', fontSize: '0.8rem', marginTop: '4px' }}>{errors.consent}</div>}
             </div>
+
+            {(errors.submit || errors.role) && (
+              <div
+                role="alert"
+                data-testid="profile-submit-error"
+                style={{ color: '#F87171', fontSize: '0.85rem', fontWeight: 700 }}
+              >
+                {errors.submit || errors.role}
+              </div>
+            )}
 
             <button
               type="submit"

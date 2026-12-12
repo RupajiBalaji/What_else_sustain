@@ -3,7 +3,7 @@ import { safeStorage } from './safeStorage.js'
 const PROFILE_STORAGE_KEY = 'wes_user_profile'
 const SESSION_ID_KEY = 'wes_session_id'
 
-export const VALID_ROLES = ['farmer', 'student', 'citizen']
+export const VALID_ROLES = ['farmer', 'student', 'citizen', 'homemaker']
 export const VALID_AGE_BANDS = ['under_13', '13_17', '18_24', '25_plus']
 export const VALID_FARMER_STATES = ['Andhra Pradesh', 'Telangana', 'Punjab', 'Haryana', 'Other']
 export const VALID_FARMER_CROPS = ['Paddy (Rice)', 'Wheat', 'Cotton', 'Sugarcane', 'Other']
@@ -43,7 +43,7 @@ export function saveUserProfile(profile) {
     state: profile.role === 'farmer' && VALID_FARMER_STATES.includes(profile.state) ? profile.state : null,
     crop: profile.role === 'farmer' && VALID_FARMER_CROPS.includes(profile.crop) ? profile.crop : null,
     acres: profile.role === 'farmer' ? Math.max(1, Math.min(500, Number(profile.acres) || 5)) : null,
-    placeType: profile.role === 'citizen' && VALID_PLACE_TYPES.includes(profile.placeType) ? profile.placeType : null,
+    placeType: (profile.role === 'citizen' || profile.role === 'homemaker') && VALID_PLACE_TYPES.includes(profile.placeType) ? profile.placeType : null,
     classCode: profile.role === 'student' && !isUnder13 && profile.classCode
       ? String(profile.classCode).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
       : null,
@@ -88,9 +88,9 @@ export function validateProfileForm(role, form) {
     return { valid: false, errors }
   }
 
-  const isUnder13 = (role === 'student' || role === 'citizen') && form?.ageBand === 'under_13'
+  const isUnder13 = (role === 'student' || role === 'citizen' || role === 'homemaker') && form?.ageBand === 'under_13'
 
-  if ((role === 'student' || role === 'citizen') && !VALID_AGE_BANDS.includes(form?.ageBand)) {
+  if ((role === 'student' || role === 'citizen' || role === 'homemaker') && !VALID_AGE_BANDS.includes(form?.ageBand)) {
     errors.ageBand = 'Please select an age band.'
   }
 
@@ -104,7 +104,7 @@ export function validateProfileForm(role, form) {
     }
   }
 
-  if (role === 'citizen' && !isUnder13 && !VALID_PLACE_TYPES.includes(form?.placeType)) {
+  if ((role === 'citizen' || role === 'homemaker') && !isUnder13 && !VALID_PLACE_TYPES.includes(form?.placeType)) {
     errors.placeType = 'Please select your place type.'
   }
 

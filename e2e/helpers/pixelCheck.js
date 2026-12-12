@@ -90,3 +90,30 @@ export function countMatchingPixelsNear(filePath, cx, cy, radiusPx, predicate) {
 
 export const isFlameOrSparkPixel = (r, g, b) => r >= 208 && g >= 95 && g <= 195 && b <= 65
 export const isSprayMistPixel = (r, g, b) => r < 145 && g >= 165 && b >= 160 && b > r + 35
+
+/**
+ * Counts pixels inside radiusPx around (cx, cy) that match predicate in fileOn
+ * and do NOT match predicate in fileOff (differential effect check).
+ */
+export function countPixelDiffNear(fileOn, fileOff, cx, cy, radiusPx, predicate) {
+  const on = decodePng(fileOn)
+  const off = decodePng(fileOff)
+  const w = Math.min(on.width, off.width)
+  const h = Math.min(on.height, off.height)
+  const x0 = Math.max(0, Math.floor(cx - radiusPx))
+  const x1 = Math.min(w - 1, Math.ceil(cx + radiusPx))
+  const y0 = Math.max(0, Math.floor(cy - radiusPx))
+  const y1 = Math.min(h - 1, Math.ceil(cy + radiusPx))
+
+  let diffCount = 0
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const idxOn = (y * on.width + x) * on.channels
+      const idxOff = (y * off.width + x) * off.channels
+      const matchOn = predicate(on.data[idxOn], on.data[idxOn + 1], on.data[idxOn + 2])
+      const matchOff = predicate(off.data[idxOff], off.data[idxOff + 1], off.data[idxOff + 2])
+      if (matchOn && !matchOff) diffCount++
+    }
+  }
+  return diffCount
+}

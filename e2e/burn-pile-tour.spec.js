@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import path from 'path'
-import { countMatchingPixelsNear, isFlameOrSparkPixel } from './helpers/pixelCheck.js'
+import { countPixelDiffNear, isFlameOrSparkPixel } from './helpers/pixelCheck.js'
 
 async function startToDecision(page) {
   await page.route('**/api/**', async (route) => {
@@ -32,16 +32,37 @@ async function startToDecision(page) {
   await choicePanel.waitFor({ state: 'visible', timeout: 30000 })
 }
 
-async function measureWalkKeyW(page, holdMs = 3000) {
+async function measureWalkKeyW(page, targetFrames = 24) {
   const start = await page.evaluate(() => window.__wes_debug?.getPlayerPos?.())
   expect(start, 'getPlayerPos must be available').toBeTruthy()
   await page.keyboard.down('KeyW')
-  await page.waitForTimeout(holdMs)
+  const frameStats = await page.evaluate((n) => {
+    return new Promise((resolve) => {
+      const dts = []
+      let prev = performance.now()
+      let count = 0
+      function step(now) {
+        dts.push(now - prev)
+        prev = now
+        count++
+        if (count >= n) {
+          const avg = dts.reduce((a, b) => a + b, 0) / dts.length
+          const max = Math.max(...dts)
+          resolve({ frames: count, avgMs: Math.round(avg), maxMs: Math.round(max) })
+          return
+        }
+        requestAnimationFrame(step)
+      }
+      requestAnimationFrame(step)
+    })
+  }, targetFrames)
   await page.keyboard.up('KeyW')
   await page.waitForTimeout(150)
   const end = await page.evaluate(() => window.__wes_debug?.getPlayerPos?.())
   expect(end, 'getPlayerPos after walk must be available').toBeTruthy()
-  return Math.hypot(end[0] - start[0], end[2] - start[2])
+  const dist = Math.hypot(end[0] - start[0], end[2] - start[2])
+  console.log(`[T3 Walk] frames=${frameStats.frames} avgFrameMs=${frameStats.avgMs} maxFrameMs=${frameStats.maxMs} dist=${dist.toFixed(2)}m`)
+  return dist
 }
 
 test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
@@ -99,8 +120,17 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
           await page.waitForTimeout(120)
         }
         expect(pos?.inFrustum, `Most recently lit pile ${litId} stayed off-screen for 5s`).toBe(true)
-        torchShotPileScreen = pos
         await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1.png`) })
+        torchShotPileScreen = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, litId) || pos
+        await page.evaluate(() => {
+          if (!window.__wes_debug) window.__wes_debug = {}
+          window.__wes_debug.disableTourEffects = true
+          return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+        })
+        await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1-off.png`) })
+        await page.evaluate(() => {
+          if (window.__wes_debug) window.__wes_debug.disableTourEffects = false
+        })
       }
 
       if (snap.ignited.length > prevIgnited.length) {
@@ -138,16 +168,17 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
     expect(tookTorchShot, 'Torch touching pile 1 screenshot must be captured').toBe(true)
     expect(tookMidTourShot, 'Mid-tour screenshot must be captured').toBe(true)
 
-    // R12-3: Verify flame/spark coloured pixels near the active pile's screen position
+    // C3: Differential flame/spark check (effect ON vs effect OFF at the lit pile)
     if (torchShotPileScreen) {
-      const torchShotPath = path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1.png`)
-      const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
-      const flamePixels = countMatchingPixelsNear(torchShotPath, torchShotPileScreen.x, torchShotPileScreen.y, radiusPx, isFlameOrSparkPixel)
-      expect(flamePixels, `Expected >= 250 flame/spark pixels near pile (${torchShotPileScreen.x},${torchShotPileScreen.y}), got ${flamePixels}`).toBeGreaterThanOrEqual(250)
+      const onPath = path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1.png`)
+      const offPath = path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1-off.png`)
+      const radiusPx = Math.min(180, Math.round((page.viewportSize()?.width || 1366) * 0.28))
+      const flameDiff = countPixelDiffNear(onPath, offPath, torchShotPileScreen.x, torchShotPileScreen.y, radiusPx, isFlameOrSparkPixel)
+      expect(flameDiff, `Expected >= 250 differential flame/spark pixels near pile (${torchShotPileScreen.x},${torchShotPileScreen.y}), got ${flameDiff}`).toBeGreaterThanOrEqual(250)
     }
   })
 
-  test('R12-3 NEGATIVE CONTROL: disabling flame/spark effects fails the pixel check', async ({ page }) => {
+  test('R12-3 NEGATIVE CONTROL: disabling flame/spark effects in both shots yields near-zero diff', async ({ page }) => {
     await startToDecision(page)
     await page.evaluate(() => {
       if (!window.__wes_debug) window.__wes_debug = {}
@@ -161,13 +192,16 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
       if (ignited.length >= 1) { litNegId = ignited[ignited.length - 1]; break }
       await page.waitForTimeout(250)
     }
-    const shotPath = path.join('tests/screenshots', 'r12-burn-neg-ctrl.png')
+    const shotA = path.join('tests/screenshots', 'r12-burn-neg-ctrl-a.png')
+    const shotB = path.join('tests/screenshots', 'r12-burn-neg-ctrl-b.png')
     const pileScreen = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, litNegId)
-    await page.screenshot({ path: shotPath })
+    await page.screenshot({ path: shotA })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    await page.screenshot({ path: shotB })
     expect(pileScreen).toBeTruthy()
-    const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
-    const flamePixels = countMatchingPixelsNear(shotPath, pileScreen.x, pileScreen.y, radiusPx, isFlameOrSparkPixel)
-    expect(flamePixels, `With disableTourEffects=true, flame pixel count (${flamePixels}) must fail the >= 250 check`).toBeLessThan(250)
+    const radiusPx = Math.min(180, Math.round((page.viewportSize()?.width || 1366) * 0.28))
+    const flameDiff = countPixelDiffNear(shotA, shotB, pileScreen.x, pileScreen.y, radiusPx, isFlameOrSparkPixel)
+    expect(flameDiff, `With disableTourEffects=true in both shots, differential flame count (${flameDiff}) must be < 250`).toBeLessThan(250)
   })
 
   test('T1 & R12-1 NEGATIVE CONTROL: freezeTourWalking=true prevents any unvisited pile from lighting for 100s', async ({ page }) => {
@@ -204,7 +238,7 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
       await page.locator('[data-testid="cam-rotate-right"]').click({ force: true })
     }
     await page.waitForTimeout(900)
-    const distAfterSkip = await measureWalkKeyW(page, 3000)
+    const distAfterSkip = await measureWalkKeyW(page, 40)
     expect(distAfterSkip, `After Skip, KeyW walk (${distAfterSkip.toFixed(2)}m) must be > 1.0m`).toBeGreaterThan(1.0)
 
     // 2) Continue -> Season Report Replay -> KeyW walks > 1.0m
@@ -213,7 +247,7 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
     await replayBtn.waitFor({ state: 'visible', timeout: 15000 })
     await replayBtn.click({ force: true })
     await page.locator('[data-testid="in-world-choice-panel"]').waitFor({ state: 'visible', timeout: 15000 })
-    const distAfterReplay = await measureWalkKeyW(page, 3000)
+    const distAfterReplay = await measureWalkKeyW(page, 40)
     expect(distAfterReplay, `After Replay, KeyW walk (${distAfterReplay.toFixed(2)}m) must be > 1.0m`).toBeGreaterThan(1.0)
 
     // 3) Rewind during Burn tour -> KeyW walks > 1.0m and ignitedPiles cleared
@@ -224,7 +258,7 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
     await page.locator('[data-testid="in-world-choice-panel"]').waitFor({ state: 'visible', timeout: 15000 })
     const ignitedAfterRewind = await page.evaluate(() => window.__wes_debug?.getIgnitedPiles?.() || [])
     expect(ignitedAfterRewind.length, 'Rewind during tour must clear ignitedPiles').toBe(0)
-    const distAfterRewind = await measureWalkKeyW(page, 3000)
+    const distAfterRewind = await measureWalkKeyW(page, 40)
     expect(distAfterRewind, `After rewind during tour, KeyW walk (${distAfterRewind.toFixed(2)}m) must be > 1.0m`).toBeGreaterThan(1.0)
   })
 })

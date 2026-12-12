@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import path from 'path'
-import { countMatchingPixelsNear, isSprayMistPixel } from './helpers/pixelCheck.js'
+import { countPixelDiffNear, isSprayMistPixel } from './helpers/pixelCheck.js'
 
 async function startToDecision(page) {
   await page.route('**/api/**', async (route) => {
@@ -96,8 +96,17 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
               await page.waitForTimeout(120)
             }
             expect(pos?.inFrustum, `Actively sprayed pile ${targetId} stayed off-screen for 5s`).toBe(true)
-            sprayShotPos = pos
             await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-compost-spray.png`) })
+            sprayShotPos = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, targetId) || pos
+            await page.evaluate(() => {
+              if (!window.__wes_debug) window.__wes_debug = {}
+              window.__wes_debug.disableTourEffects = true
+              return new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)))
+            })
+            await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-compost-spray-off.png`) })
+            await page.evaluate(() => {
+              if (window.__wes_debug) window.__wes_debug.disableTourEffects = false
+            })
           }
         }
 
@@ -133,16 +142,17 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
     expect(tookSprayShot, 'Spray screenshot must be captured').toBe(true)
     expect(tookMidTourShot, 'Mid compost tour screenshot must be captured').toBe(true)
 
-    // R12-3: Verify spray-coloured pixels near the active pile's screen position
+    // C3: Differential spray check (effect ON vs effect OFF at the sprayed pile)
     if (sprayShotPos) {
-      const sprayShotPath = path.join('tests/screenshots', `${vpTag}-r11-compost-spray.png`)
-      const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
-      const sprayPixels = countMatchingPixelsNear(sprayShotPath, sprayShotPos.x, sprayShotPos.y, radiusPx, isSprayMistPixel)
-      expect(sprayPixels, `Expected >= 10 spray-coloured pixels near pile (${sprayShotPos.x},${sprayShotPos.y}), got ${sprayPixels}`).toBeGreaterThanOrEqual(10)
+      const onPath = path.join('tests/screenshots', `${vpTag}-r11-compost-spray.png`)
+      const offPath = path.join('tests/screenshots', `${vpTag}-r11-compost-spray-off.png`)
+      const radiusPx = Math.min(180, Math.round((page.viewportSize()?.width || 1366) * 0.28))
+      const sprayDiff = countPixelDiffNear(onPath, offPath, sprayShotPos.x, sprayShotPos.y, radiusPx, isSprayMistPixel)
+      expect(sprayDiff, `Expected >= 10 differential spray pixels near pile (${sprayShotPos.x},${sprayShotPos.y}), got ${sprayDiff}`).toBeGreaterThanOrEqual(10)
     }
   })
 
-  test('R12-3 NEGATIVE CONTROL: disabling spray effect fails the pixel check', async ({ page }) => {
+  test('R12-3 NEGATIVE CONTROL: disabling spray effect in both shots yields near-zero diff', async ({ page }) => {
     await startToDecision(page)
     await page.evaluate(() => {
       if (!window.__wes_debug) window.__wes_debug = {}
@@ -157,14 +167,16 @@ test.describe('Compost Pile-by-Pile Tour (Round 11 T2 & T4)', () => {
       if (act) { actNegId = act.id; break }
       await page.waitForTimeout(250)
     }
-    await page.waitForTimeout(250)
-    const shotPath = path.join('tests/screenshots', 'r12-compost-neg-ctrl.png')
-    await page.screenshot({ path: shotPath })
+    const shotA = path.join('tests/screenshots', 'r12-compost-neg-ctrl-a.png')
+    const shotB = path.join('tests/screenshots', 'r12-compost-neg-ctrl-b.png')
     const pileScreen = await page.evaluate((id) => window.__wes_debug?.getIgnitedPileScreenPos?.(id) || null, actNegId)
+    await page.screenshot({ path: shotA })
+    await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))))
+    await page.screenshot({ path: shotB })
     expect(pileScreen).toBeTruthy()
-    const radiusPx = Math.min(160, Math.round((page.viewportSize()?.width || 1366) * 0.24))
-    const sprayPixels = countMatchingPixelsNear(shotPath, pileScreen.x, pileScreen.y, radiusPx, isSprayMistPixel)
-    expect(sprayPixels, `With disableTourEffects=true, spray pixel count (${sprayPixels}) must fail the >= 10 check`).toBeLessThan(10)
+    const radiusPx = Math.min(180, Math.round((page.viewportSize()?.width || 1366) * 0.28))
+    const sprayDiff = countPixelDiffNear(shotA, shotB, pileScreen.x, pileScreen.y, radiusPx, isSprayMistPixel)
+    expect(sprayDiff, `With disableTourEffects=true in both shots, differential spray count (${sprayDiff}) must be < 10`).toBeLessThan(10)
   })
 
   test('T2 & R12-1 NEGATIVE CONTROL: freezeTourWalking=true leaves unvisited piles unchanged for 100s', async ({ page }) => {

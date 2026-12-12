@@ -304,8 +304,32 @@ export function validateQuestion(question, options = {}) {
   return { ok: errors.length === 0, errors }
 }
 
+export const QUALITATIVE_LEVELS = ['much_worse', 'worse', 'same', 'better', 'much_better']
+export const EFFORT_COST_WORDS = ['low', 'medium', 'high']
+export const SIM_SCENE_PRESETS = ['kitchen', 'bathroom_tap', 'yard_street', 'living_room', 'bin_area']
+export const SIM_EFFECTS = [
+  'smoke_rise',
+  'drip',
+  'flow',
+  'glow_on',
+  'standby_glow',
+  'bin_fill',
+  'bin_mixed_pile',
+  'bin_sorted',
+  'sprout',
+  'leaf_curl',
+  'bottle_stack',
+  'bottle_refill',
+  'battery_leak',
+  'food_waste_pile',
+  'compost_heap',
+  'bag_reuse',
+  'plug_pull',
+  'tap_close',
+]
+
 /**
- * Validates a MiniSimSpec contract.
+ * Validates a qualitative MiniSimSpec contract (no invented numbers).
  * @param {unknown} spec
  * @param {{ sourceIds?: Set<string>, mistakeIds?: Set<string> }} [options]
  */
@@ -322,9 +346,17 @@ export function validateSimSpec(spec, options = {}) {
     errors.push(`sim.mistakeId "${spec.mistakeId}" does not exist`)
   }
 
-  if (!isPlainObject(spec.scene) || !Array.isArray(spec.scene.layers) || spec.scene.layers.length === 0) {
-    errors.push('sim.scene.layers must be a non-empty array')
+  if (!isPlainObject(spec.scene)) {
+    errors.push('sim.scene must be an object')
+  } else {
+    if (!SIM_SCENE_PRESETS.includes(spec.scene.preset)) {
+      errors.push(`sim.scene.preset must be one of: ${SIM_SCENE_PRESETS.join(', ')}`)
+    }
+    validateLocalizedString(spec.scene.before, 'sim.scene.before', errors)
+    validateLocalizedString(spec.scene.after, 'sim.scene.after', errors)
   }
+
+  validateLocalizedString(spec.pledge, 'sim.pledge', errors)
 
   const meterIds = new Set()
   if (!Array.isArray(spec.meters) || spec.meters.length === 0) {
@@ -341,22 +373,17 @@ export function validateSimSpec(spec, options = {}) {
         meterIds.add(meter.id)
       }
       validateLocalizedString(meter.label, `sim.meters[${idx}].label`, errors)
-      if (!isNonEmptyString(meter.unit)) errors.push(`sim.meters[${idx}].unit must be a non-empty string`)
-      if (!isFiniteNumber(meter.min) || !isFiniteNumber(meter.max) || meter.min >= meter.max) {
-        errors.push(`sim.meters[${idx}] must have finite min < max`)
+      if (meter.basis !== 'game_estimate') {
+        errors.push(`sim.meters[${idx}].basis must be "game_estimate"`)
       }
-      if (!FIGURE_BASES.includes(meter.basis)) {
-        errors.push(`sim.meters[${idx}].basis must be one of: ${FIGURE_BASES.join(', ')}`)
-      } else if (meter.basis === 'sourced') {
-        if (!isNonEmptyString(meter.sourceId)) {
-          errors.push(`sim.meters[${idx}].sourceId is required when basis is "sourced"`)
-        } else if (options.sourceIds && !options.sourceIds.has(meter.sourceId)) {
-          errors.push(`sim.meters[${idx}].sourceId "${meter.sourceId}" does not exist in sources.json`)
-        }
+      if (meter.min !== undefined || meter.max !== undefined || meter.unit !== undefined) {
+        errors.push(`sim.meters[${idx}] must be qualitative (min/max/unit not allowed)`)
       }
     })
   }
 
+  let mistakeCount = 0
+  let altCount = 0
   if (!Array.isArray(spec.choices) || spec.choices.length === 0) {
     errors.push('sim.choices must be a non-empty array')
   } else {
@@ -368,38 +395,62 @@ export function validateSimSpec(spec, options = {}) {
       if (!isNonEmptyString(choice.id)) errors.push(`sim.choices[${idx}].id must be a non-empty string`)
       if (!CHOICE_KINDS.includes(choice.kind)) {
         errors.push(`sim.choices[${idx}].kind must be one of: ${CHOICE_KINDS.join(', ')}`)
+      } else if (choice.kind === 'mistake') {
+        mistakeCount += 1
+      } else if (choice.kind === 'alternative') {
+        altCount += 1
+        if (!EFFORT_COST_WORDS.includes(choice.effort)) {
+          errors.push(`sim.choices[${idx}].effort must be one of: ${EFFORT_COST_WORDS.join(', ')}`)
+        }
+        if (!EFFORT_COST_WORDS.includes(choice.cost)) {
+          errors.push(`sim.choices[${idx}].cost must be one of: ${EFFORT_COST_WORDS.join(', ')}`)
+        }
       }
+      validateLocalizedString(choice.label, `sim.choices[${idx}].label`, errors)
+
       if (!Array.isArray(choice.steps) || choice.steps.length === 0) {
         errors.push(`sim.choices[${idx}].steps must be a non-empty array`)
       } else {
         choice.steps.forEach((step, sIdx) => {
-          if (!isPlainObject(step) || !isFiniteNumber(step.atMs) || step.atMs < 0 || !isNonEmptyString(step.effect)) {
-            errors.push(`sim.choices[${idx}].steps[${sIdx}] must have non-negative atMs and non-empty effect`)
+          if (!isPlainObject(step) || !isFiniteNumber(step.atMs) || step.atMs < 0) {
+            errors.push(`sim.choices[${idx}].steps[${sIdx}].atMs must be a non-negative number`)
           }
+          if (!SIM_EFFECTS.includes(step?.effect)) {
+            errors.push(`sim.choices[${idx}].steps[${sIdx}].effect "${step?.effect}" is not in allowed effects`)
+          }
+          validateLocalizedString(step?.caption, `sim.choices[${idx}].steps[${sIdx}].caption`, errors)
         })
       }
-      if (!isPlainObject(choice.outcome) || !Array.isArray(choice.outcome.meterDeltas)) {
-        errors.push(`sim.choices[${idx}].outcome.meterDeltas must be an array`)
+
+      if (!isPlainObject(choice.outcome)) {
+        errors.push(`sim.choices[${idx}].outcome must be an object`)
       } else {
-        choice.outcome.meterDeltas.forEach((delta, dIdx) => {
-          if (!isPlainObject(delta) || !isNonEmptyString(delta.meterId)) {
-            errors.push(`sim.choices[${idx}].outcome.meterDeltas[${dIdx}].meterId must be a non-empty string`)
-          } else if (meterIds.size > 0 && !meterIds.has(delta.meterId)) {
-            errors.push(`sim.choices[${idx}].outcome.meterDeltas[${dIdx}].meterId "${delta.meterId}" does not match any meter`)
-          }
-          if (
-            !Array.isArray(delta?.range) ||
-            delta.range.length !== 2 ||
-            !isFiniteNumber(delta.range[0]) ||
-            !isFiniteNumber(delta.range[1]) ||
-            delta.range[0] > delta.range[1]
-          ) {
-            errors.push(`sim.choices[${idx}].outcome.meterDeltas[${dIdx}].range must be [min, max] with min <= max`)
-          }
-        })
+        if (choice.outcome.meterDeltas !== undefined) {
+          errors.push(`sim.choices[${idx}].outcome.meterDeltas is not allowed (use qualitative meterEffects)`)
+        }
+        validateLocalizedString(choice.outcome.summary, `sim.choices[${idx}].outcome.summary`, errors)
+        if (!Array.isArray(choice.outcome.meterEffects) || choice.outcome.meterEffects.length === 0) {
+          errors.push(`sim.choices[${idx}].outcome.meterEffects must be a non-empty array`)
+        } else {
+          choice.outcome.meterEffects.forEach((eff, eIdx) => {
+            if (!isPlainObject(eff) || !isNonEmptyString(eff.meterId)) {
+              errors.push(`sim.choices[${idx}].outcome.meterEffects[${eIdx}].meterId must be a non-empty string`)
+            } else if (meterIds.size > 0 && !meterIds.has(eff.meterId)) {
+              errors.push(`sim.choices[${idx}].outcome.meterEffects[${eIdx}].meterId "${eff.meterId}" does not match any meter`)
+            }
+            if (!QUALITATIVE_LEVELS.includes(eff?.level)) {
+              errors.push(
+                `sim.choices[${idx}].outcome.meterEffects[${eIdx}].level must be one of: ${QUALITATIVE_LEVELS.join(', ')}`
+              )
+            }
+          })
+        }
       }
     })
   }
+
+  if (mistakeCount < 1) errors.push('sim.choices must include at least 1 mistake choice')
+  if (altCount < 2) errors.push('sim.choices must include at least 2 alternative choices')
 
   return { ok: errors.length === 0, errors }
 }

@@ -71,24 +71,53 @@ const validQuestion = {
 const validSimSpec = {
   id: 'sim_idle_tap',
   mistakeId: 'burn_straw',
-  scene: { layers: ['sky', 'field', 'smoke'] },
+  scene: {
+    preset: 'yard_street',
+    before: l10n('Dry straw sits in the field', 'పొలంలో ఎండు గడ్డి ఉంది', 'खेत में सूखी पराली है'),
+    after: l10n('Smoke drifts across the yard', 'పొగ వ్యాపిస్తుంది', 'धुआं फैलता है'),
+  },
+  pledge: l10n('I will avoid burning waste', 'నేను చెత్త కాల్చను', 'मैं कचरा नहीं जलाऊंगा'),
   meters: [
     {
       id: 'air_quality',
       label: l10n('Air quality', 'గాలి నాణ్యత', 'वायु गुणवत्ता'),
-      unit: 'AQI',
-      min: 0,
-      max: 500,
-      basis: 'sourced',
-      sourceId: 'icar-2023',
+      basis: 'game_estimate',
     },
   ],
   choices: [
     {
       id: 'c_burn',
       kind: 'mistake',
-      steps: [{ atMs: 0, effect: 'ignite' }, { atMs: 800, effect: 'smoke_rise' }],
-      outcome: { meterDeltas: [{ meterId: 'air_quality', range: [80, 140] }] },
+      label: l10n('Burn the pile', 'కుప్పను కాల్చండి', 'ढेर जलाएं'),
+      steps: [{ atMs: 0, effect: 'smoke_rise', caption: l10n('Smoke rises', 'పొగ లేస్తుంది', 'धुआं उठता है') }],
+      outcome: {
+        summary: l10n('Air turns smoky', 'గాలి పొగమయమవుతుంది', 'हवा धुएं से भर जाती है'),
+        meterEffects: [{ meterId: 'air_quality', level: 'much_worse' }],
+      },
+    },
+    {
+      id: 'c_compost',
+      kind: 'alternative',
+      effort: 'low',
+      cost: 'low',
+      label: l10n('Compost the pile', 'కంపోస్ట్ చేయండి', 'खाद बनाएं'),
+      steps: [{ atMs: 0, effect: 'compost_heap', caption: l10n('Breaks down safely', 'సురక్షితంగా కుళ్ళిపోతుంది', 'सुरक्षित रूप से गलता है') }],
+      outcome: {
+        summary: l10n('Air stays clear', 'గాలి శుభ్రంగా ఉంటుంది', 'हवा साफ रहती है'),
+        meterEffects: [{ meterId: 'air_quality', level: 'better' }],
+      },
+    },
+    {
+      id: 'c_mulch',
+      kind: 'alternative',
+      effort: 'medium',
+      cost: 'low',
+      label: l10n('Mulch on soil', 'మల్చింగ్ చేయండి', 'मिट्टी पर मल्च करें'),
+      steps: [{ atMs: 0, effect: 'sprout', caption: l10n('Soil stays moist', 'నేల తేమగా ఉంటుంది', 'मिट्टी नम रहती है') }],
+      outcome: {
+        summary: l10n('Soil stays healthy', 'నేల ఆరోగ్యంగా ఉంటుంది', 'मिट्टी स्वस्थ रहती है'),
+        meterEffects: [{ meterId: 'air_quality', level: 'much_better' }],
+      },
     },
   ],
 }
@@ -160,21 +189,54 @@ test('validateQuestion: accepts valid question and rejects bad mistakeId/multi/s
   assert.equal(badMulti.ok, false)
 })
 
-test('validateSimSpec: accepts valid spec and rejects missing sourceId, min>=max, or bad meterId', () => {
+test('validateSimSpec: accepts valid qualitative spec and rejects numeric meters, unknown effects/presets/levels, or bad meterId', () => {
   assert.equal(validateSimSpec(validSimSpec, { sourceIds, mistakeIds }).ok, true)
 
-  const badBounds = validateSimSpec({
+  const badNumericMeter = validateSimSpec({
     ...validSimSpec,
-    meters: [{ ...validSimSpec.meters[0], min: 100, max: 100 }],
+    meters: [{ ...validSimSpec.meters[0], min: 0, max: 100 }],
   }, { sourceIds, mistakeIds })
-  assert.equal(badBounds.ok, false)
+  assert.equal(badNumericMeter.ok, false)
+
+  const badPreset = validateSimSpec({
+    ...validSimSpec,
+    scene: { ...validSimSpec.scene, preset: 'mars_base' },
+  }, { sourceIds, mistakeIds })
+  assert.equal(badPreset.ok, false)
+
+  const badEffect = validateSimSpec({
+    ...validSimSpec,
+    choices: [
+      { ...validSimSpec.choices[0], steps: [{ atMs: 0, effect: 'ignite_nuke', caption: l10n('Boom', 'బూమ్', 'धमाका') }] },
+      validSimSpec.choices[1],
+      validSimSpec.choices[2],
+    ],
+  }, { sourceIds, mistakeIds })
+  assert.equal(badEffect.ok, false)
+
+  const badLevel = validateSimSpec({
+    ...validSimSpec,
+    choices: [
+      {
+        ...validSimSpec.choices[0],
+        outcome: { summary: l10n('Bad', 'చెడు', 'बुरा'), meterEffects: [{ meterId: 'air_quality', level: 'extreme_99' }] },
+      },
+      validSimSpec.choices[1],
+      validSimSpec.choices[2],
+    ],
+  }, { sourceIds, mistakeIds })
+  assert.equal(badLevel.ok, false)
 
   const badMeterRef = validateSimSpec({
     ...validSimSpec,
-    choices: [{
-      ...validSimSpec.choices[0],
-      outcome: { meterDeltas: [{ meterId: 'unknown_meter', range: [1, 2] }] },
-    }],
+    choices: [
+      {
+        ...validSimSpec.choices[0],
+        outcome: { summary: l10n('Bad', 'చెడు', 'बुरा'), meterEffects: [{ meterId: 'unknown_meter', level: 'worse' }] },
+      },
+      validSimSpec.choices[1],
+      validSimSpec.choices[2],
+    ],
   }, { sourceIds, mistakeIds })
   assert.equal(badMeterRef.ok, false)
 })

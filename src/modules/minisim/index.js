@@ -1,2 +1,3 @@
-// Public API for src/modules/minisim (populated in M4).
-export {}
+export { default as MiniSimPlayer } from './MiniSimPlayer'
+export { minisimReducer, createInitialState } from './reducer'
+export { MINISIM_STRINGS, getMiniSimStrings } from './strings'

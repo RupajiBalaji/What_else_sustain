@@ -1,0 +1,245 @@
+{
+  "id": "plastic_single_use_bottles",
+  "mistakeId": "plastic_single_use_bottles",
+  "scene": {
+    "preset": "yard_street",
+    "before": {
+      "en": "A hot afternoon walk outside with a single-use plastic water bottle in hand.",
+      "te": "ఎండలో బయట నడుస్తున్నప్పుడు చేతిలో ఒకేసారి వాడే ప్లాస్టిక్ నీటి బాటిల్ ఉంది.",
+      "hi": "गर्म दोपहर में बाहर चलते समय हाथ में सिंगल-यूज़ प्लास्टिक की पानी की बोतल है।",
+      "needs_review": true
+    },
+    "after": {
+      "en": "Compare what piles up in the street bin and drains over repeated days.",
+      "te": "రోజులు గడిచేకొద్దీ వీధి డబ్బాలో, కాలువల్లో ఏమి పేరుకుపోతుందో చూడండి.",
+      "hi": "देखें कि कई दिनों में गली के डिब्बे और नालियों में क्या जमा होता है।",
+      "needs_review": true
+    }
+  },
+  "meters": [
+    {
+      "id": "plastic_waste",
+      "label": {
+        "en": "Plastic litter",
+        "te": "ప్లాస్టిక్ చెత్త",
+        "hi": "प्लास्टिक कचरा",
+        "needs_review": true
+      },
+      "basis": "game_estimate"
+    },
+    {
+      "id": "drain_flow",
+      "label": {
+        "en": "Drain & soil health",
+        "te": "కాలువ, నేల ఆరోగ్యం",
+        "hi": "नाली और मिट्टी का स्वास्थ्य",
+        "needs_review": true
+      },
+      "basis": "game_estimate"
+    },
+    {
+      "id": "household_ease",
+      "label": {
+        "en": "Daily convenience",
+        "te": "రోజువారీ సౌకర్యం",
+        "hi": "दैनिक सुविधा",
+        "needs_review": true
+      },
+      "basis": "game_estimate"
+    }
+  ],
+  "choices": [
+    {
+      "id": "choice_buy_single_use",
+      "kind": "mistake",
+      "label": {
+        "en": "Buy a new plastic bottle and toss it in the mixed bin",
+        "te": "కొత్త ప్లాస్టిక్ బాటిల్ కొని కలిపిన చెత్తలో వేయండి",
+        "hi": "नई प्लास्टिक बोतल खरीदें और मिले कचरे में फेंकें",
+        "needs_review": true
+      },
+      "steps": [
+        {
+          "atMs": 0,
+          "effect": "bottle_stack",
+          "caption": {
+            "en": "Empty bottles stack up quickly outside shops and bins.",
+            "te": "దుకాణాల బయట ఖాళీ బాటిళ్లు త్వరగా పేరుకుపోతాయి.",
+            "hi": "दुकानों और डिब्बों के बाहर खाली बोतलें तेजी से जमा होती हैं।",
+            "needs_review": true
+          }
+        },
+        {
+          "atMs": 2200,
+          "effect": "bin_mixed_pile",
+          "caption": {
+            "en": "Bottles mixed with wet waste lose recycling value and block drains.",
+            "te": "తడి చెత్తతో కలిసిన బాటిళ్లు రీసైక్లింగ్ విలువ కోల్పోయి కాలువలను అడ్డుకుంటాయి.",
+            "hi": "गीले कचरे में मिली बोतलें रीसायकल मूल्य खोती हैं और नालियां रोकती हैं।",
+            "needs_review": true
+          }
+        }
+      ],
+      "outcome": {
+        "summary": {
+          "en": "Single-use bottles pile up in mixed bins and fragment into soil and drains.",
+          "te": "ఒకేసారి వాడే బాటిళ్లు కలిపిన చెత్తలో పేరుకుపోయి నేల, కాలువల్లోకి చేరతాయి.",
+          "hi": "सिंगल-यूज़ बोतलें मिले कचरे में जमा होकर मिट्टी और नालियों में पहुंचती हैं।",
+          "needs_review": true
+        },
+        "meterEffects": [
+          { "meterId": "plastic_waste", "level": "much_worse" },
+          { "meterId": "drain_flow", "level": "worse" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_steel_bottle",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": {
+        "en": "Carry a refillable steel or glass bottle",
+        "te": "తిరిగి నింపుకోగల స్టీల్ లేదా గాజు బాటిల్ తీసుకెళ్లండి",
+        "hi": "दोबारा भरने योग्य स्टील या कांच की बोतल साथ रखें",
+        "needs_review": true
+      },
+      "steps": [
+        {
+          "atMs": 0,
+          "effect": "bottle_refill",
+          "caption": {
+            "en": "Refill your own bottle before stepping out.",
+            "te": "బయటకు వెళ్లే ముందు మీ బాటిల్‌ను నింపుకోండి.",
+            "hi": "बाहर निकलने से पहले अपनी बोतल भर लें।",
+            "needs_review": true
+          }
+        },
+        {
+          "atMs": 2000,
+          "effect": "sprout",
+          "caption": {
+            "en": "No disposable plastic enters the street bin or drain.",
+            "te": "వీధి డబ్బాలోకి లేదా కాలువలోకి ప్లాస్టిక్ వెళ్లదు.",
+            "hi": "गली के डिब्बे या नाली में कोई प्लास्टिक नहीं जाता।",
+            "needs_review": true
+          }
+        }
+      ],
+      "outcome": {
+        "summary": {
+          "en": "Carrying a reusable bottle avoids repeated single-use plastic waste.",
+          "te": "మళ్లీ వాడే బాటిల్ తీసుకెళ్లడం వల్ల ఒకేసారి వాడే ప్లాస్టిక్ వ్యర్థం తప్పుతుంది.",
+          "hi": "दोबारा उपयोग होने वाली बोतल रखने से सिंगल-यूज़ प्लास्टिक कचरा नहीं बनता।",
+          "needs_review": true
+        },
+        "meterEffects": [
+          { "meterId": "plastic_waste", "level": "much_better" },
+          { "meterId": "drain_flow", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    },
+    {
+      "id": "alt_rinse_crush_recycle",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": {
+        "en": "Rinse, dry, and hand clean bottles to recyclers",
+        "te": "బాటిళ్లను కడిగి ఆరబెట్టి రీసైక్లర్లకు ఇవ్వండి",
+        "hi": "बोतलों को धोकर सुखाएं और रीसायकल संग्रह को दें",
+        "needs_review": true
+      },
+      "steps": [
+        {
+          "atMs": 0,
+          "effect": "bin_sorted",
+          "caption": {
+            "en": "Keep dry plastic separate from wet kitchen scraps.",
+            "te": "పొడి ప్లాస్టిక్‌ను తడి వంటగది చెత్త నుండి వేరుగా ఉంచండి.",
+            "hi": "सूखे प्लास्टिक को गीले रसोई कचरे से अलग रखें।",
+            "needs_review": true
+          }
+        },
+        {
+          "atMs": 2000,
+          "effect": "bag_reuse",
+          "caption": {
+            "en": "Clean bottles stay recoverable instead of going to a dump.",
+            "te": "శుభ్రమైన బాటిళ్లు డంపింగ్‌కు బదులుగా రీసైక్లింగ్‌లోకి వెళ్తాయి.",
+            "hi": "साफ बोतलें ढेर में जाने के बजाय रीसायकल हो पाती हैं।",
+            "needs_review": true
+          }
+        }
+      ],
+      "outcome": {
+        "summary": {
+          "en": "Clean sorted bottles stay out of open drains and enter recovery streams.",
+          "te": "వేరు చేసిన శుభ్రమైన బాటిళ్లు కాలువల్లో పడకుండా రీసైక్లింగ్‌లోకి వెళ్తాయి.",
+          "hi": "साफ और अलग की गई बोतलें नालियों में नहीं जातीं और रीसायकल होती हैं।",
+          "needs_review": true
+        },
+        "meterEffects": [
+          { "meterId": "plastic_waste", "level": "better" },
+          { "meterId": "drain_flow", "level": "better" },
+          { "meterId": "household_ease", "level": "same" }
+        ]
+      }
+    },
+    {
+      "id": "alt_refill_stations",
+      "kind": "alternative",
+      "effort": "low",
+      "cost": "low",
+      "label": {
+        "en": "Use public or campus drinking water refill points",
+        "te": "పాఠశాల లేదా బహిరంగ తాగునీటి కేంద్రాలను వాడండి",
+        "hi": "स्कूल या सार्वजनिक पेयजल रीफिल पॉइंट का उपयोग करें",
+        "needs_review": true
+      },
+      "steps": [
+        {
+          "atMs": 0,
+          "effect": "bottle_refill",
+          "caption": {
+            "en": "Top up your bottle at trusted refill stations along your route.",
+            "te": "మీ మార్గంలోని తాగునీటి కేంద్రాల వద్ద బాటిల్ నింపుకోండి.",
+            "hi": "अपने रास्ते के पेयजल रीफिल पॉइंट पर बोतल भरें।",
+            "needs_review": true
+          }
+        },
+        {
+          "atMs": 2000,
+          "effect": "sprout",
+          "caption": {
+            "en": "Fewer packaged bottles are bought during daily commutes.",
+            "te": "రోజువారీ ప్రయాణాల్లో ప్యాకేజ్డ్ బాటిళ్ల కొనుగోలు తగ్గుతుంది.",
+            "hi": "रोज़ के सफर में पैक्ड बोतलों की खरीद कम होती है।",
+            "needs_review": true
+          }
+        }
+      ],
+      "outcome": {
+        "summary": {
+          "en": "Refill points cut impulse packaged water purchases away from home.",
+          "te": "రీఫిల్ కేంద్రాలు బయట ప్యాకేజ్డ్ నీటి కొనుగోళ్లను తగ్గిస్తాయి.",
+          "hi": "रीफिल पॉइंट बाहर पैक्ड पानी खरीदने की जरूरत घटाते हैं।",
+          "needs_review": true
+        },
+        "meterEffects": [
+          { "meterId": "plastic_waste", "level": "much_better" },
+          { "meterId": "drain_flow", "level": "better" },
+          { "meterId": "household_ease", "level": "better" }
+        ]
+      }
+    }
+  ],
+  "pledge": {
+    "en": "I will carry a refillable bottle and keep single-use plastic out of mixed waste.",
+    "te": "నేను మళ్లీ నింపుకోగల బాటిల్ తీసుకెళ్తాను మరియు ఒకేసారి వాడే ప్లాస్టిక్‌ను కలిపిన చెత్తలో వేయను.",
+    "hi": "मैं दोबारा भरने योग्य बोतल साथ रखूंगा और सिंगल-यूज़ प्लास्टिक को मिले कचरे में नहीं डालूंगा।",
+    "needs_review": true
+  }
+}

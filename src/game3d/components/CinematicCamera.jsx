@@ -727,7 +727,7 @@ export default function CinematicCamera() {
     // During burn, frame both farmer and the ignited pile
     // During watch village, frame village center (House 2, House 3, Villager 1, Villager 2)
     const isBurnActive = burnState === 'lighting' || burnState === 'burning'
-    if (Math.hypot(pPos.x - (-1.2), pPos.z - 10.0) > 0.5) {
+    if (!tour?.active && Math.hypot(pPos.x - (-1.2), pPos.z - 10.0) > 0.5) {
       hasUserInteractedRef.current = true
     }
 

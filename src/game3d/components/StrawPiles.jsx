@@ -332,7 +332,17 @@ export default function StrawPiles() {
       const tourLead = tour?.piles?.length ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
       const leadPile = tourLead || STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
       window.__wes_debug.getIgnitedPileScreenPos = () => {
-        const centerV = new THREE.Vector3(leadPile.x, 1.3, leadPile.z)
+        const liveTour = pileTourRef?.current
+        const actingPile = liveTour?.piles?.find((p) => p.status === 'acting')
+        const lastIgnitedId = ignitedPiles?.length ? ignitedPiles[ignitedPiles.length - 1] : null
+        const lastIgnitedPile = lastIgnitedId ? STRAW_PILES_DATA.find((p) => p.id === lastIgnitedId) : null
+        const liveTourLead = liveTour?.piles?.length
+          ? (liveTour.piles[liveTour.currentIndex] || liveTour.piles[liveTour.piles.length - 1])
+          : null
+        const targetPile = actingPile || lastIgnitedPile || liveTourLead || leadPile
+        camera.updateMatrixWorld()
+        camera.matrixWorldInverse.copy(camera.matrixWorld).invert()
+        const centerV = new THREE.Vector3(targetPile.x, 1.3, targetPile.z)
         centerV.project(camera)
         const x = Math.round(((centerV.x + 1) * window.innerWidth) / 2)
         const y = Math.round(((-centerV.y + 1) * window.innerHeight) / 2)
@@ -340,14 +350,14 @@ export default function StrawPiles() {
 
         // Bounding box enclosing the pile cone and flame tongues (radius ~ 1.35m, height ~ 2.6m)
         const corners = [
-          new THREE.Vector3(leadPile.x - 1.3, 0.0, leadPile.z - 1.3),
-          new THREE.Vector3(leadPile.x + 1.3, 0.0, leadPile.z - 1.3),
-          new THREE.Vector3(leadPile.x - 1.3, 0.0, leadPile.z + 1.3),
-          new THREE.Vector3(leadPile.x + 1.3, 0.0, leadPile.z + 1.3),
-          new THREE.Vector3(leadPile.x - 1.1, 2.6, leadPile.z - 1.1),
-          new THREE.Vector3(leadPile.x + 1.1, 2.6, leadPile.z - 1.1),
-          new THREE.Vector3(leadPile.x - 1.1, 2.6, leadPile.z + 1.1),
-          new THREE.Vector3(leadPile.x + 1.1, 2.6, leadPile.z + 1.1)
+          new THREE.Vector3(targetPile.x - 1.3, 0.0, targetPile.z - 1.3),
+          new THREE.Vector3(targetPile.x + 1.3, 0.0, targetPile.z - 1.3),
+          new THREE.Vector3(targetPile.x - 1.3, 0.0, targetPile.z + 1.3),
+          new THREE.Vector3(targetPile.x + 1.3, 0.0, targetPile.z + 1.3),
+          new THREE.Vector3(targetPile.x - 1.1, 2.6, targetPile.z - 1.1),
+          new THREE.Vector3(targetPile.x + 1.1, 2.6, targetPile.z - 1.1),
+          new THREE.Vector3(targetPile.x - 1.1, 2.6, targetPile.z + 1.1),
+          new THREE.Vector3(targetPile.x + 1.1, 2.6, targetPile.z + 1.1)
         ]
         let minX = Infinity, maxX = -Infinity
         let minY = Infinity, maxY = -Infinity
@@ -365,10 +375,10 @@ export default function StrawPiles() {
           x,
           y,
           inFrustum,
-          pileId: leadPile.id,
+          pileId: targetPile.id,
           burnState,
           burnProgress,
-          worldPos: { x: leadPile.x, y: 1.3, z: leadPile.z },
+          worldPos: { x: targetPile.x, y: 1.3, z: targetPile.z },
           boundingBox: {
             minX: Math.max(0, Math.floor(minX)),
             maxX: Math.min(window.innerWidth, Math.ceil(maxX)),

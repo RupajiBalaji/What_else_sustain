@@ -13,12 +13,23 @@ async function startToDecision(page) {
   const startBtn = page.locator('[data-testid="start-quick-play-button"], [data-testid="start-3d-button"]').first()
   await startBtn.waitFor({ state: 'visible', timeout: 60000 })
   await startBtn.click()
-  const skipQuizBtn = page.locator('button:has-text("Skip for now"), [data-testid="skip-quiz-button"]').first()
   try {
-    await skipQuizBtn.waitFor({ state: 'visible', timeout: 4000 })
+    await startBtn.waitFor({ state: 'hidden', timeout: 2500 })
+  } catch {
+    if (await startBtn.isVisible().catch(() => false)) {
+      await startBtn.click()
+    }
+  }
+  const skipQuizBtn = page.locator('button:has-text("Skip for now"), [data-testid="skip-quiz-button"]').first()
+  const choicePanel = page.locator('[data-testid="in-world-choice-panel"]')
+  await Promise.race([
+    skipQuizBtn.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {}),
+    choicePanel.waitFor({ state: 'visible', timeout: 30000 }).catch(() => {})
+  ])
+  if (await skipQuizBtn.isVisible().catch(() => false)) {
     await skipQuizBtn.click()
-  } catch {}
-  await page.locator('[data-testid="in-world-choice-panel"]').waitFor({ state: 'visible', timeout: 30000 })
+  }
+  await choicePanel.waitFor({ state: 'visible', timeout: 30000 })
 }
 
 async function measureWalkKeyW(page, holdMs = 3000) {
@@ -77,7 +88,7 @@ test.describe('Burn Pile-by-Pile Tour (Round 11 T1, T3, T4)', () => {
 
       if (!tookTorchShot && snap.tour?.piles?.[0]?.status === 'acting' && snap.ignited.length >= 1) {
         tookTorchShot = true
-        await page.waitForTimeout(450)
+        await page.waitForTimeout(150)
         torchShotPileScreen = await page.evaluate(() => window.__wes_debug?.getIgnitedPileScreenPos?.() || null)
         await page.screenshot({ path: path.join('tests/screenshots', `${vpTag}-r11-burn-torch-pile1.png`) })
       }

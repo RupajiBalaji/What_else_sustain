@@ -155,12 +155,16 @@ test.describe('A3 Hub, Homemaker & Finder Flow (BROWSER PASS A)', () => {
     expect(await likelyBadges.count()).toBeGreaterThanOrEqual(1)
     await expect(page.locator('[data-testid^="finder-because-"]').first()).toContainText('Because you said:')
 
-    // (c) Card-tier mistake shows disabled "Simulation coming soon"
-    const comingSoonBtn = page.locator('[data-testid^="finder-coming-soon-"]').first()
-    await expect(comingSoonBtn).toHaveAttribute('aria-disabled', 'true')
-    await expect(comingSoonBtn).toContainText('Simulation coming soon')
-
     await page.screenshot({ path: path.join('tests/screenshots', `a3-finder-results-${vpTag}.png`), fullPage: true, animations: 'disabled' })
+
+    // (c) Non-farm mistake "See it happen" opens the lazy mini-simulation player
+    const seeItBtn = page.locator('[data-testid^="finder-see-it-"]').first()
+    await expect(seeItBtn).toBeVisible()
+    await seeItBtn.click()
+    await page.locator('[data-testid="minisim-player"]').waitFor({ state: 'visible', timeout: 15000 })
+    await expect(page.locator('[data-testid="minisim-model-caption"]')).toHaveText('Game model, not a measurement')
+    await page.locator('[data-testid="minisim-back-btn"]').click()
+    await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 10000 })
   })
 
   test('(d): Farmer path: hub -> farm card -> ModeChoice -> Quick Play reaches decision screen', async ({ page }) => {

@@ -1,6 +1,55 @@
 import path from 'node:path'
+import fs from 'node:fs'
+import http from 'node:http'
+import zlib from 'node:zlib'
 import { test, expect } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+
+function startGzipDistServer() {
+  const distDir = path.resolve(process.cwd(), 'dist')
+  const mime = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.svg': 'image/svg+xml',
+    '.json': 'application/json; charset=utf-8',
+    '.webp': 'image/webp',
+    '.png': 'image/png',
+    '.woff2': 'font/woff2',
+  }
+  const server = http.createServer((req, res) => {
+    const cleanUrl = (req.url || '/').split('?')[0]
+    let filePath = path.join(distDir, cleanUrl === '/' ? 'index.html' : cleanUrl.replace(/^\/+/, ''))
+    if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
+      filePath = path.join(distDir, 'index.html')
+    }
+    const ext = path.extname(filePath).toLowerCase()
+    const raw = fs.readFileSync(filePath)
+    const acceptsGzip = (req.headers['accept-encoding'] || '').includes('gzip')
+    const compressible = ['.html', '.js', '.css', '.json', '.svg'].includes(ext)
+    if (acceptsGzip && compressible && raw.length >= 500) {
+      const gz = zlib.gzipSync(raw, { level: 6 })
+      res.writeHead(200, {
+        'Content-Type': mime[ext] || 'application/octet-stream',
+        'Content-Encoding': 'gzip',
+        'Content-Length': String(gz.length),
+      })
+      res.end(gz)
+    } else {
+      res.writeHead(200, {
+        'Content-Type': mime[ext] || 'application/octet-stream',
+        'Content-Length': String(raw.length),
+      })
+      res.end(raw)
+    }
+  })
+  return new Promise((resolve) => {
+    server.listen(0, '127.0.0.1', () => {
+      const { port } = server.address()
+      resolve({ server, baseUrl: `http://127.0.0.1:${port}` })
+    })
+  })
+}
 
 async function checkAllVisibleNoOverlapOrClip(page) {
   return page.evaluate(() => {
@@ -52,6 +101,7 @@ async function checkAllVisibleNoOverlapOrClip(page) {
 test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests', () => {
   test('T2(a-d,f,h,i,j), T3 & T4: layout alignment, overlap+neg-ctrl, fold, budget, axe, i18n, and full-page screenshots', async ({ page }) => {
     test.setTimeout(90000)
+    const gzServer = await startGzipDistServer()
 
     const early3D = []
     const assetBytes = []
@@ -67,9 +117,10 @@ test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests
       const url = res.url()
       if (/\.(js|css|woff2)(\?|$)/i.test(url)) {
         try {
-          const buf = await res.body()
-          const sizes = await res.request().sizes().catch(() => ({ responseBodySize: buf.length }))
-          assetBytes.push({ url, transferred: sizes.responseBodySize || buf.length })
+          const cl = Number(res.headers()['content-length'] || 0)
+          const sizes = await res.request().sizes().catch(() => ({ responseBodySize: 0 }))
+          const transferred = cl || sizes.responseBodySize || (await res.body()).length
+          assetBytes.push({ url, transferred })
         } catch {}
       }
     })
@@ -84,21 +135,22 @@ test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests
       } catch {}
     })
 
-    await page.goto('/')
-    await page.locator('[data-testid="intro-page"]').waitFor({ state: 'visible', timeout: 15000 })
+    try {
+      await page.goto(gzServer.baseUrl + '/')
+      await page.locator('[data-testid="intro-page"]').waitFor({ state: 'visible', timeout: 15000 })
 
-    // Wait briefly for initial paint & CSS/JS, before 3s idle prefetch
-    await page.waitForTimeout(800)
-    trackBeforeEnter = false
+      // Wait briefly for initial paint & CSS/JS, before 3s idle prefetch
+      await page.waitForTimeout(800)
+      trackBeforeEnter = false
 
-    // T2(h): No 3D chunk requested before Enter
-    expect(early3D, `Forbidden 3D chunks loaded before Enter: ${early3D.join(', ')}`).toEqual([])
+      // T2(h): No 3D chunk requested before Enter
+      expect(early3D, `Forbidden 3D chunks loaded before Enter: ${early3D.join(', ')}`).toEqual([])
 
-    // T2(i): Intro JS+CSS+fonts transferred KB <= 150 KB
-    const totalAssetBytes = assetBytes.reduce((sum, x) => sum + x.transferred, 0)
-    const totalAssetKB = totalAssetBytes / 1024
-    console.log(`[L1 Perf] Transferred JS+CSS+fonts before Enter: ${totalAssetKB.toFixed(2)} KB`)
-    expect(totalAssetKB, `Expected <= 150 KB transferred JS+CSS+fonts, got ${totalAssetKB.toFixed(2)} KB`).toBeLessThanOrEqual(150)
+      // T2(i): Intro JS+CSS+fonts transferred KB <= 150 KB (real gzipped wire size)
+      const totalAssetBytes = assetBytes.reduce((sum, x) => sum + x.transferred, 0)
+      const totalAssetKB = totalAssetBytes / 1024
+      console.log(`[L1 Perf] Transferred gzipped JS+CSS+fonts before Enter: ${totalAssetKB.toFixed(2)} KB`)
+      expect(totalAssetKB, `Expected <= 150 KB transferred JS+CSS+fonts, got ${totalAssetKB.toFixed(2)} KB`).toBeLessThanOrEqual(150)
 
     // T2(b): No horizontal scroll
     const layout = await checkAllVisibleNoOverlapOrClip(page)
@@ -199,6 +251,9 @@ test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests
       const i18nLayout = await checkAllVisibleNoOverlapOrClip(page)
       expect(i18nLayout.clipped, `Clipped elements in ${lang}`).toEqual([])
       expect(i18nLayout.scrollWidth, `Horizontal overflow in ${lang}`).toBeLessThanOrEqual(i18nLayout.vw + 1)
+    }
+    } finally {
+      gzServer.server.close()
     }
   })
 

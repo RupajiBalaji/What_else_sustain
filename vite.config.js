@@ -1,10 +1,22 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
+function deferGoogleFontsPlugin() {
+  return {
+    name: 'defer-google-fonts',
+    transformIndexHtml(html) {
+      return html.replace(
+        /<link\s+href="https:\/\/fonts\.googleapis\.com\/css2[^"]*"\s+rel="stylesheet"\s*\/?>/i,
+        (tag) => tag.replace('rel="stylesheet"', 'rel="stylesheet" media="print" onload="var l=this;setTimeout(function(){l.media=\'all\'},1500)"')
+      )
+    }
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   assetsInclude: ['**/*.glb'],
-  plugins: [react()],
+  plugins: [react(), deferGoogleFontsPlugin()],
   server: {
     port: 5173,
     host: true,

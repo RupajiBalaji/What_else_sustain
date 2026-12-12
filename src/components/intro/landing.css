@@ -48,6 +48,13 @@
   box-sizing: border-box;
 }
 
+.l1-root button,
+.l1-root input,
+.l1-root select,
+.l1-root textarea {
+  font-family: inherit;
+}
+
 .l1-skip-link {
   position: absolute;
   left: -9999px;

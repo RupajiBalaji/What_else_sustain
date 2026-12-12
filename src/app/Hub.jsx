@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { getMistakes } from '../content/index.js'
+import { getRoleRewards } from './rewards.js'
 import { SproutMarkIcon, PathRoleIcon } from '../components/intro/LandingIcons'
 import '../components/intro/landing.css'
 import '../components/intro/mode-choice.css'
@@ -48,6 +49,7 @@ export default function Hub({
   const { language, setLanguage, t } = useLanguage()
   const mistakes = getMistakes()
   const isFarmer = role === 'farmer'
+  const rewards = getRoleRewards(role)
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -199,6 +201,9 @@ export default function Hub({
               {t('hub.heading')}
             </h1>
             <p className="l2-subline">{t('hub.subline')}</p>
+            <p className="l1-card-text" data-testid="hub-rewards-summary" style={{ marginTop: '8px' }}>
+              {rewards.rank} · {rewards.xp} XP · {rewards.pledgedIds.length} pledges
+            </p>
           </div>
 
           <div className="hub-top-grid">{orderedCards}</div>

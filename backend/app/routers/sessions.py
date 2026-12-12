@@ -18,6 +18,7 @@ from ..models.schemas import (
     SessionProfileRequest,
     SessionProfileResponse,
     OverviewResponse,
+    MistakesOverviewResponse,
     QuizAttemptCreate,
     QuizAttemptResponse,
     SessionSummaryResponse,
@@ -39,7 +40,8 @@ from ..services.session_service import (
     export_class_csv,
     upsert_session_profile,
     delete_session_data,
-    compute_overview_stats
+    compute_overview_stats,
+    compute_mistakes_overview,
 )
 
 router = APIRouter(tags=["Sessions & Classes"])
@@ -205,3 +207,15 @@ async def get_owner_overview(
     if not expected or token != expected:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid owner overview token")
     return compute_overview_stats(db)
+
+
+@router.get("/overview/mistakes", response_model=MistakesOverviewResponse)
+async def get_owner_mistakes_overview(
+    token: str = Query(..., description="Owner dashboard secret token"),
+    db: Session = Depends(get_db)
+):
+    """Owner-only anonymous counts per mistake and per event (no personal data)."""
+    expected = (os.getenv("OWNER_DASHBOARD_TOKEN") or settings.OWNER_DASHBOARD_TOKEN or "").strip()
+    if not expected or token != expected:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid owner overview token")
+    return compute_mistakes_overview(db)

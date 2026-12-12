@@ -16,8 +16,10 @@ const ModeChoice = lazy(() => import('./components/intro/ModeChoice'))
 const Hub = lazy(() => import('./app/Hub'))
 const FindMyMistakes = lazy(() => import('./modules/finder/index.js').then((m) => ({ default: m.FindMyMistakes })))
 const MistakeDetail = lazy(() => import('./modules/finder/index.js').then((m) => ({ default: m.MistakeDetail })))
+const MiniSimPlayer = lazy(() => import('./modules/minisim/index.js').then((m) => ({ default: m.MiniSimPlayer })))
 const PrivacyModal = lazy(() => import('./components/PrivacyModal').then((m) => ({ default: m.PrivacyModal })))
 import { loadUserProfile, clearUserProfile, logSessionEvent } from './utils/profileStorage'
+import { recordSimPledge } from './app/rewards.js'
 
 // Lite Mode (2D Cartoon Map & Playable Scenarios — lazy-loaded only when Lite mode is active)
 const VillageMapHome = lazy(() => import('./game/VillageMapHome'))
@@ -94,6 +96,8 @@ function MainContent() {
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
   const [existingProfile, setExistingProfile] = useState(() => loadUserProfile())
   const [activeMistakeId, setActiveMistakeId] = useState(null)
+  const [activeSimSpec, setActiveSimSpec] = useState(null)
+  const [activeMistakeObj, setActiveMistakeObj] = useState(null)
   const [entryStage, setEntryStage] = useState(() => {
     if (typeof window === 'undefined') return 'intro'
     const params = new URLSearchParams(window.location.search)
@@ -238,16 +242,18 @@ function MainContent() {
   }
 
   const handleSeeIt = async (mistakeId) => {
-    const { getMistake, getSim } = await import('./content/index.js')
+    const { getMistake, loadSim } = await import('./content/index.js')
     const m = getMistake(mistakeId)
     if (!m?.simulation) return
     if (m.simulation.tier === '3d') {
       setEntryStage('mode_choice')
       return
     }
-    if (m.simulation.tier === 'mini' && getSim(m.simulation.ref)) {
-      // Reserved for Part B mini-sim wiring
-      setEntryStage('mode_choice')
+    const sim = await loadSim(m.simulation.ref || mistakeId)
+    if (sim) {
+      setActiveSimSpec(sim)
+      setActiveMistakeObj(m)
+      setEntryStage('minisim')
     }
   }
 
@@ -291,6 +297,28 @@ function MainContent() {
           onBack={() => setEntryStage('hub')}
           onSeeIt={handleSeeIt}
           onEvent={(name, payload) => logSessionEvent(name, payload)}
+        />
+      </Suspense>
+    )
+  }
+
+  if (entryStage === 'minisim' && activeSimSpec) {
+    return (
+      <Suspense fallback={<LoadingFallback />}>
+        <MiniSimPlayer
+          simSpec={activeSimSpec}
+          mistake={activeMistakeObj}
+          role={existingProfile?.role || 'citizen'}
+          language={language}
+          onBack={() => setEntryStage('hub')}
+          onDone={() => setEntryStage('hub')}
+          onEvent={(ev) => {
+            if (!ev?.name) return
+            logSessionEvent(ev.name, ev)
+            if (ev.name === 'sim_pledge') {
+              recordSimPledge(existingProfile?.role || 'citizen', activeSimSpec.id)
+            }
+          }}
         />
       </Suspense>
     )

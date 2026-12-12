@@ -15,6 +15,7 @@ import wasteEwaste from './mistakes/waste_ewaste_bin.json' with { type: 'json' }
 import farmBurning from './mistakes/farm_burning_crop_residue.json' with { type: 'json' }
 
 let cachedQuestions = null
+const cachedSims = new Map()
 
 const MISTAKES = [
   kitchenFoodScraps,
@@ -59,11 +60,39 @@ export function getSource(id) {
   return SOURCES_BY_ID.get(id) || null
 }
 
+const SIM_LOADERS = {
+  plastic_single_use_bottles: () => import('./sims/plastic_single_use_bottles.json', { with: { type: 'json' } }),
+  kitchen_food_scraps_bin: () => import('./sims/kitchen_food_scraps_bin.json', { with: { type: 'json' } }),
+  kitchen_overcooking: () => import('./sims/kitchen_overcooking.json', { with: { type: 'json' } }),
+  plastic_bags_mixed: () => import('./sims/plastic_bags_mixed.json', { with: { type: 'json' } }),
+  water_running_taps: () => import('./sims/water_running_taps.json', { with: { type: 'json' } }),
+  power_standby: () => import('./sims/power_standby.json', { with: { type: 'json' } }),
+  waste_mixed_wet_dry: () => import('./sims/waste_mixed_wet_dry.json', { with: { type: 'json' } }),
+  waste_burning_leaves_garbage: () => import('./sims/waste_burning_leaves_garbage.json', { with: { type: 'json' } }),
+  waste_ewaste_bin: () => import('./sims/waste_ewaste_bin.json', { with: { type: 'json' } }),
+}
+
 /**
- * Returns MiniSimSpec by ref (returns null until M3/M4 sims are added).
+ * Dynamically loads a MiniSimSpec by ref and caches it.
  */
-export function getSim(_ref) {
-  return null
+export async function loadSim(ref) {
+  if (!ref || !SIM_LOADERS[ref]) return null
+  if (cachedSims.has(ref)) return cachedSims.get(ref)
+  try {
+    const mod = await SIM_LOADERS[ref]()
+    const spec = mod.default || mod
+    cachedSims.set(ref, spec)
+    return spec
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Returns cached MiniSimSpec by ref (or null if not yet loaded).
+ */
+export function getSim(ref) {
+  return cachedSims.get(ref) || null
 }
 
 /**

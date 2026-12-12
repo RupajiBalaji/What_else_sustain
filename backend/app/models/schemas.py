@@ -128,7 +128,7 @@ class SessionInitResponse(BaseModel):
 
 
 class SessionEventCreate(BaseModel):
-    event_type: str = Field(..., min_length=1, max_length=64)
+    event_type: str = Field(..., min_length=1, max_length=64, pattern="^[a-z0-9_]{1,64}$")
     payload: Dict[str, Any] = Field(default_factory=dict)
     ts: Optional[Union[datetime, str]] = None
 
@@ -229,7 +229,7 @@ class SessionProfileResponse(BaseModel):
 
 class SessionEventByIdRequest(BaseModel):
     session_id: str = Field(..., min_length=1, max_length=128)
-    event_type: str = Field(..., min_length=1, max_length=64)
+    event_type: str = Field(..., min_length=1, max_length=64, pattern="^[a-z0-9_]{1,64}$")
     payload: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -238,3 +238,8 @@ class OverviewResponse(BaseModel):
     role_counts: Dict[str, int]
     choice_counts: Dict[str, int]
     avg_quiz_delta: float
+
+
+class MistakesOverviewResponse(BaseModel):
+    total_events: int
+    by_mistake: Dict[str, Dict[str, int]] = Field(default_factory=dict)

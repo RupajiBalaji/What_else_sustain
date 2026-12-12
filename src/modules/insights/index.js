@@ -1,2 +1,2 @@
-// Public API for src/modules/insights (populated in M6).
-export {}
+export { default as InsightsPanel } from './InsightsPanel'
+export { summarizeMistakeEvents } from './summarize'

@@ -33,7 +33,8 @@ from ..models.schemas import (
     ClassDashboardResponse,
     SessionProfileRequest,
     SessionProfileResponse,
-    OverviewResponse
+    OverviewResponse,
+    MistakesOverviewResponse,
 )
 
 
@@ -541,4 +542,28 @@ def compute_overview_stats(db: Session) -> OverviewResponse:
         role_counts=role_counts,
         choice_counts=choice_counts,
         avg_quiz_delta=avg_delta,
+    )
+
+
+def compute_mistakes_overview(db: Session) -> MistakesOverviewResponse:
+    """Computes anonymous counts per mistake and per event across all sessions."""
+    events = db.query(SessionEventRecord).all()
+    by_mistake: Dict[str, Dict[str, int]] = {}
+    total_events = 0
+
+    for ev in events:
+        payload = ev.payload if isinstance(ev.payload, dict) else {}
+        mistake_id = payload.get("mistakeId") or payload.get("simId")
+        if not isinstance(mistake_id, str) or not mistake_id.strip():
+            continue
+        m_key = mistake_id.strip()[:64]
+        e_key = (ev.event_type or "unknown")[:64]
+        if m_key not in by_mistake:
+            by_mistake[m_key] = {}
+        by_mistake[m_key][e_key] = by_mistake[m_key].get(e_key, 0) + 1
+        total_events += 1
+
+    return MistakesOverviewResponse(
+        total_events=total_events,
+        by_mistake=by_mistake,
     )

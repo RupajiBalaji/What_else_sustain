@@ -184,3 +184,18 @@ test('auditContent NEGATIVE: fails on stale allowlist entry', () => {
   assert.equal(res.ok, false)
   assert.ok(res.errors.some((e) => e.includes('stale allowlist entry')))
 })
+
+test('auditContent R13 ITEM 4: rejects English number words two..ten while allowing "one"', () => {
+  const passRes = runWithFixture({
+    summary: l10n('This is one of the common habits', 'పొగ హాని చేస్తుంది', 'धुआं नुकसान करता है'),
+  })
+  assert.equal(passRes.ok, true, `Expected "one" to pass, got: ${passRes.errors.join('; ')}`)
+
+  for (const word of ['two', 'five', 'ten']) {
+    const failRes = runWithFixture({
+      summary: l10n(`Smoke rises ${word} times`, 'పొగ హాని చేస్తుంది', 'धुआं नुकसान करता है'),
+    })
+    assert.equal(failRes.ok, false, `Expected failure for "${word}"`)
+    assert.ok(failRes.errors.some((e) => e.includes('English number word')))
+  }
+})

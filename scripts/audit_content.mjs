@@ -26,7 +26,7 @@ const PROSE_NUMBER_PATTERNS = [
   { name: 'word "percent" / "per cent"', re: /\bper\s*cent\b/i },
   {
     name: 'English number word',
-    re: /\b(?:eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|crore|million|billion|dozen)\b/i,
+    re: /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|lakh|crore|million|billion|dozen)\b/i,
   },
 ]
 

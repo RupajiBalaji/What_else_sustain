@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import fs from 'node:fs'
 import path from 'node:path'
 
 async function enterHubAsCitizen(page) {
@@ -39,17 +40,25 @@ async function checkNoOverlapOrHorizontalScroll(page) {
 }
 
 const SIM_CASES = [
-  {
-    id: 'plastic_single_use_bottles',
-    harmfulChoiceId: 'choice_buy_single_use',
-    altChoiceId: 'alt_steel_bottle',
-  },
-  {
-    id: 'power_standby',
-    harmfulChoiceId: 'choice_leave_standby',
-    altChoiceId: 'alt_wall_switch_off',
-  },
-]
+  'plastic_single_use_bottles',
+  'kitchen_food_scraps_bin',
+  'kitchen_overcooking',
+  'plastic_bags_mixed',
+  'water_running_taps',
+  'power_standby',
+  'waste_mixed_wet_dry',
+  'waste_burning_leaves_garbage',
+  'waste_ewaste_bin',
+].map((id) => {
+  const spec = JSON.parse(fs.readFileSync(path.resolve(`src/content/sims/${id}.json`), 'utf8'))
+  const harmful = spec.choices.find((c) => c.kind === 'mistake')
+  const alt = spec.choices.find((c) => c.kind === 'alternative')
+  return {
+    id,
+    harmfulChoiceId: harmful.id,
+    altChoiceId: alt.id,
+  }
+})
 
 test.describe('Part B Mini-Simulation Flow', () => {
   for (const sim of SIM_CASES) {

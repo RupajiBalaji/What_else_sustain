@@ -1,4 +1,3 @@
-from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,7 +6,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .config.settings import settings
-from .models.database import init_db
+from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeout
 from .routers import (
     health_router,
     advisor_router,
@@ -15,13 +14,6 @@ from .routers import (
     sessions_router,
     director_router,
 )
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Initialize DB tables on startup
-    init_db()
-    yield
 
 
 # Check 10.3: Protect API docs in production mode
@@ -34,8 +26,14 @@ app = FastAPI(
     docs_url="/docs" if is_dev else None,
     redoc_url="/redoc" if is_dev else None,
     openapi_url="/openapi.json" if is_dev else None,
-    lifespan=lifespan,
 )
+
+@app.exception_handler(OperationalError)
+@app.exception_handler(PoolTimeout)
+async def database_unavailable(request: Request, exc: Exception):
+    return JSONResponse(status_code=503, content={"detail": "Database temporarily unavailable"},
+                        headers={"Retry-After": "15"})
+
 
 # Check 10.1: Security headers middleware
 @app.middleware("http")

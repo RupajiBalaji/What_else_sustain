@@ -1,4 +1,8 @@
 import json
+from threading import Lock
+from time import monotonic
+from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeout
+from fastapi import HTTPException
 from datetime import datetime, timezone
 from typing import Generator
 from sqlalchemy import create_engine, text, inspect, Column, Integer, String, Float, Text, DateTime, ForeignKey
@@ -18,6 +22,8 @@ else:
     engine = create_engine(
         normalized_url,
         pool_pre_ping=True,
+        connect_args={"connect_timeout": 3},
+        pool_timeout=3,
         pool_size=5,
         max_overflow=10,
     )
@@ -187,8 +193,8 @@ def get_db_info() -> dict:
         with engine.connect() as conn:
             conn.execute(text("SELECT 1"))
         return {"db_type": db_type, "db_status": "connected"}
-    except Exception as e:
-        return {"db_type": db_type, "db_status": f"error: {str(e)}"}
+    except Exception:
+        return {"db_type": db_type, "db_status": "unavailable"}
 
 
 def migrate_sessions_profile_columns(bind_engine=None):
@@ -220,7 +226,32 @@ def init_db():
     migrate_sessions_profile_columns(engine)
 
 
+_init_lock = Lock()
+_initialized = False
+_retry_at = 0.0
+
+
+def ensure_schema():
+    """Only DB-backed requests initialize tables. Back off during an outage."""
+    global _initialized, _retry_at
+    if _initialized:
+        return
+    with _init_lock:
+        if _initialized:
+            return
+        if monotonic() >= _retry_at:
+            try:
+                init_db()
+            except (OperationalError, PoolTimeout):
+                _retry_at = monotonic() + 15
+            else:
+                _initialized = True
+                return
+        raise HTTPException(503, "Database temporarily unavailable", headers={"Retry-After": "15"})
+
+
 def get_db() -> Generator[Session, None, None]:
+    ensure_schema()
     db = SessionLocal()
     try:
         yield db

@@ -52,7 +52,7 @@ router = APIRouter(tags=["Sessions & Classes"])
 # ==========================================
 
 @router.post("/sessions", status_code=status.HTTP_201_CREATED)
-async def create_session(
+def create_session(
     body: SessionUnifiedRequest,
     db: Session = Depends(get_db)
 ):
@@ -67,7 +67,7 @@ async def create_session(
 
 
 @router.post("/sessions/{session_id}/events", response_model=SessionEventResponse, status_code=status.HTTP_201_CREATED)
-async def post_session_event(
+def post_session_event(
     session_id: str,
     event: SessionEventCreate,
     db: Session = Depends(get_db)
@@ -79,7 +79,7 @@ async def post_session_event(
 
 
 @router.post("/sessions/{session_id}/quiz", response_model=QuizAttemptResponse, status_code=status.HTTP_201_CREATED)
-async def post_quiz_attempt(
+def post_quiz_attempt(
     session_id: str,
     attempt: QuizAttemptCreate,
     db: Session = Depends(get_db)
@@ -91,7 +91,7 @@ async def post_quiz_attempt(
 
 
 @router.get("/sessions/{session_id}/summary", response_model=SessionSummaryResponse)
-async def get_summary(
+def get_summary(
     session_id: str,
     db: Session = Depends(get_db)
 ):
@@ -106,7 +106,7 @@ async def get_summary(
 # ==========================================
 
 @router.post("/classes", response_model=ClassCreateResponse, status_code=status.HTTP_201_CREATED)
-async def create_new_class(
+def create_new_class(
     body: ClassCreateRequest,
     db: Session = Depends(get_db)
 ):
@@ -117,7 +117,7 @@ async def create_new_class(
 
 
 @router.get("/classes/{class_code}", response_model=ClassValidateResponse)
-async def check_class_code(
+def check_class_code(
     class_code: str,
     db: Session = Depends(get_db)
 ):
@@ -128,7 +128,7 @@ async def check_class_code(
 
 
 @router.get("/classes/{class_code}/dashboard", response_model=ClassDashboardResponse)
-async def get_dashboard(
+def get_dashboard(
     class_code: str,
     token: str = Query(..., description="Teacher secret management token"),
     db: Session = Depends(get_db)
@@ -140,7 +140,7 @@ async def get_dashboard(
 
 
 @router.get("/classes/{class_code}/export.csv")
-async def download_csv(
+def download_csv(
     class_code: str,
     token: str = Query(..., description="Teacher secret management token"),
     db: Session = Depends(get_db)
@@ -163,7 +163,7 @@ async def download_csv(
 # ==========================================
 
 @router.get("/stats", response_model=StatsResponse)
-async def get_stats(db: Session = Depends(get_db)):
+def get_stats(db: Session = Depends(get_db)):
     """
     Aggregate gameplay metrics across all anonymous sessions.
     """
@@ -171,7 +171,7 @@ async def get_stats(db: Session = Depends(get_db)):
 
 
 @router.post("/sessions/profile", response_model=SessionProfileResponse, status_code=status.HTTP_200_OK)
-async def save_session_profile(
+def save_session_profile(
     body: SessionProfileRequest,
     db: Session = Depends(get_db)
 ):
@@ -180,7 +180,7 @@ async def save_session_profile(
 
 
 @router.post("/sessions/events", response_model=SessionEventResponse, status_code=status.HTTP_201_CREATED)
-async def post_event_by_body(
+def post_event_by_body(
     body: SessionEventByIdRequest,
     db: Session = Depends(get_db)
 ):
@@ -189,7 +189,7 @@ async def post_event_by_body(
 
 
 @router.delete("/sessions/{session_id}")
-async def remove_session_data(
+def remove_session_data(
     session_id: str,
     db: Session = Depends(get_db)
 ):
@@ -198,7 +198,7 @@ async def remove_session_data(
 
 
 @router.get("/overview", response_model=OverviewResponse)
-async def get_owner_overview(
+def get_owner_overview(
     token: str = Query(..., description="Owner dashboard secret token"),
     db: Session = Depends(get_db)
 ):
@@ -210,7 +210,7 @@ async def get_owner_overview(
 
 
 @router.get("/overview/mistakes", response_model=MistakesOverviewResponse)
-async def get_owner_mistakes_overview(
+def get_owner_mistakes_overview(
     token: str = Query(..., description="Owner dashboard secret token"),
     db: Session = Depends(get_db)
 ):

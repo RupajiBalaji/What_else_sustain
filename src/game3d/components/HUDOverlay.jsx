@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react'
+import { Minus, Plus, RotateCcw, RotateCw, Scan, Settings2 } from 'lucide-react'
+import { labelFor } from './labels'
+import { farmText } from './farmText'
+import { useState, useEffect, useRef } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { useGame3D } from '../context/Game3DContext'
 import { playerInput } from './FarmerPlayer'
@@ -15,7 +18,6 @@ import QuizModal from './QuizModal'
 import SettingsDrawer from './SettingsDrawer'
 import SowingMiniGame from './SowingMiniGame'
 import GrowingTimeLapse from './GrowingTimeLapse'
-import SeasonalEventModal from './SeasonalEventModal'
 import SeasonReportModal from './SeasonReportModal'
 import AchievementsPanel from './AchievementsPanel'
 import { HINT_TEXTS } from '../../services/directorClient'
@@ -24,11 +26,11 @@ import { recordComponentRender } from '../perf/MemoryStatsOverlay'
 export default function HUDOverlay({ onSwitchToLite }) {
   recordComponentRender('HUDOverlay')
   const { t, language = 'en' } = useLanguage()
+  const label = labelFor(language)
   const {
     persistentState,
     seasonPhase,
-    activeSeasonalEvent,
-    resolveSeasonalEvent,
+    completeGrowth,
     showSeasonReport,
     setShowSeasonReport,
     showAchievements,
@@ -36,8 +38,6 @@ export default function HUDOverlay({ onSwitchToLite }) {
     nextSeason,
     replaySeason,
     windState,
-    quality,
-    toggleQuality,
     interactionTarget,
     nearestPileInfo,
     activeAlternative,
@@ -45,8 +45,9 @@ export default function HUDOverlay({ onSwitchToLite }) {
     hasMadeChoice,
     harvestState,
     harvestProgress,
+    harvestPaused,
+    toggleHarvest,
     skipHarvest,
-    jumpToDecisionPhase,
     setInteractionTarget,
     handleInteract,
     rotateCamera,
@@ -56,13 +57,10 @@ export default function HUDOverlay({ onSwitchToLite }) {
     proceedToSeasonReport,
     burnState,
     useInWorldChoices,
-    showOneSeasonModal,
-    setShowOneSeasonModal,
     showPledgeModal,
     setShowPledgeModal,
     quizState,
     setQuizState,
-    openQuiz,
     closeQuiz,
     setPersistentState,
     showComparison,
@@ -70,12 +68,12 @@ export default function HUDOverlay({ onSwitchToLite }) {
     showFps,
     toggleFps,
     fps,
-    frameTimeMs,
     showSettings,
     setShowSettings,
-    toastNotice,
+    selectedChoiceId, toastNotice,
     invertLook,
     scenarioData,
+    isOfflineScenario,
     isAnyModalOpen,
     isRewinding,
     dismissedDirectorHint,
@@ -85,13 +83,10 @@ export default function HUDOverlay({ onSwitchToLite }) {
     skipPileTour
   } = useGame3D()
 
-  const handleGrowingComplete = useCallback(() => {
-    resolveSeasonalEvent(null)
-  }, [resolveSeasonalEvent])
-
   // Mobile virtual joystick state
   const [isTouchDevice, setIsTouchDevice] = useState(false)
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false))
+  const [compactAdvice, setCompactAdvice] = useState(() => window.innerWidth < 800)
   const [isShortLandscape, setIsShortLandscape] = useState(() => (typeof window !== 'undefined' ? window.innerHeight < 500 : false))
   const joystickBaseRef = useRef(null)
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 })
@@ -113,6 +108,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
     setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0)
     const handleResize = () => {
       setIsMobile(window.innerWidth < 640)
+      setCompactAdvice(window.innerWidth < 800)
       setIsShortLandscape(window.innerHeight < 500)
     }
     window.addEventListener('resize', handleResize)
@@ -122,7 +118,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
   useEffect(() => {
     // Keyboard 'E' listener for straw interaction
     const handleKeyDown = (e) => {
-      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return
+      if (e.target?.closest?.('input, textarea, select, [contenteditable]') || (e.code === 'Space' && e.target?.closest?.('button'))) return
       if (e.key === 'e' || e.key === 'E') {
         if (interactionTarget) {
           handleInteract()
@@ -170,6 +166,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
   // Reset virtual joystick on blur, visibilitychange (document.hidden), or when modals / choice panel open
   useEffect(() => {
     const resetTouchJoystick = () => {
+      playerInput.touchSprint = false
       isDraggingJoystickRef.current = false
       joystickTouchIdRef.current = null
       setKnobPos({ x: 0, y: 0 })
@@ -257,8 +254,70 @@ export default function HUDOverlay({ onSwitchToLite }) {
     return null
   }
 
+  const inlineAdvice = isChoicePanelOpen && (isShortLandscape || compactAdvice)
+  const advice = !isRewinding && !selectedChoiceId && !dismissedDirectorHint && scenarioData?.localHint && (seasonPhase === 'decision' || harvestState === 'harvested') && burnState === 'idle' && !activeAlternative && !hasMadeChoice && (
+          <div
+            data-testid="director-local-hint"
+            style={{
+              position: 'absolute',
+              top: isMobile ? 'calc(54px + env(safe-area-inset-top, 0px))' : 'auto',
+              bottom: isMobile ? 'auto' : '100px',
+              left: isMobile ? '12px' : '16px',
+              right: isMobile ? '52px' : 'auto',
+              maxWidth: isMobile ? 'calc(100vw - 64px)' : '320px',
+              backgroundColor: 'rgba(20, 26, 32, 0.95)',
+              border: '1.5px solid #81C784',
+              borderRadius: '12px',
+              padding: '10px 14px',
+              boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
+              color: '#FFFFFF',
+              zIndex: 100,
+              display: 'flex',
+              alignItems: 'flex-start',
+              justifyContent: 'space-between',
+              gap: '10px',
+              pointerEvents: 'auto'
+            }}
+          >
+            <div>
+              <div style={{ color: '#81C784', fontWeight: 800, fontSize: '0.68rem', textTransform: 'uppercase', marginBottom: '2px' }}>
+                {farmText[language].advice} · {isOfflineScenario
+                  ? { en: 'Local', te: 'స్థానిక', hi: 'स्थानीय' }[language] : 'Gemini'}
+              </div>
+              <div style={{ fontSize: '0.78rem', lineHeight: 1.35 }}>
+                {scenarioData.introStory && <div>{scenarioData.introStory}</div>}
+                {!scenarioData.introStory && (HINT_TEXTS[scenarioData.localHint]?.[language] || HINT_TEXTS[scenarioData.localHint]?.en)}
+              </div>
+            </div>
+            <button
+              type="button"
+              data-testid="dismiss-local-hint-button"
+              aria-label={farmText[language].close}
+              onClick={() => setDismissedDirectorHint(true)}
+              style={{
+                background: 'none',
+                border: 'none',
+                color: '#B0BEC5',
+                fontSize: '1.1rem',
+                cursor: 'pointer',
+                padding: '4px 8px',
+                minWidth: '32px',
+                minHeight: '32px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                lineHeight: 1,
+                touchAction: 'manipulation',
+                pointerEvents: 'auto'
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        )
+
   return (
-    <div
+    <div className="farm-hud" data-deciding={isChoicePanelOpen}
       style={{
         position: 'absolute',
         inset: 0,
@@ -302,7 +361,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
               alignItems: 'center',
               gap: '4px',
               flexWrap: 'nowrap',
-              overflowX: 'hidden'
+              overflowX: 'auto'
             }}
           >
             {/* Season Badge */}
@@ -481,10 +540,10 @@ export default function HUDOverlay({ onSwitchToLite }) {
             )}
             <button
               type="button"
-              data-testid="settings-toggle-button"
+              data-testid="settings-toggle-button" aria-haspopup="dialog" aria-expanded={showSettings}
               onClick={() => setShowSettings(true)}
               style={{
-                minHeight: '34px',
+                minHeight: '44px',
                 padding: '3px 8px',
                 borderRadius: '9999px',
                 backgroundColor: 'rgba(255, 255, 255, 0.95)',
@@ -499,61 +558,23 @@ export default function HUDOverlay({ onSwitchToLite }) {
                 whiteSpace: 'nowrap',
                 boxShadow: '0 2px 6px rgba(0,0,0,0.15)'
               }}
-              title="Open Settings (Quality, Audio, Mode, Badges)"
-              aria-label="Open Settings"
+              title={label("Settings")}
+              aria-label={language === "en" ? "Open Settings" : farmText[language].settings}
             >
-              <span>⚙️</span>
-              <span style={{ display: 'inline' }}>Settings</span>
+
+              <Settings2 size={18} aria-hidden="true" /><span>{farmText[language].settings}</span>
             </button>
           </div>
         </div>
 
         {/* 2. ONE OBJECTIVE BANNER (Shown only when harvest is active or done without in-world choice panel open) */}
         {seasonPhase === 'harvest' && harvestState === 'harvesting' && (
-          <div
-            style={{
-              alignSelf: 'center',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '10px',
-              backgroundColor: 'rgba(27, 94, 32, 0.95)',
-              color: '#FFFFFF',
-              border: '2.5px solid #81C784',
-              borderRadius: '9999px',
-              padding: '6px 16px',
-              boxShadow: '0 4px 14px rgba(0,0,0,0.25)',
-              pointerEvents: 'auto',
-              maxWidth: '92vw'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 800, fontSize: '0.86rem' }}>
-              <span>🚜</span>
-              <span>{t('game3d.harvestingBanner')}</span>
-              <span style={{ fontSize: '0.78rem', color: '#C8E6C9' }}>{Math.round((harvestProgress || 0) * 100)}%</span>
-            </div>
-            <button
-              type="button"
-              key="skip-harvest-button"
-              data-testid="skip-harvest-button"
-              onClick={skipHarvest}
-              style={{
-                padding: '4px 12px',
-                borderRadius: '9999px',
-                backgroundColor: '#FFD54F',
-                color: '#16382B',
-                border: 'none',
-                fontWeight: 900,
-                fontSize: '0.8rem',
-                cursor: 'pointer'
-              }}
-            >
-              {t('game3d.skipHarvestBtn')}
-            </button>
-          </div>
+          <HarvestControls language={language} progress={harvestProgress} paused={harvestPaused}
+            onToggle={toggleHarvest} onSkip={skipHarvest} />
         )}
 
         {/* Objective Banner: Walk to straw pile (Hidden whenever in-world choice panel is open) */}
-        {!hasMadeChoice && burnState === 'idle' && (seasonPhase === 'decision' || harvestState === 'harvested') && seasonPhase !== 'sowing' && seasonPhase !== 'growing' && !interactionTarget && (
+        {!isChoicePanelOpen && !hasMadeChoice && burnState === 'idle' && (seasonPhase === 'decision' || harvestState === 'harvested') && seasonPhase !== 'sowing' && seasonPhase !== 'growing' && !interactionTarget && (
           <div
             style={{
               alignSelf: 'center',
@@ -632,65 +653,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
           </div>
         )}
 
-        {/* Local Agronomic Hint from Scenario Director (Dismissible once per session; hidden during rewind/consequence/alternatives) */}
-        {!isRewinding && !dismissedDirectorHint && scenarioData?.localHint && (seasonPhase === 'decision' || harvestState === 'harvested') && burnState === 'idle' && !activeAlternative && !hasMadeChoice && (
-          <div
-            data-testid="director-local-hint"
-            style={{
-              position: 'absolute',
-              top: isMobile ? 'calc(54px + env(safe-area-inset-top, 0px))' : 'auto',
-              bottom: isMobile ? 'auto' : '100px',
-              left: isMobile ? '12px' : '16px',
-              right: isMobile ? '52px' : 'auto',
-              maxWidth: isMobile ? 'calc(100vw - 64px)' : '320px',
-              backgroundColor: 'rgba(20, 26, 32, 0.95)',
-              border: '1.5px solid #81C784',
-              borderRadius: '12px',
-              padding: '10px 14px',
-              boxShadow: '0 8px 24px rgba(0,0,0,0.3)',
-              color: '#FFFFFF',
-              zIndex: 100,
-              display: 'flex',
-              alignItems: 'flex-start',
-              justifyContent: 'space-between',
-              gap: '10px',
-              pointerEvents: 'auto'
-            }}
-          >
-            <div>
-              <div style={{ color: '#81C784', fontWeight: 800, fontSize: '0.68rem', textTransform: 'uppercase', marginBottom: '2px' }}>
-                💡 Regional Advisory
-              </div>
-              <div style={{ fontSize: '0.78rem', lineHeight: 1.35 }}>
-                {HINT_TEXTS[scenarioData.localHint]?.[language] || HINT_TEXTS[scenarioData.localHint]?.en || scenarioData.localHint}
-              </div>
-            </div>
-            <button
-              type="button"
-              data-testid="dismiss-local-hint-button"
-              aria-label="Dismiss advisory hint"
-              onClick={() => setDismissedDirectorHint(true)}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#B0BEC5',
-                fontSize: '1.1rem',
-                cursor: 'pointer',
-                padding: '4px 8px',
-                minWidth: '32px',
-                minHeight: '32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                lineHeight: 1,
-                touchAction: 'manipulation',
-                pointerEvents: 'auto'
-              }}
-            >
-              ✕
-            </button>
-          </div>
-        )}
+        {!inlineAdvice && advice}
 
         {/* If in Lite/Wheel mode (not in-world choices) and at interaction target: show one prompt banner */}
         {!hasMadeChoice && burnState === 'idle' && harvestState === 'harvested' && interactionTarget && !useInWorldChoices && (
@@ -721,7 +684,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
       {!isRewinding && <SmokeMeterHUD />}
 
       {/* SEQUENCED TIMED CONSEQUENCE CALLOUTS (Left column on desktop, compact above touch controls on mobile) */}
-      <ConsequenceCallouts />
+      {!activeAlternative && <ConsequenceCallouts />}
 
       {/* CENTER INTERACTION PROMPT: Only shown when in wheel/Lite fallback mode */}
       {!useInWorldChoices && interactionTarget && burnState === 'idle' && (
@@ -796,12 +759,12 @@ export default function HUDOverlay({ onSwitchToLite }) {
               data-testid="watch-village-button"
               onClick={watchVillage}
               style={{
-                minHeight: '44px',
+              minHeight: '44px',
                 padding: isMobile ? '8px 12px' : '10px 20px',
                 borderRadius: '9999px',
-                backgroundColor: '#1B5E20',
-                color: '#FFFFFF',
-                border: '2px solid #81C784',
+                backgroundColor: '#151e28',
+                color: '#ffc675',
+                border: '2px solid #efb459',
                 fontWeight: 900,
                 fontSize: isMobile ? '0.78rem' : '0.92rem',
                 whiteSpace: 'nowrap',
@@ -812,8 +775,8 @@ export default function HUDOverlay({ onSwitchToLite }) {
                 boxShadow: '0 6px 18px rgba(0,0,0,0.3)'
               }}
             >
-              <span>🏘️</span>
-              <span>Watch the village</span>
+
+              <span>{label('Watch the village')}</span>
             </button>
           )}
 
@@ -825,8 +788,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
               minHeight: '44px',
               padding: isMobile ? '8px 14px' : '10px 24px',
               borderRadius: '9999px',
-              backgroundColor: '#D84315',
-              color: '#FFFFFF',
+              backgroundColor: '#efb459', color: '#10171e',
               border: '2px solid #FFAB91',
               fontWeight: 900,
               fontSize: isMobile ? '0.8rem' : '0.95rem',
@@ -838,7 +800,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
               boxShadow: '0 6px 18px rgba(0,0,0,0.35)'
             }}
           >
-            <span>Continue ➔</span>
+            <span>{label('Continue ➔')}</span>
           </button>
         </div>
       )}
@@ -871,12 +833,13 @@ export default function HUDOverlay({ onSwitchToLite }) {
             data-testid="what-else-rewind-button"
             onClick={replaySeason}
             style={{
+              minHeight: '44px',
               backgroundColor: 'rgba(20, 26, 32, 0.90)',
-              color: '#A5D6A7',
+              color: '#ffc675',
               border: '1px solid rgba(129, 199, 132, 0.4)',
               borderRadius: '9999px',
               padding: '8px 16px',
-              fontSize: '0.80rem',
+              fontSize: '.95rem',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',
@@ -886,8 +849,8 @@ export default function HUDOverlay({ onSwitchToLite }) {
               boxShadow: '0 4px 12px rgba(0,0,0,0.35)'
             }}
           >
-            <span>⏪</span>
-            <span>What else?</span>
+
+            <span>{label('What else?')}</span>
           </button>
 
           <button
@@ -895,12 +858,13 @@ export default function HUDOverlay({ onSwitchToLite }) {
             data-testid="open-comparison-button"
             onClick={() => setShowComparison(true)}
             style={{
+              minHeight: '44px',
               backgroundColor: 'rgba(20, 26, 32, 0.90)',
-              color: '#FFF176',
+              color: '#ffc675',
               border: '1px solid rgba(255, 241, 118, 0.4)',
               borderRadius: '9999px',
               padding: '8px 16px',
-              fontSize: '0.80rem',
+              fontSize: '.95rem',
               fontWeight: 800,
               cursor: 'pointer',
               display: 'flex',
@@ -910,8 +874,8 @@ export default function HUDOverlay({ onSwitchToLite }) {
               boxShadow: '0 4px 12px rgba(0,0,0,0.35)'
             }}
           >
-            <span>⚖️</span>
-            <span>Compare</span>
+
+            <span>{label('Compare')}</span>
           </button>
 
           {isTourActive && (
@@ -931,7 +895,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
                 boxShadow: tourStuckPrompt ? '0 0 18px rgba(255,111,0,0.65)' : '0 4px 12px rgba(0,0,0,0.35)'
               }}
             >
-              {tourStuckPrompt ? 'Skip Tour ⏩' : 'Skip ⏩'}
+              {label('Skip')}
             </button>
           )}
         </div>
@@ -959,7 +923,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
             boxShadow: '0 4px 12px rgba(0,0,0,0.25)'
           }}
         >
-          🔥 Lighting the straw
+          {language === 'te' ? 'గడ్డి మండుతోంది' : language === 'hi' ? 'पराली जल रही है' : 'Lighting the straw'}
         </div>
       )}
 
@@ -1008,7 +972,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
       />
 
       {/* BOTTOM TOUCH CONTROLS (for mobile / touchscreens; hidden when choice sheet is open) */}
-      {isTouchDevice && !isChoicePanelOpen && (
+      {isTouchDevice && !isChoicePanelOpen && seasonPhase !== 'sowing' && harvestState !== 'harvesting' && (
         <div
           style={{
             display: 'flex',
@@ -1056,6 +1020,30 @@ export default function HUDOverlay({ onSwitchToLite }) {
             />
           </div>
 
+          {!isTourActive && !isAnyModalOpen && (
+            <button
+              type="button"
+              data-testid="hold-sprint"
+              onPointerDown={e => {
+                e.preventDefault()
+                e.currentTarget.setPointerCapture(e.pointerId)
+                playerInput.touchSprint = true
+              }}
+              onPointerUp={() => { playerInput.touchSprint = false }}
+              onPointerCancel={() => { playerInput.touchSprint = false }}
+              onLostPointerCapture={() => { playerInput.touchSprint = false }}
+              onContextMenu={e => e.preventDefault()}
+              style={{
+                width: 'clamp(46px, 16vw, 76px)', minHeight: 48, flexShrink: 0,
+                fontSize: 12, fontWeight: 700, padding: 0, borderRadius: 12,
+                background: 'rgba(20,26,32,.92)', color: '#F2A93B', border: '1px solid #F2A93B',
+                pointerEvents: 'auto', touchAction: 'none', userSelect: 'none'
+              }}
+            >
+              {t('game3d.sprint')}
+            </button>
+          )}
+
           {/* Drag-to-Look Area (Right) */}
           <div
             onTouchStart={handleLookTouchStart}
@@ -1079,15 +1067,15 @@ export default function HUDOverlay({ onSwitchToLite }) {
               textAlign: 'center'
             }}
           >
-            <span>↔️ Drag to Look</span>
+            <span>{label('Drag to Look')}</span>
           </div>
         </div>
       )}
 
       {/* Dynamic Performance & Tier Adjustment Toast Notice (Docked center-top under HUD bar, hidden during rewind) */}
-      {!isRewinding && toastNotice && (
+      {!isRewinding && !isChoicePanelOpen && toastNotice && (
         <div
-          data-testid="hud-toast-notice"
+          data-testid="hud-toast-notice" role="status"
           style={{
             position: 'absolute',
             top: isMobile && (burnState === 'burning' || burnState === 'consequence')
@@ -1131,160 +1119,31 @@ export default function HUDOverlay({ onSwitchToLite }) {
         </div>
       )}
 
-      {/* ON-SCREEN ORBIT CAMERA CONTROLS: Small, top-right, vertical, semi-transparent */}
-      <div
-        data-testid="camera-controls-cluster"
-        style={{
-          position: 'absolute',
-          top: 'calc(54px + env(safe-area-inset-top, 0px))',
-          right: 'calc(12px + env(safe-area-inset-right, 0px))',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          gap: '4px',
-          backgroundColor: 'rgba(20, 26, 32, 0.72)',
-          padding: '4px',
-          borderRadius: '10px',
-          border: '1px solid rgba(255, 255, 255, 0.25)',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
-          pointerEvents: 'auto',
-          zIndex: 70
-        }}
-      >
-        <button
-          type="button"
-          data-testid="cam-rotate-left"
-          onClick={() => rotateCamera(0.35)}
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            backgroundColor: 'rgba(255, 255, 255, 0.15)',
-            color: '#FFFFFF',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            fontSize: '0.82rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0
-          }}
-          title="Rotate left"
-          aria-label="Rotate camera left"
-        >
-          ↺
-        </button>
-        <button
-          type="button"
-          data-testid="cam-rotate-right"
-          onClick={() => rotateCamera(-0.35)}
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            backgroundColor: 'rgba(255, 255, 255, 0.15)',
-            color: '#FFFFFF',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            fontSize: '0.82rem',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0
-          }}
-          title="Rotate right"
-          aria-label="Rotate camera right"
-        >
-          ↻
-        </button>
-        <button
-          type="button"
-          data-testid="cam-zoom-in"
-          onClick={() => zoomCamera(-1.0)}
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            backgroundColor: 'rgba(255, 255, 255, 0.15)',
-            color: '#FFFFFF',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            fontSize: '0.86rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0
-          }}
-          title="Zoom in"
-          aria-label="Zoom in"
-        >
-          +
-        </button>
-        <button
-          type="button"
-          data-testid="cam-zoom-out"
-          onClick={() => zoomCamera(1.0)}
-          style={{
-            width: '28px',
-            height: '28px',
-            borderRadius: '6px',
-            backgroundColor: 'rgba(255, 255, 255, 0.15)',
-            color: '#FFFFFF',
-            border: '1px solid rgba(255, 255, 255, 0.2)',
-            fontSize: '0.86rem',
-            fontWeight: 800,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0
-          }}
-          title="Zoom out"
-          aria-label="Zoom out"
-        >
-          −
-        </button>
-        <button
-          type="button"
-          data-testid="cam-reset"
-          onClick={resetCamera}
-          style={{
-            width: '28px',
-            height: '22px',
-            borderRadius: '6px',
-            backgroundColor: 'rgba(255, 213, 79, 0.85)',
-            color: '#16382B',
-            border: 'none',
-            fontSize: '0.68rem',
-            fontWeight: 900,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 0
-          }}
-          title="Reset view (R)"
-          aria-label="Reset view"
-        >
-          R
-        </button>
-      </div>
+      {harvestState !== 'harvesting' && (
+        <div data-testid="camera-controls-cluster" className="farm-camera">
+          {[
+            ['rotate-left', 'Rotate camera left', RotateCcw, () => rotateCamera(0.35)],
+            ['rotate-right', 'Rotate camera right', RotateCw, () => rotateCamera(-0.35)],
+            ['zoom-in', 'Zoom in', Plus, () => zoomCamera(-1.0)],
+            ['zoom-out', 'Zoom out', Minus, () => zoomCamera(1.0)],
+            ['reset', 'Reset view', Scan, resetCamera]
+          ].map(([id, name, Icon, action]) => (
+            <button key={id} type="button" data-testid={'cam-' + id}
+              title={label(name)} aria-label={label(name)} onClick={action}>
+              <Icon aria-hidden="true" size={18} />
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* FIXED 2D CROP RESIDUE CHOICE PANEL (Screen-space right card / bottom sheet) */}
-      <InWorldChoicePanel />
+      <InWorldChoicePanel advice={inlineAdvice ? advice : null} notice={isRewinding ? null : toastNotice} />
 
       {/* SOWING MINI-GAME (Hold-to-plant timing meter) */}
       {seasonPhase === 'sowing' && <SowingMiniGame />}
 
       {/* GROWING TIME-LAPSE & SEASONAL WEATHER CYCLE */}
-      <GrowingTimeLapse onComplete={handleGrowingComplete} />
-
-      {/* SEASONAL RANDOM EVENT MODAL */}
-      <SeasonalEventModal
-        event={activeSeasonalEvent}
-        onResolve={resolveSeasonalEvent}
-      />
+      <GrowingTimeLapse onComplete={completeGrowth} />
 
       {/* COMPREHENSIVE SEASON REPORT SCREEN */}
       {showSeasonReport && (
@@ -1317,4 +1176,32 @@ export default function HUDOverlay({ onSwitchToLite }) {
       />
     </div>
   )
+}
+
+function HarvestControls({ language, progress, paused, onToggle, onSkip }) {
+  const [title, pause, resume, skip] = {
+    en: ['Final pass', 'Pause', 'Resume', 'Skip'],
+    te: ['చివరి వరుస', 'ఆపు', 'కొనసాగించు', 'దాటవేయి'],
+    hi: ['आखिरी कतार', 'रोकें', 'जारी रखें', 'छोड़ें']
+  }[language]
+  const percent = Math.floor(progress * 100)
+  const button = { minHeight: 44, minWidth: 44, padding: '4px 10px', border: 0, borderRadius: 12,
+    fontSize: '0.83rem', fontWeight: 800, cursor: 'pointer' }
+  return <div style={{ alignSelf: 'center', display: 'flex', alignItems: 'center', gap: 8, color: 'white',
+    background: '#19251ff5', border: '1px solid #978156', padding: '6px 8px 6px 14px',
+    borderRadius: 18, pointerEvents: 'auto', maxWidth: '94vw', boxSizing: 'border-box' }}>
+    <div style={{ width: 'min(38vw, 180px)', fontWeight: 750, fontSize: '0.8rem' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}>
+        <span>{title}</span><span style={{ fontVariantNumeric: 'tabular-nums' }}>{percent}%</span>
+      </div>
+      <div role="progressbar" aria-label={title} aria-valuenow={percent}
+        style={{ marginTop: 6, background: '#536156', borderRadius: 6 }}>
+        <div style={{ width: percent + '%', background: '#edb35e', borderRadius: 6, height: 5 }} />
+      </div>
+    </div>
+    <button type="button" data-testid="pause-harvest-button" onClick={onToggle}
+      style={{ ...button, color: 'white', background: '#394d42' }}>{paused ? resume : pause}</button>
+    <button type="button" data-testid="skip-harvest-button" onClick={onSkip}
+      style={{ ...button, color: '#16382b', background: '#edb35e' }}>{skip}</button>
+  </div>
 }

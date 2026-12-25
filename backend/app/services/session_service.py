@@ -97,10 +97,19 @@ def add_session_event(db: Session, session_id: str, req: SessionEventCreate) -> 
             except Exception:
                 pass
 
+    payload = dict(req.payload)
+    if req.event_type == "sim_pledge":
+        # Capture membership at receipt so changing class cannot move old points.
+        ts_val = datetime.now(timezone.utc)
+        payload.pop("scoreClass", None)
+        if session.role == "student" and session.age_band in ("13_17", "18_24", "25_plus") and session.class_code:
+            if db.query(ClassRecord.id).filter_by(class_code=session.class_code).first():
+                payload["scoreClass"] = session.class_code
+
     event = SessionEventRecord(
         session_id=session_id,
         event_type=req.event_type,
-        payload_json=json.dumps(req.payload),
+        payload_json=json.dumps(payload),
         ts=ts_val
     )
     db.add(event)

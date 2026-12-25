@@ -1,3 +1,4 @@
+import { labelFor } from './labels'
 import React, { useState } from 'react'
 import { motion } from 'framer-motion'
 import { useGame3D } from '../context/Game3DContext'
@@ -10,7 +11,8 @@ import { useLanguage } from '../../context/LanguageContext'
 const PLEDGES_STORAGE_KEY = 'wes_pledges_v1'
 
 export default function PledgeCardModal({ isOpen, onClose }) {
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
+  const label = labelFor(language)
   const { persistentState, rupeeCount, farmBalance, activeAlternative } = useGame3D()
 
   const [hasPledged, setHasPledged] = useState(() => {
@@ -44,7 +46,7 @@ export default function PledgeCardModal({ isOpen, onClose }) {
         list.push({
           scenarioId: 'farm_crop_residue',
           pledgedAt: new Date().toISOString(),
-          pledgeText: 'I will choose an alternative to burning straw this season and protect our community.'
+          pledgeText: getRoleFraming(loadUserProfile()?.role || 'farmer', t).pledgeText
         })
         safeStorage.setItem(PLEDGES_STORAGE_KEY, JSON.stringify(list))
       }
@@ -66,9 +68,9 @@ export default function PledgeCardModal({ isOpen, onClose }) {
                    activeAlternative === 'mulch' ? 'Soil Moisture Guardian' :
                    activeAlternative === 'bale_sell' ? 'Clean Biomass Partner' : 'Sustainable Farmer',
         seasonIndex: persistentState?.seasonIndex || 1,
-        balance: rupeeCount || farmBalance || 12000,
-        soilHealth: persistentState?.soilHealth || 75,
-        villageHealth: persistentState?.villageHealth || 80,
+        balance: rupeeCount ?? farmBalance ?? 12000,
+        soilHealth: persistentState?.soilHealth ?? 75,
+        villageHealth: persistentState?.villageHealth ?? 80,
         siteUrl: window.location.origin || 'https://what-else-sustain.web.app'
       })
     } finally {
@@ -78,7 +80,7 @@ export default function PledgeCardModal({ isOpen, onClose }) {
 
   return (
     <div
-      data-testid="pledge-card-modal"
+      data-testid="pledge-card-modal" role="dialog" aria-modal="true" aria-label={label("Clean Sky & Soil Stewardship Pledge")}
       style={{
         position: 'fixed',
         inset: 0,
@@ -99,7 +101,7 @@ export default function PledgeCardModal({ isOpen, onClose }) {
         animate={{ opacity: 1, scale: 1 }}
         style={{
           width: '100%',
-          maxWidth: '560px',
+          maxHeight: '92dvh', overflowY:'auto', boxSizing:'border-box', maxWidth: '560px',
           backgroundColor: 'rgba(20, 26, 32, 0.96)',
           borderRadius: '20px',
           border: '1.5px solid rgba(129, 199, 132, 0.3)',
@@ -114,19 +116,19 @@ export default function PledgeCardModal({ isOpen, onClose }) {
         {/* Header */}
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255, 255, 255, 0.12)', paddingBottom: '12px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <span style={{ fontSize: '1.6rem' }}>📜</span>
+
             <div>
-              <h2 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#A5D6A7', margin: 0 }}>
-                Clean Sky & Soil Stewardship Pledge
+              <h2 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#ffcd82', margin: 0 }}>
+                {label('Clean Sky & Soil Stewardship Pledge')}
               </h2>
               <div style={{ fontSize: '0.75rem', color: '#90A4AE', marginTop: '2px' }}>
-                Commitment to village health and soil preservation
+                {label('Commitment to village health and soil preservation')}
               </div>
             </div>
           </div>
           <button
             onClick={onClose}
-            aria-label="Close pledge"
+            aria-label={label("Close")}
             style={{
               background: 'rgba(255, 255, 255, 0.08)',
               border: 'none',
@@ -155,14 +157,14 @@ export default function PledgeCardModal({ isOpen, onClose }) {
           <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#E8F5E9', lineHeight: 1.5 }}>
             “{getRoleFraming(loadUserProfile()?.role || 'farmer', t).pledgeText}”
           </div>
-          <div style={{ fontSize: '0.75rem', color: '#81C784', marginTop: '8px', fontWeight: 700 }}>
-            {hasPledged ? '✓ Pledged by you this season' : 'Ready to commit for the upcoming harvest'}
+          <div style={{ fontSize: '0.75rem', color: '#ffcd82', marginTop: '8px', fontWeight: 700 }}>
+            {label(hasPledged ? 'Pledge saved' : 'Your pledge is optional')}
           </div>
         </div>
 
         {/* Educational Note */}
         <div style={{ fontSize: '0.76rem', color: '#B0BEC5', lineHeight: 1.45 }}>
-          Scientific evidence demonstrates that every acre spared from open fire saves 5.5 kg of organic nitrogen, shields local elders and children from PM2.5 respiratory distress, and enriches soil carbon over successive seasons.
+          {label('Avoiding a field fire keeps smoke away from nearby homes.')}
         </div>
 
         {/* Action Buttons */}
@@ -188,8 +190,8 @@ export default function PledgeCardModal({ isOpen, onClose }) {
                 boxShadow: '0 4px 16px rgba(46, 125, 50, 0.4)'
               }}
             >
-              <span>✍️</span>
-              <span>Confirm My Stewardship Pledge</span>
+
+              <span>{label('Confirm My Stewardship Pledge')}</span>
             </button>
           ) : (
             <div
@@ -198,12 +200,12 @@ export default function PledgeCardModal({ isOpen, onClose }) {
                 backgroundColor: 'rgba(76, 175, 80, 0.2)',
                 borderRadius: '10px',
                 textAlign: 'center',
-                color: '#A5D6A7',
+                color: '#ffcd82',
                 fontWeight: 800,
                 fontSize: '0.9rem'
               }}
             >
-              ✓ Stewardship Pledge Active
+              {label('Stewardship Pledge Active')}
             </div>
           )}
 
@@ -228,8 +230,8 @@ export default function PledgeCardModal({ isOpen, onClose }) {
                 gap: '6px'
               }}
             >
-              <span>🖼️</span>
-              <span>{isSharing ? 'Generating...' : 'Save & Share Honor Card'}</span>
+
+              <span>{label(isSharing ? 'Generating...' : 'Save & Share Honor Card')}</span>
             </button>
 
             <button
@@ -246,7 +248,7 @@ export default function PledgeCardModal({ isOpen, onClose }) {
                 cursor: 'pointer'
               }}
             >
-              Close
+              {label('Close')}
             </button>
           </div>
         </div>

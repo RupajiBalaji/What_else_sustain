@@ -1,7 +1,6 @@
 from sqlalchemy import create_engine, text, inspect
 
-from app.models.database import Base, SessionRecord, SessionEventRecord, migrate_sessions_profile_columns
-from app.config.settings import settings
+from backend.app.models.database import Base, SessionRecord, SessionEventRecord, migrate_sessions_profile_columns
 
 
 def test_profile_validation_and_under13_minimization(client, db_session):

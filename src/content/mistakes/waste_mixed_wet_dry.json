@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "waste_mixed_wet_dry" },
+  "simulation": { "tier": "mini", "ref": "waste_mixed_wet_dry" },
   "sdg": [],
   "editorialPriority": 1,
   "status": "draft"

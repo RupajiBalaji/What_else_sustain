@@ -1,3 +1,4 @@
+import { harvestClock } from '../world/harvest'
 import React, { createContext, useContext, useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import * as THREE from 'three'
 import { sound } from '../../game/soundManager'
@@ -12,7 +13,8 @@ import { useGame } from '../../context/GameContext'
 import { simulateSmokeApi, recordPlaySession } from '../../utils/api'
 import { logSessionEvent } from '../../utils/profileStorage'
 import { getQualityConfig, autoDetectQualityTier } from '../config/qualityConfig'
-import { GAME_BALANCE, getSeasonEvent } from '../config/gameBalance'
+import { drawDeck, openingDeck, seasonLife, respondToEvent } from '../config/seasonLife'
+import { GAME_BALANCE } from '../config/gameBalance'
 import {
   computeChoiceFinancials,
   computeSeasonOutcome,
@@ -21,7 +23,7 @@ import {
 import { STRAW_PILES_DATA } from '../config/strawData'
 import { buildNearestNeighbourTour, createEmptyTourState } from '../state/pileTour'
 import { useLanguage } from '../../context/LanguageContext'
-import { fetchScenarioDirector, REGIONAL_DEFAULTS } from '../../services/directorClient'
+import { fetchScenarioDirector, offlineScenario, recentChoices } from '../../services/directorClient'
 import { formatSignedRupees } from '../../utils/formatCurrency'
 
 const Game3DContext = createContext(null)
@@ -38,12 +40,12 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       const raw = localStorage.getItem('wes_season_save')
       if (raw) {
         const parsed = JSON.parse(raw)
-        return { ...GAME_BALANCE.INITIAL_STATE, ...parsed }
+        return { ...GAME_BALANCE.INITIAL_STATE, eventDeck: openingDeck(), ...parsed }
       }
     } catch (e) {
       console.warn('[Game3D] Failed to read wes_season_save, using initial balance:', e)
     }
-    return { ...GAME_BALANCE.INITIAL_STATE }
+    return { ...GAME_BALANCE.INITIAL_STATE, eventDeck: openingDeck() }
   })
 
   const savePersistentState = useCallback((stateToSave) => {
@@ -82,7 +84,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     }
     setSeasonPhaseState(targetPhase)
   }, [])
-  const [activeSeasonalEvent, setActiveSeasonalEvent] = useState(null)
+  const conditions = useMemo(() => seasonLife(persistentState), [persistentState])
   const [seasonReportData, setSeasonReportData] = useState(null)
   const [showSeasonReport, setShowSeasonReport] = useState(false)
   const [showAchievements, setShowAchievements] = useState(false)
@@ -92,10 +94,14 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   // ==========================================
   // 3. SHARED WORLD & ATMOSPHERE
   // ==========================================
-  const [windState, setWindState] = useState({
-    directionDeg: 75, // 0 = North, 90 = East (drifts smoke towards village)
+  const [baseWind, setWindState] = useState({
+    directionDeg: 12, // 0 = North, 90 = East (drifts smoke towards village)
     speedMs: 3.8
   })
+
+  const windState = useMemo(() => seasonPhase === 'growing'
+    ? { ...baseWind, speedMs: conditions.speedMs }
+    : baseWind, [baseWind, conditions, seasonPhase])
 
   // Quality tier settings: 'high' | 'medium' | 'low'
   const [quality, setQuality] = useState(() => {
@@ -271,6 +277,11 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   const [fps, setFps] = useState(60)
   const [frameTimeMs, setFrameTimeMs] = useState(16.6)
   const lowFpsStartTimeRef = useRef(null)
+  useEffect(() => {
+    const resetFallback = () => { lowFpsStartTimeRef.current = null }
+    document.addEventListener('visibilitychange', resetFallback)
+    return () => document.removeEventListener('visibilitychange', resetFallback)
+  }, [])
 
   const toggleFps = useCallback(() => {
     sound.initAudio()
@@ -318,6 +329,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     }
   }, [])
 
+  const reviewingChoiceRef = useRef(false)
   const lastFpsStateUpdateRef = useRef(0)
   const isSceneStartedRef = useRef(false)
   const setSceneStarted = useCallback((started) => {
@@ -335,8 +347,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       setFrameTimeMs(frameTime)
     }
 
-    // Never auto-redirect while the player is still on the start screen
-    if (isNoFpsFallback || !isSceneStartedRef.current) {
+    // Do not discard a pending decision while the player reads or reviews an option.
+    if (isNoFpsFallback || reviewingChoiceRef.current || !isSceneStartedRef.current || document.hidden) {
       lowFpsStartTimeRef.current = null
       return
     }
@@ -410,6 +422,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   const watchVillageTimerRef = useRef(null)
 
   const watchVillage = useCallback(() => {
+    // The prompt has served its purpose once the player opens the view.
+    setToastNotice(message => message?.includes('Watch the smoke plume') ? null : message)
     setIsWatchingVillage(true)
     setWatchVillageProgress(0)
     cameraControlsRef.current?.watchVillage()
@@ -430,7 +444,16 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   // Harvest cycle state: 'standing' | 'harvesting' | 'harvested'
   const [harvestState, setHarvestState] = useState('standing')
   const [harvestProgress, setHarvestProgress] = useState(0)
-  const harvestTimerRef = useRef(null)
+  const passRef = useRef(null)
+  const [harvestPaused, setHarvestPaused] = useState(false)
+  const getHarvestProgress = useCallback(() => passRef.current?.progress(performance.now()) ?? 1, [])
+  const toggleHarvest = useCallback(() => {
+    if (!passRef.current) return
+    const paused = passRef.current.toggle(performance.now())
+    setHarvestPaused(paused)
+    if (paused) sound.stopTractorEngine()
+    else sound.startTractorEngine()
+  }, [])
   const harvestIntervalRef = useRef(null)
 
   useEffect(() => {
@@ -483,6 +506,12 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Live Alternatives state: null | 'happy_seeder' | 'bale_sell' | 'mulch' | 'compost'
   const [activeAlternative, setActiveAlternative] = useState(null)
+  const reviewingChoice = useInWorldChoices && (seasonPhase === 'decision' || harvestState === 'harvested') &&
+    !hasMadeChoice && burnState === 'idle' && activeAlternative === null
+  useEffect(() => {
+    reviewingChoiceRef.current = reviewingChoice
+    if (reviewingChoice) lowFpsStartTimeRef.current = null
+  }, [reviewingChoice])
   const [altCompleted, setAltCompleted] = useState(false)
   const [alternativeProgress, setAlternativeProgress] = useState(0)
   const [rupeeCount, setRupeeCount] = useState(0)
@@ -567,36 +596,27 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   }, [])
 
   // Scenario Director integration (Section 7.2)
-  const [scenarioData, setScenarioData] = useState(() => {
-    const reg = REGIONAL_DEFAULTS[farmConfig?.state] || REGIONAL_DEFAULTS.Punjab
-    return {
-      villageName: reg.villageName,
-      introStory: reg.introStory[language] || reg.introStory.en,
-      whyPeopleBurnHere: reg.whyPeopleBurnHere,
-      featuredAlternatives: reg.featuredAlternatives,
-      localHint: reg.localHint,
-      eventSuggestion: reg.eventSuggestion
-    }
-  })
-  const [isOfflineScenario, setIsOfflineScenario] = useState(false)
+  const season = persistentState.seasonIndex || 1
+  const playerHistorySummary = recentChoices(persistentState.history, season).join(',')
+  const directorInput = useMemo(() => ({
+    state: farmConfig?.state || 'Punjab',
+    crop: farmConfig?.crop || 'Paddy',
+    acres: farmConfig?.acres || 5,
+    language, season, playerHistorySummary
+  }), [farmConfig?.state, farmConfig?.crop, farmConfig?.acres, language, season, playerHistorySummary])
+  const [scenario, setScenario] = useState(null)
+  const localScenario = useMemo(() => offlineScenario(directorInput), [directorInput])
+  const current = scenario?.input === directorInput ? scenario : null
+  const scenarioData = current?.data ?? localScenario
+  const isOfflineScenario = current?.isOffline ?? true
 
   useEffect(() => {
     let cancelled = false
-    async function loadScenario() {
-      const result = await fetchScenarioDirector({
-        state: farmConfig?.state || 'Punjab',
-        crop: farmConfig?.crop || 'Paddy',
-        acres: farmConfig?.acres || 5,
-        language
-      })
-      if (!cancelled && result?.data) {
-        setScenarioData(result.data)
-        setIsOfflineScenario(Boolean(result.isOffline))
-      }
-    }
-    loadScenario()
+    fetchScenarioDirector(directorInput).then(result => {
+      if (!cancelled) setScenario({ ...result, input: directorInput })
+    })
     return () => { cancelled = true }
-  }, [farmConfig?.state, farmConfig?.crop, farmConfig?.acres, language])
+  }, [directorInput])
 
   const openQuiz = useCallback((mode = 'pre') => {
     setQuizState({ isOpen: true, mode })
@@ -617,84 +637,74 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   const completeSowing = useCallback((isPerfect) => {
     lastSowingWasPerfectRef.current = isPerfect
     setSeasonPhase('growing')
-    // Seasonal events must never open before the decision
-    setActiveSeasonalEvent(null)
-  }, [])
-
-  // Step B: Resolve Seasonal Random Event
-  const resolveSeasonalEvent = useCallback((option) => {
-    if (option && option.apply) {
-      setPersistentState((prev) => {
-        const nextState = option.apply(prev)
-        savePersistentState(nextState)
-        checkAndUnlockAchievements(nextState)
-        return nextState
-      })
-    }
-    setActiveSeasonalEvent(null)
-    triggerToast('Field growth cycle complete! Ready for harvest.')
-    // Automatically transition to harvest sequence
-    setSeasonPhase('harvest')
-    startHarvestSequence()
-  }, [savePersistentState, checkAndUnlockAchievements, triggerToast])
-
-  // Step C: Harvest Sequence
-  const startHarvestSequence = useCallback(() => {
-    sound.initAudio()
-    sound.startTractorEngine()
-    setHarvestState('harvesting')
-    setHarvestProgress(0)
-
-    const startTime = Date.now()
-    const durationMs = 5200
-
-    if (harvestIntervalRef.current) clearInterval(harvestIntervalRef.current)
-    harvestIntervalRef.current = setInterval(() => {
-      const elapsed = Date.now() - startTime
-      const p = Math.min(1.0, elapsed / durationMs)
-      setHarvestProgress(p)
-    }, 50)
-
-    if (harvestTimerRef.current) clearTimeout(harvestTimerRef.current)
-    harvestTimerRef.current = setTimeout(() => {
-      if (harvestIntervalRef.current) clearInterval(harvestIntervalRef.current)
-      setHarvestProgress(1.0)
-      setHarvestState('harvested')
-      setSeasonPhase('decision')
-      sound.stopTractorEngine()
-      sound.playSuccessChime()
-      triggerToast('🌾 Paddy harvested! Approach the straw pile to decide residue action.')
-    }, durationMs)
-  }, [triggerToast])
+  }, [setSeasonPhase])
 
   const skipHarvest = useCallback(() => {
-    if (harvestTimerRef.current) clearTimeout(harvestTimerRef.current)
-    if (harvestIntervalRef.current) clearInterval(harvestIntervalRef.current)
+    clearInterval(harvestIntervalRef.current)
+    passRef.current = null
+    setHarvestPaused(false)
     sound.stopTractorEngine()
-    sound.playTap()
-    setHarvestProgress(1.0)
+    sound.playSuccessChime()
+    setHarvestProgress(1)
     setHarvestState('harvested')
     setSeasonPhase('decision')
-    triggerToast('🌾 Harvest complete! Choose how to manage the stubble.')
-  }, [triggerToast])
+  }, [setSeasonPhase])
+
+  const startHarvestSequence = useCallback(() => {
+    if (passRef.current) return
+    sound.initAudio()
+    sound.startTractorEngine()
+    passRef.current = harvestClock(performance.now())
+    setHarvestPaused(false)
+    setHarvestState('harvesting')
+    setHarvestProgress(0)
+    // Only the HUD needs React updates. The scene samples the clock each frame.
+    harvestIntervalRef.current = setInterval(() => {
+      const progress = getHarvestProgress()
+      if (progress >= 1) skipHarvest()
+      else setHarvestProgress(progress)
+    }, 100)
+  }, [getHarvestProgress, skipHarvest])
+
+  const completeGrowth = useCallback(() => {
+    setSeasonPhase('harvest')
+    startHarvestSequence()
+  }, [startHarvestSequence, setSeasonPhase])
+
+  const answerVillage = useCallback(key => {
+    if (seasonPhase !== 'season_report') return
+    const current = persistentStateRef.current
+    const updated = respondToEvent(current, key)
+    if (current === updated) return
+    persistentStateRef.current = updated
+    const cash = updated.money - current.money
+    setSeasonReportData(report => ({
+      ...report, eventCash: cash,
+      netSeasonBalance: report.netSeasonBalance + cash,
+      soilDelta: report.soilDelta + updated.soilHealth - current.soilHealth,
+      villageDelta: report.villageDelta + updated.villageHealth - current.villageHealth,
+      xpGained: report.xpGained + updated.farmerXP - current.farmerXP
+    }))
+    setPersistentState(updated)
+    savePersistentState(updated)
+    checkAndUnlockAchievements(updated)
+  }, [seasonPhase, savePersistentState, checkAndUnlockAchievements])
 
   // Fast-forward directly to Decision phase with straw piles and choice panel ready
   const jumpToDecisionPhase = useCallback((skipQuiz = false) => {
-    if (harvestTimerRef.current) clearTimeout(harvestTimerRef.current)
+    passRef.current = null
     if (harvestIntervalRef.current) clearInterval(harvestIntervalRef.current)
     sound.stopTractorEngine()
     sound.playSuccessChime()
-    setIsFlyoverActive(false)
+    skipFlyover()
     setHarvestProgress(1.0)
     setHarvestState('harvested')
     setSeasonPhase('decision')
-    setActiveSeasonalEvent(null)
     setInteractionTarget({ id: 'straw_1', x: -3.2, z: 12.5, scale: 1.0, label: 'Nearby Golden Straw Mound' })
-    triggerToast('🌾 Paddy harvested! Straw residue ready for decision.')
     if (!skipQuiz && !persistentState?.preCheckCompleted && !persistentState?.preCheckSkipped) {
       setQuizState({ isOpen: true, mode: 'pre' })
     }
-  }, [triggerToast, persistentState])
+  }, [persistentState, skipFlyover, setSeasonPhase])
 
   // Step D: Finish Season & Calculate Carry-Over Consequences
   const finishSeason = useCallback((choiceKey) => {
@@ -817,6 +827,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Step E: Next Season Transition
   const nextSeason = useCallback(() => {
+    const nextDeck = drawDeck()
+    setDismissedDirectorHint(false)
     setShowSeasonReport(false)
     setShowComparison(false)
     setShowOneSeasonModal(false)
@@ -844,6 +856,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       const nextYearIdx = Math.floor((nextSeasonIdx - 1) / 2) + 1
       const updated = {
         ...prev,
+        eventDeck: prev.seasonIndex % nextDeck.length === 0 ? nextDeck : prev.eventDeck,
         seasonIndex: nextSeasonIdx,
         yearIndex: nextYearIdx
       }
@@ -858,6 +871,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Replay Current Season (Rewind & Try Alternate Choice)
   const replaySeason = useCallback(() => {
+    setDismissedDirectorHint(false)
     logSessionEvent('rewind_used', {})
     isRewindingRef.current = true
     setShowSeasonReport(false)
@@ -934,7 +948,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     }
     decisionSnapshotRef.current = null
     setTriedChoices([])
-    const fresh = { ...GAME_BALANCE.INITIAL_STATE }
+    const fresh = { ...GAME_BALANCE.INITIAL_STATE, eventDeck: openingDeck() }
     setPersistentState(fresh)
     setShowSeasonReport(false)
     setShowComparison(false)
@@ -1398,7 +1412,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       if (burnIntervalRef.current) clearInterval(burnIntervalRef.current)
       if (altTimerRef.current) clearTimeout(altTimerRef.current)
       if (altIntervalRef.current) clearInterval(altIntervalRef.current)
-      if (harvestTimerRef.current) clearTimeout(harvestTimerRef.current)
+      passRef.current = null
       if (harvestIntervalRef.current) clearInterval(harvestIntervalRef.current)
       if (tourCapTimerRef.current) clearTimeout(tourCapTimerRef.current)
       pileTourRef.current = createEmptyTourState()
@@ -1440,8 +1454,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     showSettings ||
     showComparison ||
     showOneSeasonModal ||
-    quizState.isOpen ||
-    activeSeasonalEvent
+    quizState.isOpen
   )
 
   return (
@@ -1453,8 +1466,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         setPersistentState,
         seasonPhase,
         setSeasonPhase,
-        activeSeasonalEvent,
-        setActiveSeasonalEvent,
+        conditions,
+        answerVillage,
         seasonReportData,
         showSeasonReport,
         setShowSeasonReport,
@@ -1463,7 +1476,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         dismissedDirectorHint,
         setDismissedDirectorHint,
         completeSowing,
-        resolveSeasonalEvent,
+        completeGrowth,
         finishSeason,
         nextSeason,
         replaySeason,
@@ -1522,6 +1535,9 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         setNearestPileInfo,
         harvestState,
         harvestProgress,
+        harvestPaused,
+        toggleHarvest,
+        getHarvestProgress,
         startHarvestSequence,
         skipHarvest,
         jumpToDecisionPhase,
@@ -1555,6 +1571,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         rupeeCount,
         showOneSeasonModal,
         setShowOneSeasonModal,
+        decisionStart: decisionSnapshotRef.current,
         showComparison,
         setShowComparison,
         showPledgeModal,

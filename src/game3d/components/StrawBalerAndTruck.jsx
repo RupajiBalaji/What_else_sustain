@@ -1,8 +1,10 @@
+import { ease } from '../world/residue'
 import React, { useRef, useEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import { STRAW_PILES_DATA } from './StrawPiles'
+import { BALE_COUNT, baleSpawn, pickupTime } from '../world/farmObstacles'
 import ModelWithFallback from '../assets/ModelLoader'
 
 const BALE_CYL_GEO = new THREE.CylinderGeometry(0.7, 0.7, 1.4, 12)
@@ -12,7 +14,7 @@ const BALE_STRAP_MAT = new THREE.MeshBasicMaterial({ color: '#212121' })
 const DUST_GEO = new THREE.SphereGeometry(0.45, 8, 6)
 const DUST_MAT = new THREE.MeshBasicMaterial({ color: '#D7CCC8', transparent: true, opacity: 0.45 })
 
-const TARGET_PILES = STRAW_PILES_DATA.slice(0, 6)
+const TARGET_PILES = STRAW_PILES_DATA.slice(0, BALE_COUNT)
 const TOTAL_BALES = TARGET_PILES.length
 const BALER_START = [2.0, 9.5]
 const BALER_EXIT = [-26.0, 22.0]
@@ -20,19 +22,11 @@ const TRUCK_ROAD_START = [5.5, 4.0]
 const TRUCK_LOADING_SPOT = [1.8, 12.2]
 const TRUCK_DEPART_END = [3.2, 62.0]
 
-// Default bed slots in truck-local space (overridden from bounding box once truck model mounts)
-const DEFAULT_BED_SLOTS = [
-  [-0.55, 1.15, -1.9],
-  [0.55, 1.15, -1.9],
-  [-0.55, 1.15, -0.5],
-  [0.55, 1.15, -0.5],
-  [-0.55, 2.0, -1.2],
-  [0.55, 2.0, -1.2]
-]
+// Two bales across each of three rows. The bed surface is at y=1.1.
+const BED_SLOTS = Array.from({ length: TOTAL_BALES }, (_, i) => [
+  i % 2 ? .56 : -.56, 1.14, -2.5 + Math.floor(i / 2) * 1.27
+])
 
-const _tempBox = new THREE.Box3()
-const _tempSize = new THREE.Vector3()
-const _tempCenter = new THREE.Vector3()
 const _tempVec = new THREE.Vector3()
 
 function ProceduralRoundBale({ scale = 1.0, isHigh }) {
@@ -87,6 +81,14 @@ function ProceduralTruck({ isHigh }) {
         <boxGeometry args={[2.2, 1.8, 1.8]} />
         <meshStandardMaterial color="#1565C0" roughness={0.4} />
       </mesh>
+      <mesh position={[0, 2.46, 2.2]} castShadow={isHigh}>
+        <boxGeometry args={[2.32, .12, 1.96]} />
+        <meshStandardMaterial color="#e6dbc7" />
+      </mesh>
+      <mesh position={[0, 1.8, 2.24]}>
+        <boxGeometry args={[2.23, .78, 1.4]} />
+        <meshStandardMaterial color="#30556b" />
+      </mesh>
       <mesh position={[0, 1.7, 3.12]}>
         <planeGeometry args={[1.8, 0.8]} />
         <meshStandardMaterial color="#90CAF9" metalness={0.8} roughness={0.2} />
@@ -111,17 +113,15 @@ function ProceduralTruck({ isHigh }) {
   )
 }
 
-export default function StrawBalerAndTruck() {
+export default function StrawBalerAndTruck({ bales }) {
   const { activeAlternative, alternativeProgress, qualityConfig } = useGame3D()
   const balerRef = useRef(null)
   const truckRef = useRef(null)
-  const truckModelRef = useRef(null)
+  const boom = useRef(null)
+  const cable = useRef(null)
   const dustRef = useRef(null)
   const fieldBaleRefs = useRef([])
   const bedBaleRefs = useRef([])
-  const bedSlotsRef = useRef(DEFAULT_BED_SLOTS.map((s) => [...s]))
-  const bedMeasuredRef = useRef(false)
-
   const stateSnapshotRef = useRef({
     progress: 0,
     fieldBales: 0,
@@ -137,8 +137,6 @@ export default function StrawBalerAndTruck() {
 
   useEffect(() => {
     if (!isActive) {
-      bedMeasuredRef.current = false
-      bedSlotsRef.current = DEFAULT_BED_SLOTS.map((s) => [...s])
       stateSnapshotRef.current = {
         progress: 0,
         fieldBales: 0,
@@ -153,6 +151,7 @@ export default function StrawBalerAndTruck() {
       if (!window.__wes_debug) window.__wes_debug = {}
       window.__wes_debug.getBaleSellState = () => ({
         ...stateSnapshotRef.current,
+        balePositions: bales.map(({ x, z, roll }) => ({ x, z, roll })),
         truckPos: [...stateSnapshotRef.current.truckPos]
       })
       return () => {
@@ -161,37 +160,11 @@ export default function StrawBalerAndTruck() {
         }
       }
     }
-  }, [isActive])
+  }, [isActive, bales])
 
   useFrame(({ clock }) => {
     if (!isActive) return
     const p = Math.max(0, Math.min(1, alternativeProgress || 0))
-
-    // Measure truck model bounding box once to place bed slots cleanly for both GLB and procedural truck
-    if (!bedMeasuredRef.current && truckModelRef.current && truckRef.current) {
-      truckModelRef.current.updateWorldMatrix(true, true)
-      _tempBox.setFromObject(truckModelRef.current)
-      if (!_tempBox.isEmpty()) {
-        // Convert world box into truckRef local coordinates
-        const invMat = truckRef.current.matrixWorld.clone().invert()
-        _tempBox.applyMatrix4(invMat)
-        _tempBox.getSize(_tempSize)
-        _tempBox.getCenter(_tempCenter)
-        const bedY = _tempBox.min.y + _tempSize.y * 0.42
-        const rearZ = _tempCenter.z - _tempSize.z * 0.16
-        const halfX = Math.min(0.6, Math.max(0.35, _tempSize.x * 0.2))
-        const stepZ = Math.min(0.95, Math.max(0.55, _tempSize.z * 0.16))
-        bedSlotsRef.current = [
-          [_tempCenter.x - halfX, bedY, rearZ - stepZ],
-          [_tempCenter.x + halfX, bedY, rearZ - stepZ],
-          [_tempCenter.x - halfX, bedY, rearZ + stepZ * 0.3],
-          [_tempCenter.x + halfX, bedY, rearZ + stepZ * 0.3],
-          [_tempCenter.x - halfX, bedY + 0.85, rearZ - stepZ * 0.35],
-          [_tempCenter.x + halfX, bedY + 0.85, rearZ - stepZ * 0.35]
-        ]
-        bedMeasuredRef.current = true
-      }
-    }
 
     // 1. BALING (p 0.00 - 0.35, exit 0.33 - 0.43)
     let balerVisible = false
@@ -270,21 +243,27 @@ export default function StrawBalerAndTruck() {
       }
     }
 
-    // 3. BALES: SPAWN -> FIELD -> FLYING ARC -> TRUCK BED SLOTS
+    // One suspended bale at a time. Retract the hoist before departure.
+    boom.current.visible = truckVisible
+    cable.current.visible = false
+    boom.current.position.set(tx + 1.1, 5.3, tz - 1.6)
+    boom.current.rotation.y = 0
+    boom.current.scale.z = 2.6
     let fieldBales = 0
     let flyingBales = 0
     let loadedOnTruck = 0
 
     for (let i = 0; i < TOTAL_BALES; i++) {
-      const pile = TARGET_PILES[i]
-      const spawnP = ((i + 0.5) / TOTAL_BALES) * 0.32
-      const flyStart = 0.38 + i * (0.30 / TOTAL_BALES)
+      const pile = bales[i]
+      const spawnP = baleSpawn(i)
+      const flyStart = pickupTime(i)
       const flyEnd = flyStart + 0.30 / TOTAL_BALES
 
       const fieldMesh = fieldBaleRefs.current[i]
       const bedMesh = bedBaleRefs.current[i]
-      const slot = bedSlotsRef.current[i] || DEFAULT_BED_SLOTS[i]
+      const slot = BED_SLOTS[i]
 
+      if (fieldMesh) fieldMesh.children[0].rotation.x = pile.roll
       if (bedMesh) {
         bedMesh.position.set(slot[0], slot[1], slot[2])
       }
@@ -296,9 +275,10 @@ export default function StrawBalerAndTruck() {
         fieldBales++
         if (fieldMesh) {
           const popT = Math.min(1, (p - spawnP) / 0.017)
-          const popScale = Math.max(0.05, popT)
+          const popScale = Math.max(.05, ease(popT))
+          fieldMesh.children[0].rotation.x = pile.roll + (1 - popScale) * Math.PI * 2
           fieldMesh.position.set(pile.x, 0, pile.z)
-          fieldMesh.scale.setScalar(popScale)
+          fieldMesh.scale.set(.6 + .4 * popScale, popScale, popScale)
           fieldMesh.visible = true
         }
         if (bedMesh) bedMesh.visible = false
@@ -309,13 +289,30 @@ export default function StrawBalerAndTruck() {
         const targetWorldY = slot[1]
         const targetWorldZ = tz + slot[2]
         if (fieldMesh) {
+          const transfer = ease((flyT - .2) / .58)
+          const lift = ease(flyT / .28)
+          const lower = ease((flyT - .74) / .26)
           _tempVec.set(
-            THREE.MathUtils.lerp(pile.x, targetWorldX, flyT),
-            THREE.MathUtils.lerp(0, targetWorldY, flyT) + 4 * 2.4 * flyT * (1 - flyT),
-            THREE.MathUtils.lerp(pile.z, targetWorldZ, flyT)
+            THREE.MathUtils.lerp(pile.x, targetWorldX, transfer),
+            3.1 * lift + (targetWorldY - 3.1) * lower,
+            THREE.MathUtils.lerp(pile.z, targetWorldZ, transfer)
           )
           fieldMesh.position.copy(_tempVec)
-          fieldMesh.scale.setScalar(THREE.MathUtils.lerp(1.0, 0.78, flyT))
+          const scale = THREE.MathUtils.lerp(1, .78 / 1.05, transfer)
+          fieldMesh.scale.setScalar(scale)
+          const baseX = tx + 1.1
+          const baseZ = tz - .3
+          const dx = _tempVec.x - baseX
+          const dz = _tempVec.z - baseZ
+          const reach = Math.hypot(dx, dz)
+          const height = 5.3
+          boom.current.visible = cable.current.visible = true
+          boom.current.position.set(baseX + dx / 2, height, baseZ + dz / 2)
+          boom.current.scale.z = reach
+          boom.current.rotation.y = Math.atan2(dx, dz)
+          const hook = _tempVec.y + 1.35 * scale
+          cable.current.position.set(_tempVec.x, (height + hook) / 2, _tempVec.z)
+          cable.current.scale.y = height - hook
           fieldMesh.visible = true
         }
         if (bedMesh) bedMesh.visible = false
@@ -343,7 +340,7 @@ export default function StrawBalerAndTruck() {
         const bp = balerRef.current.position
         window.__wes_alt_targets.bale_sell = { x: bp.x, y: 1.0, z: bp.z, halfW: 1.5, halfH: 1.2, halfD: 1.8 }
       } else if (p < 0.70) {
-        window.__wes_alt_targets.bale_sell = { x: 0.6, y: 1.2, z: 12.2, halfW: 2.2, halfH: 1.6, halfD: 3.4 }
+        window.__wes_alt_targets.bale_sell = { x: tx, y: 1.8, z: tz, halfW: 2.2, halfH: 1.6, halfD: 3.4 }
       } else if (truckVisible) {
         window.__wes_alt_targets.bale_sell = {
           x: tx,
@@ -363,6 +360,14 @@ export default function StrawBalerAndTruck() {
 
   return (
     <group name="BalerAndBiomassTruckGroup">
+      <mesh ref={boom} name="LoadingBoom" visible={false}>
+        <boxGeometry args={[.15, .2, 1]} />
+        <meshStandardMaterial color="#d7932e" />
+      </mesh>
+      <mesh ref={cable} name="BaleCable" visible={false}>
+        <cylinderGeometry args={[.025, .025, 1, 6]} />
+        <meshStandardMaterial color="#363733" />
+      </mesh>
       {/* 6 Field / Flying Round Bales (start hidden at p=0) */}
       {TARGET_PILES.map((pile, idx) => (
         <group
@@ -373,7 +378,11 @@ export default function StrawBalerAndTruck() {
           position={[pile.x, 0, pile.z]}
           visible={false}
         >
-          <RoundBale scale={pile.scale * 1.05} qualityConfig={qualityConfig} />
+          <group position={[0, .6825, 0]}>
+            <group position={[0, -.6825, 0]}>
+              <RoundBale scale={pile.scale * 1.05} qualityConfig={qualityConfig} />
+            </group>
+          </group>
         </group>
       ))}
 
@@ -387,13 +396,11 @@ export default function StrawBalerAndTruck() {
 
       {/* 2. Flatbed Biomass Transport Truck + Dynamic Bed Slots */}
       <group ref={truckRef} position={[TRUCK_ROAD_START[0], 0, TRUCK_ROAD_START[1]]} visible={false}>
-        <group ref={truckModelRef}>
-          <ModelWithFallback
-            assetId="truck"
-            fallback={() => <ProceduralTruck isHigh={isHigh} />}
-          />
-        </group>
-
+        <mesh position={[1.1, 3.15, -.3]}>
+          <boxGeometry args={[.19, 4.3, .19]} />
+          <meshStandardMaterial color="#d7932e" />
+        </mesh>
+        <ProceduralTruck isHigh={isHigh} />
         {/* Numbered bed slots parented to truck so loaded bales move with it */}
         <group name="TruckBedBales">
           {TARGET_PILES.map((pile, idx) => (
@@ -402,7 +409,7 @@ export default function StrawBalerAndTruck() {
               ref={(el) => {
                 bedBaleRefs.current[idx] = el
               }}
-              position={DEFAULT_BED_SLOTS[idx]}
+              position={BED_SLOTS[idx]}
               visible={false}
             >
               <RoundBale scale={0.78} qualityConfig={qualityConfig} />

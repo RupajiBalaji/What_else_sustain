@@ -11,7 +11,7 @@ const FLAG_CLOTH_GEO = new THREE.PlaneGeometry(1.6, 0.9, 3, 2)
 })
 
 export default function WindFlag({ position = [8, 0, -4] }) {
-  const { windState, quality } = useGame3D()
+  const { windState, reducedMotion, quality } = useGame3D()
   const flagPivotRef = useRef(null)
   const clothRef = useRef(null)
 
@@ -22,14 +22,14 @@ export default function WindFlag({ position = [8, 0, -4] }) {
     const time = clock.getElapsedTime()
 
     // Rotate flag to point downwind (wind direction in degrees converted to radians)
-    const targetAngle = THREE.MathUtils.degToRad(windState?.directionDeg || 75)
-    flagPivotRef.current.rotation.y = targetAngle
+    const targetAngle = THREE.MathUtils.degToRad(windState?.directionDeg ?? 12)
+    flagPivotRef.current.rotation.y = targetAngle - Math.PI / 2
 
     // Flap cloth
     if (clothRef.current) {
-      const speed = windState?.speedMs || 3.5
-      const wave = Math.sin(time * (speed * 2.2)) * 0.25
-      clothRef.current.rotation.y = wave
+      const speed = windState?.speedMs ?? 3.8
+      const wave = reducedMotion ? 0 : Math.sin(time * (speed * 2.2)) * 0.25
+      flagPivotRef.current.rotation.y += wave
     }
   })
 

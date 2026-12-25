@@ -1,3 +1,4 @@
+import { PASS_X, cutterZ } from '../world/harvest'
 import React, { useRef, useEffect, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
@@ -117,6 +118,8 @@ export default function CinematicCamera() {
     burnState,
     ignitedPiles,
     seasonPhase,
+    harvestState,
+    getHarvestProgress,
     activeAlternative,
     isWatchingVillage,
     setIsWatchingVillage,
@@ -226,10 +229,10 @@ export default function CinematicCamera() {
         watchVillageEndTimeRef.current = performance.now() + 6000
         const isPortrait = size.width < size.height
         const aspectVal = size.width / Math.max(1, size.height)
-        // Farm-side western vantage (height ~7.5m, distance ~23.5m) framing plume and at least two houses & villagers
-        targetYawRef.current = 0.51
-        targetPitchRef.current = isPortrait ? 0.22 : 0.24
-        const baseDist = 23.5
+        // Look down the open lane between the field trees and sensor.
+        targetYawRef.current = 0.32
+        targetPitchRef.current = isPortrait ? 0.39 : 0.43
+        const baseDist = isPortrait ? 18 : 16
         targetDistanceRef.current = isPortrait ? baseDist * Math.min(1.15, 0.92 / Math.max(0.42, aspectVal)) : baseDist
         currentYawRef.current = targetYawRef.current
         currentPitchRef.current = targetPitchRef.current
@@ -446,15 +449,15 @@ export default function CinematicCamera() {
 
     if (activeAlternative === 'happy_seeder') {
       targetYawRef.current = -0.22
-      targetPitchRef.current = isPortrait ? 0.24 : 0.26
+      targetPitchRef.current = isPortrait ? .52 : .44
       targetDistanceRef.current = 18.2 * distMult
     } else if (activeAlternative === 'bale_sell') {
-      targetYawRef.current = 0.24
-      targetPitchRef.current = isPortrait ? 0.24 : 0.26
+      targetYawRef.current = -.62
+      targetPitchRef.current = isPortrait ? .45 : .40
       targetDistanceRef.current = 15.0 * distMult
     } else if (activeAlternative === 'mulch') {
       targetYawRef.current = -0.18
-      targetPitchRef.current = isPortrait ? 0.28 : 0.30
+      targetPitchRef.current = isPortrait ? .6 : .5
       targetDistanceRef.current = 16.0 * distMult
     } else if (activeAlternative === 'compost') {
       targetYawRef.current = 0.26
@@ -639,6 +642,18 @@ export default function CinematicCamera() {
   }, [isFlyoverActive, skipFlyover])
 
   useFrame(({ clock }, delta) => {
+    if (harvestState === 'harvesting') {
+      const z = cutterZ(getHarvestProgress())
+      if (reducedMotion) {
+        camera.position.set(PASS_X + 9, 19, 41)
+        camera.lookAt(PASS_X, 0, 20)
+      } else {
+        const distance = Math.max(1, Math.min(2, size.height / size.width))
+        camera.position.set(PASS_X + 6 * distance, 3.9 * distance, z + 4.8 * distance)
+        camera.lookAt(PASS_X, 1.05, z - 1.4)
+      }
+      return
+    }
     const elapsed = clock.getElapsedTime()
     const now = performance.now()
     const pPos = playerPositionRef?.current || new THREE.Vector3(-1.2, 0, 10.0)
@@ -735,14 +750,15 @@ export default function CinematicCamera() {
       _lookTarget.set(-3.5, 2.0, 44.0)
     } else if (activeAlternative) {
       if (activeAlternative === 'happy_seeder') {
-        _lookTarget.set(-2.6, 1.0, 12.2)
+        const tractor = window.__wes_alt_targets?.happy_seeder
+        _lookTarget.set(tractor ? tractor.x * .7 - .78 : -2.6, 1, tractor ? tractor.z - .4 : 13)
       } else if (activeAlternative === 'bale_sell') {
         const altTarget = typeof window !== 'undefined' ? window.__wes_alt_targets?.bale_sell : null
         if (altTarget) {
           _lookTarget.set(
-            altTarget.x * 0.58 + pPos.x * 0.42,
-            1.15,
-            altTarget.z * 0.58 + pPos.z * 0.42
+            altTarget.x * .8 + pPos.x * .2,
+            altTarget.y + .3,
+            altTarget.z * .8 + pPos.z * .2
           )
         } else {
           _lookTarget.set(0.8, 1.1, 12.5)
@@ -768,11 +784,19 @@ export default function CinematicCamera() {
       const tour = pileTourRef?.current
       const tourPile = tour?.active ? (tour.piles[tour.currentIndex] || tour.piles[tour.piles.length - 1]) : null
       const leadPile = tourPile || STRAW_PILES_DATA.find((p) => ignitedPiles?.includes(p.id)) || STRAW_PILES_DATA[0]
-      const pileBias = tour?.active ? 0.48 : 0.62
+      // Keep the farmer and the lit pile together while leaving a stop.
+      // Aiming halfway to the next pile immediately can pan past the fire on phones.
+      const previous = tour?.active && tour.piles[tour.currentIndex - 1]
+      const departure = previous && tourPile?.status === 'walking'
+        ? THREE.MathUtils.smoothstep(Math.hypot(pPos.x - previous.x, pPos.z - previous.z), 2, 5)
+        : 1
+      const focusX = previous ? THREE.MathUtils.lerp(previous.x, leadPile.x, departure) : leadPile.x
+      const focusZ = previous ? THREE.MathUtils.lerp(previous.z, leadPile.z, departure) : leadPile.z
+      const pileBias = tour?.active ? Math.min(.48, 1.35 / Math.max(1, Math.hypot(focusX - pPos.x, focusZ - pPos.z))) : .62
       _lookTarget.set(
-        leadPile.x * pileBias + pPos.x * (1 - pileBias),
+        focusX * pileBias + pPos.x * (1 - pileBias),
         1.2,
-        leadPile.z * pileBias + pPos.z * (1 - pileBias)
+        focusZ * pileBias + pPos.z * (1 - pileBias)
       )
     } else if (seasonPhase === 'decision' && !hasUserInteractedRef.current) {
       // During decision phase initial framing, adjust look target to frame both straw pile and choice panel cleanly
@@ -845,6 +869,12 @@ export default function CinematicCamera() {
     // Cast against Farmhouse, Tractor, Village houses, and Poles
     for (let c = 0; c < colliders.length; c++) {
       const col = colliders[c]
+      // The village is the subject of this shot. Its padded house boxes overlap
+      // the focal point. Only shorten the arm for obstacles outside the subject.
+      if (isWatchingVillageRef.current && VILLAGE_COLLIDERS.includes(col)) {
+        const z = _lookTarget.z + rayDir.z * curDist
+        if (z < col.minZ - .45 && rayDir.z < 0) continue
+      }
       const tHit = rayAABB(_lookTarget, rayDir, curDist, col, 0.45)
       if (tHit < minHitDist) {
         minHitDist = Math.max(minAllowedArm, tHit - 0.3)

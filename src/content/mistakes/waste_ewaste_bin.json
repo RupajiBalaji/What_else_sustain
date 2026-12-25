@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "waste_ewaste_bin" },
+  "simulation": { "tier": "mini", "ref": "waste_ewaste_bin" },
   "sdg": [],
   "editorialPriority": 2,
   "status": "draft"

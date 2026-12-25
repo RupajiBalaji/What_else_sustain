@@ -2,7 +2,8 @@ import React, { useMemo, useRef, useEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
-import { STRAW_PILES_DATA } from './StrawPiles'
+import { STRAW_PILES_DATA } from '../config/strawData'
+import { BURN_SECONDS, plume, windVector, flameHeat } from '../world/burnEffects'
 
 const _particleDummy = new THREE.Object3D()
 
@@ -69,6 +70,17 @@ function createParticleTexture(type) {
     ctx.beginPath()
     ctx.arc(64, 64, 60, 0, Math.PI * 2)
     ctx.fill()
+    // Soft overlapping lobes break up the circular outline without extra draws.
+    for (let n = 0; n < 12; n++) {
+      const a = n * 2.4
+      const x = 64 + Math.cos(a) * 34
+      const y = 64 + Math.sin(a) * 34
+      const lobe = ctx.createRadialGradient(x, y, 0, x, y, 22 + 7 * Math.sin(3 * a))
+      lobe.addColorStop(0, 'rgba(64,58,51,.48)')
+      lobe.addColorStop(1, 'rgba(64,58,51,0)')
+      ctx.fillStyle = lobe
+      ctx.fillRect(0, 0, 128, 128)
+    }
   }
 
   const tex = new THREE.CanvasTexture(canvas)
@@ -85,6 +97,7 @@ export default function FireSmokeSystem() {
     windState,
     ignitedPiles,
     ignitedAtMapRef,
+    reducedMotion,
     qualityConfig
   } = useGame3D()
 
@@ -106,202 +119,88 @@ export default function FireSmokeSystem() {
   const smokeTexture = useMemo(() => createParticleTexture('smoke'), [])
   const emberTexture = useMemo(() => createParticleTexture('ember'), [])
 
-  // Initialize particle states
-  const fireParticles = useMemo(() => {
-    return Array.from({ length: 320 }, () => ({
-      pileIndex: 0,
-      x: 0,
-      y: 0,
-      z: 0,
-      vx: 0,
-      vy: 1.8,
-      vz: 0,
-      scale: 1,
-      life: Math.random(),
-      maxLife: 0.7 + Math.random() * 0.5
-    }))
-  }, [])
+  const wind = useMemo(() => windVector(windState), [windState])
+  const sources = useMemo(() => ignitedPiles.map(id => STRAW_PILES_DATA.find(p => p.id === id)), [ignitedPiles])
+  const smokeTint = useMemo(() => new THREE.Color(), [])
 
-  const emberParticles = useMemo(() => {
-    return Array.from({ length: 100 }, () => ({
-      pileIndex: 0,
-      x: 0,
-      y: 0,
-      z: 0,
-      vx: 0,
-      vy: 2.8,
-      vz: 0,
-      scale: 0.4,
-      life: Math.random(),
-      maxLife: 1.4 + Math.random() * 0.9
-    }))
-  }, [])
+  useFrame(({ camera }) => {
+    const disabled = Boolean(window.__wes_debug?.disableTourEffects)
+    const now = Date.now()
+    const starts = ignitedAtMapRef.current
+    const motion = reducedMotion ? 0 : 1
+    const fire = fireMeshRef.current
+    const sparks = emberMeshRef.current
+    const smoke = smokeMeshRef.current
+    fire.count = sparks.count = smoke.count = 0
+    fire.visible = sparks.visible = smoke.visible = false
+    const light = lightRef.current
+    if (light) light.intensity = 0
+    if (!isSmokeActive || !sources.length) return
 
-  const smokeParticles = useMemo(() => {
-    return Array.from({ length: 320 }, () => ({
-      pileIndex: 0,
-      x: 0,
-      y: 0,
-      z: 0,
-      vx: 0,
-      vy: 1.2,
-      vz: 0,
-      scale: 1.0,
-      life: Math.random(),
-      maxLife: 5.2 + Math.random() * 4.2
-    }))
-  }, [])
+    // Keep existing puffs on their source as the next pile lights. New slots
+    // start at the base instead of inheriting a previous tour's coordinates.
+    const slots = sources.length
+    for (let j = 0; j < slots; j++) {
+      const pile = sources[j]
+      const age = Math.max(0, (now - starts[pile.id]) / 1000)
+      if (!Number.isFinite(age)) continue
+      const heat = isBurning && !disabled ? flameHeat(age) : 0
+      if (heat > 0) {
+        if (light) {
+          light.position.set(pile.x, 1.5, pile.z)
+          light.intensity = heat * (4 + motion * Math.sin(age * 13) * .55)
+        }
+        for (let k = 0; k < 2; k++) {
+          const ember = k === 1
+          if (ember && reducedMotion) continue
+          const mesh = ember ? sparks : fire
+          const limit = ember ? maxEmbers : maxFire
+          for (let i = j; i < limit; i += slots) {
+            const seed = (i - j) / slots * 2.4 + j
+            const period = ember ? 1.8 : .88
+            const t = ((age * (reducedMotion ? .25 : 1) + seed * .63) % period) / period
+            const drift = t * t * (ember ? .76 : .17)
+            const radius = .58 + .25 * Math.sin(seed * 5)
+            _particleDummy.position.set(
+              pile.x + Math.cos(seed) * radius + wind.x * drift,
+              .42 + heat * (t * (ember ? 4.1 : 2.55) + .18 * Math.sin(seed)) - (ember ? t ** 3 * 1.3 : 0),
+              pile.z + Math.sin(seed) * radius + wind.z * drift
+            )
+            _particleDummy.quaternion.copy(camera.quaternion)
+            const size = heat * Math.sin(t * Math.PI) * (ember ? .36 : 1.1)
+            _particleDummy.scale.set(size, size * (ember ? 1.8 : 1.15), size)
+            _particleDummy.updateMatrix()
+            mesh.setMatrixAt(mesh.count++, _particleDummy.matrix)
+          }
+        }
+      }
 
-  const activePilesList = useMemo(() => {
-    return STRAW_PILES_DATA.filter((p) => ignitedPiles.includes(p.id))
-  }, [ignitedPiles])
-
-  // Frame update: animate fire, embers, smoke, and flickering point light (zero per-frame allocations)
-  useFrame(({ clock, camera }, delta) => {
-    const elapsed = clock.getElapsedTime()
-    const windRad = ((windState?.directionDeg ?? 75) * Math.PI) / 180
-    const windSpeed = windState?.speedMs ?? 3.8
-    const windX = Math.sin(windRad) * windSpeed * 0.35
-    const windZ = Math.cos(windRad) * windSpeed * 0.35
-    // Smoke drift explicitly oriented toward the northern village (+Z) with wind deflection
-    const smokeDriftZ = Math.max(0.7, Math.cos(windRad)) * windSpeed * 0.5 + 0.45
-    const smokeDriftX = Math.sin(windRad) * windSpeed * 0.4
-
-    const hasPiles = activePilesList.length > 0
-
-    // 1. Point Light Flicker (clamped warm amber firelight)
-    if (lightRef.current && hasPiles) {
-      if (isBurning) {
-        const flicker = Math.sin(elapsed * 22) * 0.15 + 0.95
-        lightRef.current.intensity = flicker * 1.15
-        const lead = activePilesList[0]
-        lightRef.current.position.set(lead.x, 1.4, lead.z)
-      } else {
-        lightRef.current.intensity = 0
+      // A finite tail of smoke continues past the flame and thins over the houses.
+      const life = 13
+      const samples = Math.min(32, Math.ceil((maxSmoke - j) / slots))
+      for (let index = 0; index < samples; index++) {
+        const seed = index * 2.4 + j
+        const delay = index * life / samples
+        if (age < delay) continue
+        const t = (age - delay) % life
+        if (age - t > BURN_SECONDS + 3) continue
+        plume(_particleDummy.position, pile, wind, t, seed, motion)
+        _particleDummy.quaternion.copy(camera.quaternion)
+        const cooling = THREE.MathUtils.smoothstep(age - t, 5, BURN_SECONDS + 3)
+        const fade = (1 - THREE.MathUtils.smoothstep(t, 10, life)) * (1 - cooling * .65)
+        const size = (.7 + Math.sqrt(t) * 1.05) * fade * (qualityConfig.tier === 'low' ? .82 : 1)
+        _particleDummy.rotateZ(seed + motion * t * .22)
+        _particleDummy.scale.set(size, size * .84, size)
+        _particleDummy.updateMatrix()
+        const shade = .58 + t * .32 + cooling * 1.8
+        smoke.setColorAt(smoke.count, smokeTint.setRGB(shade, shade, shade))
+        smoke.setMatrixAt(smoke.count++, _particleDummy.matrix)
       }
     }
-
-    // 2. Fire Particles (Core, Body, Tips - pooled, zero per-frame array slice/closure)
-    const effectsDisabled = typeof window !== 'undefined' && Boolean(window.__wes_debug?.disableTourEffects)
-    if (fireMeshRef.current) {
-      fireMeshRef.current.visible = !effectsDisabled && isBurning && hasPiles
-      if (!effectsDisabled && isBurning && hasPiles) {
-        const count = Math.min(maxFire, fireParticles.length)
-        fireMeshRef.current.count = count
-        const nowMs = Date.now()
-        for (let i = 0; i < count; i++) {
-          const p = fireParticles[i]
-          p.life += delta
-          const pile = activePilesList[i % activePilesList.length]
-          if (p.life >= p.maxLife) {
-            p.life = 0
-            p.pileIndex = i % activePilesList.length
-            const angle = Math.random() * Math.PI * 2
-            const rad = Math.random() * 0.45
-            p.x = pile.x + Math.cos(angle) * rad
-            p.y = 0.5 + Math.random() * 0.6
-            p.z = pile.z + Math.sin(angle) * rad
-            p.vx = (Math.random() - 0.5) * 0.25 + windX * 0.15
-            p.vy = 1.6 + Math.random() * 1.2
-            p.vz = (Math.random() - 0.5) * 0.25 + windZ * 0.15
-          }
-
-          p.x += p.vx * delta
-          p.y += p.vy * delta
-          p.z += p.vz * delta
-
-          const ignitedAt = ignitedAtMapRef?.current?.[pile.id] || nowMs
-          const flameRamp = Math.min(1, Math.max(0.15, (nowMs - ignitedAt) / 400))
-          const progress = p.life / p.maxLife
-          const size = Math.max(0.2, (Math.sin(progress * Math.PI) * 0.85 + 0.35) * flameRamp)
-
-          _particleDummy.position.set(p.x, p.y, p.z)
-          _particleDummy.quaternion.copy(camera.quaternion)
-          _particleDummy.scale.set(size, size, size)
-          _particleDummy.updateMatrix()
-          fireMeshRef.current.setMatrixAt(i, _particleDummy.matrix)
-        }
-        fireMeshRef.current.instanceMatrix.needsUpdate = true
-      }
-    }
-
-    // 3. Embers (pooled, zero per-frame array slice/closure)
-    if (emberMeshRef.current) {
-      emberMeshRef.current.visible = isBurning && hasPiles
-      if (isBurning && hasPiles) {
-        const count = Math.min(maxEmbers, emberParticles.length)
-        emberMeshRef.current.count = count
-        for (let i = 0; i < count; i++) {
-          const p = emberParticles[i]
-          p.life += delta
-          if (p.life >= p.maxLife) {
-            p.life = 0
-            p.pileIndex = i % activePilesList.length
-            const pile = activePilesList[p.pileIndex]
-            p.x = pile.x + (Math.random() - 0.5) * 0.8
-            p.y = 0.8 + Math.random() * 0.5
-            p.z = pile.z + (Math.random() - 0.5) * 0.8
-            p.vx = (Math.random() - 0.5) * 0.6 + windX * 0.6
-            p.vy = 2.4 + Math.random() * 1.8
-            p.vz = (Math.random() - 0.5) * 0.6 + windZ * 0.6
-          }
-
-          p.x += p.vx * delta + Math.sin(elapsed * 8 + i) * 0.015
-          p.y += p.vy * delta
-          p.z += p.vz * delta + Math.cos(elapsed * 8 + i) * 0.015
-
-          const progress = p.life / p.maxLife
-          const size = Math.max(0.08, (1.0 - progress) * 0.28 + 0.08)
-
-          _particleDummy.position.set(p.x, p.y, p.z)
-          _particleDummy.quaternion.copy(camera.quaternion)
-          _particleDummy.scale.set(size, size, size)
-          _particleDummy.updateMatrix()
-          emberMeshRef.current.setMatrixAt(i, _particleDummy.matrix)
-        }
-        emberMeshRef.current.instanceMatrix.needsUpdate = true
-      }
-    }
-
-    // 4. Smoke Plume Particles (pooled, zero per-frame array slice/closure)
-    if (smokeMeshRef.current) {
-      smokeMeshRef.current.visible = isSmokeActive && hasPiles
-      if (isSmokeActive && hasPiles) {
-        const isMobileScreen = typeof window !== 'undefined' && window.innerWidth < 640
-        const count = Math.min(maxSmoke, smokeParticles.length)
-        smokeMeshRef.current.count = count
-        for (let i = 0; i < count; i++) {
-          const p = smokeParticles[i]
-          p.life += delta
-          if (p.life >= p.maxLife) {
-            p.life = 0
-            p.pileIndex = i % activePilesList.length
-            const pile = activePilesList[p.pileIndex]
-            p.x = pile.x + (Math.random() - 0.5) * (isMobileScreen ? 0.6 : 1.0)
-            p.y = 1.1 + Math.random() * 0.5
-            p.z = pile.z + (Math.random() - 0.5) * 1.0
-            p.vx = (Math.random() - 0.5) * (isMobileScreen ? 0.20 : 0.35)
-            p.vy = 1.6 + Math.random() * 0.8
-            p.vz = (Math.random() - 0.5) * 0.35
-          }
-
-          const progress = p.life / p.maxLife
-          p.x += (p.vx + smokeDriftX * progress * (isMobileScreen ? 1.4 : 2.2)) * delta
-          p.y += (p.vy * 0.90 + Math.sin(progress * Math.PI) * 0.35) * delta
-          p.z += (p.vz + smokeDriftZ * progress * 3.0) * delta
-
-          const size = isMobileScreen
-            ? Math.max(0.85, 1.1 + progress * 2.3)
-            : Math.max(1.1, 1.4 + progress * 4.2)
-
-          _particleDummy.position.set(p.x, p.y, p.z)
-          _particleDummy.quaternion.copy(camera.quaternion)
-          _particleDummy.scale.set(size, size, size)
-          _particleDummy.updateMatrix()
-          smokeMeshRef.current.setMatrixAt(i, _particleDummy.matrix)
-        }
-        smokeMeshRef.current.instanceMatrix.needsUpdate = true
-      }
+    if (smoke.instanceColor) smoke.instanceColor.needsUpdate = true
+    for (const mesh of [fire, sparks, smoke]) {
+      mesh.visible = mesh.count > 0
+      mesh.instanceMatrix.needsUpdate = mesh.visible
     }
   })
 
@@ -322,7 +221,6 @@ export default function FireSmokeSystem() {
     }
   }, [gl, fireTexture, smokeTexture, emberTexture])
 
-  const leadPile = STRAW_PILES_DATA.find((p) => ignitedPiles.includes(p.id)) || STRAW_PILES_DATA[0]
 
   return (
     <group name="FireSmokeSystemGroup">
@@ -339,7 +237,7 @@ export default function FireSmokeSystem() {
 
       {/* 2. Layered Fire Particles with Billboarding and Normal Blending (No Additive Blowout) */}
       <instancedMesh
-        ref={fireMeshRef}
+        name="PileFire" ref={fireMeshRef}
         args={[undefined, undefined, 320]}
         frustumCulled={false}
         depthWrite={false}
@@ -351,13 +249,13 @@ export default function FireSmokeSystem() {
           blending={THREE.NormalBlending}
           opacity={0.82}
           depthWrite={false}
-          side={THREE.DoubleSide}
+          side={THREE.FrontSide}
         />
       </instancedMesh>
 
       {/* 3. High Embers with Billboarding */}
       <instancedMesh
-        ref={emberMeshRef}
+        name="WindEmbers" ref={emberMeshRef}
         args={[undefined, undefined, 120]}
         frustumCulled={false}
         depthWrite={false}
@@ -368,13 +266,13 @@ export default function FireSmokeSystem() {
           transparent
           blending={THREE.AdditiveBlending}
           depthWrite={false}
-          side={THREE.DoubleSide}
+          side={THREE.FrontSide}
         />
       </instancedMesh>
 
       {/* 4. Dense Smoky Plume with Normal Blending, prominent renderOrder */}
       <instancedMesh
-        ref={smokeMeshRef}
+        name="VillagePlume" ref={smokeMeshRef}
         args={[undefined, undefined, 320]}
         frustumCulled={false}
         depthWrite={false}
@@ -385,9 +283,9 @@ export default function FireSmokeSystem() {
           map={smokeTexture}
           transparent
           blending={THREE.NormalBlending}
-          opacity={0.82}
+          opacity={0.52}
           depthWrite={false}
-          side={THREE.DoubleSide}
+          side={THREE.FrontSide}
         />
       </instancedMesh>
     </group>

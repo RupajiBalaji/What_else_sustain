@@ -1,4 +1,10 @@
-import React, { useState, useEffect } from 'react'
+import PassportButton from '../PassportButton'
+import { futureText } from '../../game3d/components/futureText'
+import FarmDialog from '../FarmDialog'
+import PageLinks from '../PageLinks'
+import LanguagePicker from '../LanguagePicker'
+import { entryText, displayName } from './entryText'
+import { lazy, Suspense, useState, useEffect, useRef } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { safeStorage } from '../../utils/safeStorage'
 import {
@@ -11,28 +17,8 @@ import { SproutMarkIcon, PathRoleIcon } from './LandingIcons'
 import './landing.css'
 import './mode-choice.css'
 
-const SUSTAINABILITY_TIPS = [
-  {
-    text: 'Mulching with paddy straw retains 15–25% more soil moisture during early crop growth.',
-    source: 'NPMCR',
-  },
-  {
-    text: 'Happy Seeder sows wheat directly into standing stubble with zero burning.',
-    source: 'ICAR / IARI',
-  },
-  {
-    text: 'Baling straw can earn farmers up to ₹3,000/acre while supplying biomass fuel.',
-    source: 'game estimate',
-  },
-  {
-    text: 'Bio-decomposer sprays convert stubble into organic compost in 20–25 days.',
-    source: 'IARI / ICAR',
-  },
-  {
-    text: 'Open burning destroys essential nitrogen, phosphorus, and friendly earthworms.',
-    source: 'NPMCR',
-  },
-]
+
+const VillageFutures = lazy(() => import('../../game3d/components/VillageFutures'))
 
 function detectLowEndDevice() {
   if (typeof navigator === 'undefined') return false
@@ -76,19 +62,20 @@ function readInitialFarmConfig(propConfig) {
 export default function ModeChoice({
   onStart3D,
   onSwitchToLite,
-  onChangeRole,
+  onChangeRole, onHome, onBack,
   farmConfig: propFarmConfig,
   setFarmConfig: propSetFarmConfig,
   scenarioData,
   isReady = true,
   actualProgress = 100,
 }) {
-  const { language, setLanguage, t } = useLanguage()
+  const { language, t } = useLanguage()
+  const copy = entryText[language]
   const [profile] = useState(() => loadUserProfile())
   const [localFarmConfig, setLocalFarmConfig] = useState(() => readInitialFarmConfig(propFarmConfig))
+  const [showFutures, setShowFutures] = useState(false)
   const [showFarmModal, setShowFarmModal] = useState(false)
   const [draftFarm, setDraftFarm] = useState(localFarmConfig)
-  const [tipIndex, setTipIndex] = useState(0)
   const [classCode, setClassCode] = useState(() => {
     try {
       return safeStorage.getItem('wes_student_class_code') || ''
@@ -99,6 +86,15 @@ export default function ModeChoice({
   const [classStatus, setClassStatus] = useState(null)
 
   const farmConfig = propFarmConfig || localFarmConfig
+  const modelLimit = {
+    en: 'For larger fields, the game estimates costs for 20 acres.',
+    te: 'పెద్ద పొలాలకు ఆటలో 20 ఎకరాల ఖర్చును అంచనా వేస్తాం.',
+    hi: 'बड़े खेतों के लिए खेल में 20 एकड़ की लागत का अनुमान दिखता है।'
+  }[language]
+  const startFarm = mode => {
+    safeStorage.setItem('wes_farm_config', JSON.stringify(farmConfig))
+    onStart3D?.(mode)
+  }
   const activeRole = profile?.role || 'farmer'
   const [isLowEndDevice] = useState(() => detectLowEndDevice())
   const recommendedMode = isLowEndDevice ? 'lite' : '3d'
@@ -109,34 +105,41 @@ export default function ModeChoice({
     }
   }, [language])
 
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTipIndex((prev) => (prev + 1) % SUSTAINABILITY_TIPS.length)
-    }, 5000)
-    return () => clearInterval(timer)
-  }, [])
+
+
+  const pendingClass = useRef(null)
+  useEffect(() => () => pendingClass.current?.abort(), [])
 
   const handleClassCodeChange = async (val) => {
     const clean = val.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8)
+    if (clean === classCode) return
+    pendingClass.current?.abort()
     setClassCode(clean)
-    if (clean.length >= 4) {
-      try {
-        const res = await fetch(`/api/classes/${clean}`)
-        if (res.ok) {
-          const data = await res.json()
-          if (data.valid) {
-            setClassStatus({ valid: true, name: data.name })
-            safeStorage.setItem('wes_student_class_code', clean)
-            return
-          }
-        }
-      } catch {
-        // Offline fallback
+    setClassStatus(null)
+    safeStorage.removeItem('wes_student_class_code')
+    if (clean.length < 4) return
+    const request = new AbortController()
+    pendingClass.current = request
+    const timeout = setTimeout(() => {
+      request.abort()
+      setClassStatus({ unavailable: true })
+    }, 8000)
+    request.signal.addEventListener('abort', () => clearTimeout(timeout), { once: true })
+    setClassStatus({ pending: true })
+    try {
+      const res = await fetch('/api/classes/' + clean, { signal: request.signal })
+      const data = res.ok ? await res.json() : null
+      if (request.signal.aborted) return
+      if (data?.valid) {
+        setClassStatus({ valid: true, name: data.name })
+        safeStorage.setItem('wes_student_class_code', clean)
+        return
       }
-      setClassStatus({ valid: false, message: t('modechoice.classCodeNotFound') })
-    } else {
-      setClassStatus(null)
-      if (!clean) safeStorage.removeItem('wes_student_class_code')
+      setClassStatus({ unavailable: res.status >= 500 })
+    } catch {
+      if (!request.signal.aborted) setClassStatus({ unavailable: true })
+    } finally {
+      clearTimeout(timeout)
     }
   }
 
@@ -161,11 +164,11 @@ export default function ModeChoice({
 
   const roleLabelMap = {
     farmer: t('profile.roleFarmer'),
+    homemaker: t('landing.pathHomemakerTitle'),
     student: t('profile.roleStudent'),
     citizen: t('profile.roleCitizen'),
   }
 
-  const activeTip = SUSTAINABILITY_TIPS[tipIndex]
 
   return (
     <div data-testid="mode-choice-page" className="l1-root l2-page">
@@ -195,22 +198,9 @@ export default function ModeChoice({
             </div>
           </div>
 
-          <div>
-            <label htmlFor="l2-lang-select" className="l1-skip-link">
-              Language
-            </label>
-            <select
-              id="l2-lang-select"
-              aria-label="Language"
-              data-testid="mode-choice-lang-select"
-              className="l1-lang-select"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              <option value="en">EN</option>
-              <option value="te">తెలుగు</option>
-              <option value="hi">हिन्दी</option>
-            </select>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <PageLinks onHome={onHome} onBack={onBack} />
+            <LanguagePicker id="l2-lang-select" testId="mode-choice-lang-select" />
           </div>
         </header>
 
@@ -247,7 +237,7 @@ export default function ModeChoice({
                 </div>
 
                 <p className="l1-card-text" style={{ marginTop: '10px' }}>
-                  {t('modechoice.card3dDesc')}
+                  {copy.choose}
                 </p>
                 <p className="l2-hint">{t('modechoice.card3dHint')}</p>
                 {isLowEndDevice && (
@@ -258,7 +248,7 @@ export default function ModeChoice({
 
                 <div className="l2-farm-chip" style={{ marginTop: '12px' }}>
                   <span>
-                    {farmConfig?.state || 'Punjab'} · {farmConfig?.acres || 5} Acres {farmConfig?.crop || 'Paddy (Rice)'}
+                    {displayName(farmConfig?.state || 'Punjab', language)} · {farmConfig?.acres || 5} {t('modechoice.acresLabel')} · {displayName(farmConfig?.crop || 'Paddy (Rice)', language)}
                   </span>
                   <button
                     type="button"
@@ -273,6 +263,7 @@ export default function ModeChoice({
                   </button>
                 </div>
 
+                {Number(farmConfig.acres) > 20 && <p className="l2-hint">{modelLimit}</p>}
                 {scenarioData?.introStory && (
                   <div data-testid="season-intro-story" className="l2-story-box" style={{ marginTop: '10px' }}>
                     {scenarioData.introStory}
@@ -300,19 +291,24 @@ export default function ModeChoice({
                   id="start-quick-play-btn"
                   disabled={!isReady}
                   className="l1-btn l1-btn-primary"
-                  onClick={() => onStart3D?.('decision')}
+                  onClick={() => startFarm('decision')}
                 >
-                  {t('modechoice.quickPlayBtn')}
+                  {copy.quick}
                 </button>
                 <button
                   type="button"
                   data-testid="start-full-season-button"
                   disabled={!isReady}
                   className="l1-btn l1-btn-secondary"
-                  onClick={() => onStart3D?.('sowing')}
+                  onClick={() => startFarm('sowing')}
                 >
-                  {t('modechoice.fullSeasonBtn')}
+                  {copy.full}
                 </button>
+                <button type="button" data-testid="preview-futures" aria-haspopup="dialog"
+                  className="l1-btn l1-btn-secondary" onClick={() => setShowFutures(true)}>
+                  {futureText[language].title} →
+                </button>
+                <PassportButton />
               </div>
             </section>
 
@@ -329,7 +325,7 @@ export default function ModeChoice({
                       <Layers2DIcon />
                     </span>
                     <h2 id="card-hub-heading" className="l1-h3">
-                      Everyday mini-simulations
+                      {copy.mini}
                     </h2>
                   </div>
                   {recommendedMode === 'lite' && (
@@ -340,7 +336,7 @@ export default function ModeChoice({
                 </div>
 
                 <p className="l1-card-text" style={{ marginTop: '10px' }}>
-                  Lightweight SVG simulations for kitchen, plastic, water, power, and waste habits. Works on every phone.
+                  {copy.about}
                 </p>
               </div>
 
@@ -348,10 +344,10 @@ export default function ModeChoice({
                 <button
                   type="button"
                   data-testid="open-minisim-hub-button"
-                  className="l1-btn l1-btn-primary"
+                  className="l1-btn l1-btn-secondary"
                   onClick={onSwitchToLite}
                 >
-                  Open mini-simulations
+                  {copy.open}
                 </button>
 
                 <div>
@@ -364,21 +360,27 @@ export default function ModeChoice({
                     data-testid="student-class-code-input"
                     className="l2-input"
                     placeholder={t('modechoice.classCodePlaceholder')}
+                    aria-describedby={classStatus ? 'class-feedback' : undefined}
+                    aria-invalid={classStatus && !classStatus.pending && !classStatus.valid && !classStatus.unavailable || undefined}
                     value={classCode}
                     onChange={(e) => handleClassCodeChange(e.target.value)}
                     maxLength={8}
                   />
                   {classStatus && (
                     <div
-                      data-testid="class-code-feedback"
+                      data-testid="class-code-feedback" id="class-feedback" role="status"
                       style={{
                         marginTop: '6px',
                         fontSize: '0.78rem',
                         fontWeight: 700,
-                        color: classStatus.valid ? 'var(--l1-green)' : '#f28b82',
+                        color: classStatus.pending ? 'var(--l1-text)' : classStatus.valid ? 'var(--l1-green)' : '#f28b82',
                       }}
                     >
-                      {classStatus.valid ? `${t('modechoice.classCodeJoined')} ${classStatus.name}` : classStatus.message}
+                      {classStatus.valid ? `${t('modechoice.classCodeJoined')} ${classStatus.name}` : classStatus.pending
+                          ? { en: 'Checking code…', te: 'కోడ్ తనిఖీ చేస్తున్నాం…', hi: 'कोड जाँच रहे हैं…' }[language]
+                          : classStatus.unavailable
+                            ? { en: 'Unable to check the code. Check your connection and try again.', te: 'కోడ్ తనిఖీ కాలేదు. కనెక్షన్ చూసి మళ్లీ ప్రయత్నించండి.', hi: 'कोड जाँचा नहीं जा सका। कनेक्शन जाँचकर फिर कोशिश करें।' }[language]
+                            : t('modechoice.classCodeNotFound')}
                     </div>
                   )}
                 </div>
@@ -387,16 +389,16 @@ export default function ModeChoice({
           </div>
 
           <footer className="l2-tip-footnote" data-testid="mode-choice-tip">
-            <span>{activeTip.text}</span>
-            <span>
-              {t('modechoice.sourcePrefix')} {activeTip.source}
-            </span>
+            {copy.tip}
           </footer>
         </main>
       </div>
 
+      {showFutures && <Suspense fallback={<span role="status">{futureText[language].open}…</span>}>
+        <VillageFutures acres={farmConfig.acres} onClose={() => setShowFutures(false)} />
+      </Suspense>}
       {showFarmModal && (
-        <div className="l2-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="l2-farm-modal-title">
+        <FarmDialog onClose={() => setShowFarmModal(false)} className="l2-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="l2-farm-modal-title">
           <form className="l2-modal" onSubmit={handleSaveFarm}>
             <h2 id="l2-farm-modal-title" className="l1-h3">
               {t('modechoice.editFarm')}
@@ -410,7 +412,7 @@ export default function ModeChoice({
                 onChange={(e) => setDraftFarm((p) => ({ ...p, state: e.target.value }))}
               >
                 {VALID_FARMER_STATES.map((st) => (
-                  <option key={st} value={st}>
+                  <option key={displayName(st, language)} value={st}>
                     {st}
                   </option>
                 ))}
@@ -425,7 +427,7 @@ export default function ModeChoice({
                 onChange={(e) => setDraftFarm((p) => ({ ...p, crop: e.target.value }))}
               >
                 {VALID_FARMER_CROPS.map((c) => (
-                  <option key={c} value={c}>
+                  <option key={displayName(c, language)} value={c}>
                     {c}
                   </option>
                 ))}
@@ -457,7 +459,7 @@ export default function ModeChoice({
               </button>
             </div>
           </form>
-        </div>
+        </FarmDialog>
       )}
     </div>
   )

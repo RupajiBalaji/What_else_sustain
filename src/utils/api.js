@@ -64,11 +64,11 @@ export async function checkBackendHealth() {
  * Returns { answer, source, fallbackNeeded, message }
  * Never throws - returns fallbackNeeded: true if unreachable.
  */
-export async function askAdvisorApi(prompt, lang = 'en') {
+export async function askAdvisorApi(prompt, lang = 'en', farm) {
   try {
     const data = await apiFetch('/api/advisor', {
       method: 'POST',
-      body: JSON.stringify({ prompt, lang })
+      body: JSON.stringify({ prompt, lang, farm })
     })
     return data
   } catch (err) {

@@ -1,7 +1,12 @@
+import CommunityButton from './CommunityButton'
+import PassportButton from '../components/PassportButton'
+import PageLinks from '../components/PageLinks'
+import LanguagePicker from '../components/LanguagePicker'
+import { entryText } from '../components/intro/entryText'
 import React, { useEffect } from 'react'
 import { useLanguage } from '../context/LanguageContext'
 import { getMistakes } from '../content/index.js'
-import { getRoleRewards } from './rewards.js'
+import { getRoleRewards, rankLabel } from './rewards.js'
 import { SproutMarkIcon, PathRoleIcon } from '../components/intro/LandingIcons'
 import '../components/intro/landing.css'
 import '../components/intro/mode-choice.css'
@@ -41,12 +46,13 @@ function ListIcon() {
 
 export default function Hub({
   role = 'citizen',
-  onChangeRole,
+  onChangeRole, onHome, onBack,
   onOpenFinder,
   onOpenFarmSim,
   onOpenMistake,
 }) {
-  const { language, setLanguage, t } = useLanguage()
+  const { language, t } = useLanguage()
+  const copy = entryText[language]
   const mistakes = getMistakes()
   const isFarmer = role === 'farmer'
   const rewards = getRoleRewards(role)
@@ -176,22 +182,9 @@ export default function Hub({
             </div>
           </div>
 
-          <div>
-            <label htmlFor="hub-lang-select" className="l1-skip-link">
-              Language
-            </label>
-            <select
-              id="hub-lang-select"
-              aria-label="Language"
-              data-testid="hub-lang-select"
-              className="l1-lang-select"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              <option value="en">EN</option>
-              <option value="te">తెలుగు</option>
-              <option value="hi">हिन्दी</option>
-            </select>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+            <PageLinks onHome={onHome} onBack={onBack} />
+            <LanguagePicker id="hub-lang-select" testId="hub-lang-select" />
           </div>
         </header>
 
@@ -202,8 +195,12 @@ export default function Hub({
             </h1>
             <p className="l2-subline">{t('hub.subline')}</p>
             <p className="l1-card-text" data-testid="hub-rewards-summary" style={{ marginTop: '8px' }}>
-              {rewards.rank} · {rewards.xp} XP · {rewards.pledgedIds.length} pledges
+              {rankLabel(rewards.rank, language)} · {rewards.xp} XP · {copy.pledges} {rewards.pledgedIds.length}
             </p>
+            <div style={{display:'flex', flexWrap:'wrap', gap:8, justifyContent:'center', marginTop:12}}>
+              <PassportButton role={role} onOpenMistake={onOpenMistake} onOpenFarmSim={onOpenFarmSim} />
+              <CommunityButton role={role} onOpenMistake={onOpenMistake} />
+            </div>
           </div>
 
           <div className="hub-top-grid">{orderedCards}</div>
@@ -237,7 +234,7 @@ export default function Hub({
                       <span style={{ fontWeight: 700, fontSize: '0.96rem' }}>
                         {m.title?.[language] || m.title?.en}
                       </span>
-                      <span className={`l1-badge ${tier === '3d' ? 'l1-badge-playable' : 'l1-badge-soon'}`}>
+                      <span className={`l1-badge ${tier !== 'card' ? 'l1-badge-playable' : 'l1-badge-soon'}`}>
                         {getTierTag(tier)}
                       </span>
                     </div>

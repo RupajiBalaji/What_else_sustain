@@ -91,7 +91,9 @@ test.describe('A3 Hub, Homemaker & Finder Flow (BROWSER PASS A)', () => {
     const mistakeCards = page.locator('[data-testid^="hub-mistake-"]')
     await expect(mistakeCards).toHaveCount(10)
     await expect(page.locator('[data-testid="hub-mistake-farm_burning_crop_residue"]')).toContainText('3D simulation')
-    await expect(page.locator('[data-testid="hub-mistake-kitchen_food_scraps_bin"]')).toContainText('Card only')
+    await expect(page.locator('[data-testid="hub-mistake-kitchen_food_scraps_bin"]')).toContainText('Mini simulation')
+    await expect(mistakeCards.filter({hasText:'Mini simulation'})).toHaveCount(9)
+    await expect(mistakeCards.filter({hasText:'3D simulation'})).toHaveCount(1)
 
     // (g)(h) Overlap/clipping check + negative control on hub
     const hubLayout = await checkVisibleElementsNoOverlapOrClip(page)
@@ -164,6 +166,10 @@ test.describe('A3 Hub, Homemaker & Finder Flow (BROWSER PASS A)', () => {
     await page.locator('[data-testid="minisim-player"]').waitFor({ state: 'visible', timeout: 15000 })
     await expect(page.locator('[data-testid="minisim-model-caption"]')).toHaveText('Game model, not a measurement')
     await page.locator('[data-testid="minisim-back-btn"]').click()
+    await expect(page.getByTestId('finder-results-page')).toBeVisible()
+    await expect(page.locator('[data-testid^="finder-because-"]').first()).toContainText('Because you said:')
+    await page.getByTestId('page-home').click()
+    await page.getByTestId('intro-continue-button').click()
     await page.locator('[data-testid="hub-page"]').waitFor({ state: 'visible', timeout: 10000 })
   })
 

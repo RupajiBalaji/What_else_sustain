@@ -1,3 +1,4 @@
+import { cutterZ, inFinalPass } from '../world/harvest'
 import React, { useMemo, useLayoutEffect, useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -83,7 +84,6 @@ function createCropClusterGeometry(soilHealth = 70) {
   merged.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   merged.setIndex(indices)
 
-  merged.dispose = () => {}
 
   g1.dispose()
   g2.dispose()
@@ -95,10 +95,10 @@ function createCropClusterGeometry(soilHealth = 70) {
 /**
  * Creates short, dried stubble 3D stalk geometry for the harvested field.
  */
-function createStubbleGeometry() {
-  const g1 = new THREE.CylinderGeometry(0.025, 0.038, 0.3, 5, 1)
+function createStubbleGeometry(low) {
+  const g1 = new THREE.CylinderGeometry(0.025, 0.038, 0.3, low ? 3 : 5, 1, low)
   g1.translate(0, 0.15, 0)
-  const g2 = new THREE.CylinderGeometry(0.02, 0.03, 0.26, 5, 1)
+  const g2 = new THREE.CylinderGeometry(0.02, 0.03, 0.26, low ? 3 : 5, 1, low)
   g2.rotateZ(0.15)
   g2.translate(0.05, 0.13, 0.02)
 
@@ -123,7 +123,7 @@ function createStubbleGeometry() {
   for (let i = 0; i < g2.index.array.length; i++) indices.push(g2.index.array[i] + off)
 
   const cBase = new THREE.Color('#5D4037')
-  const cTip = new THREE.Color('#D7CCC8')
+  const cTip = new THREE.Color('#d8a754')
   const finalCol = new THREE.Color()
 
   for (let i = 0; i < totalVerts; i++) {
@@ -141,47 +141,20 @@ function createStubbleGeometry() {
   merged.setAttribute('color', new THREE.BufferAttribute(colors, 3))
   merged.setIndex(indices)
 
-  merged.dispose = () => {}
 
   g1.dispose()
   g2.dispose()
   return merged
 }
 
-const _cropClusterCache = new Map()
-function getCropClusterGeometry(soilHealth = 70) {
-  const key = Math.round(soilHealth)
-  if (!_cropClusterCache.has(key)) {
-    _cropClusterCache.set(key, createCropClusterGeometry(key))
-  }
-  return _cropClusterCache.get(key)
-}
-
-let _cachedStubbleGeo = null
-function getStubbleGeometry() {
-  if (!_cachedStubbleGeo) {
-    _cachedStubbleGeo = createStubbleGeometry()
-  }
-  return _cachedStubbleGeo
-}
-
-let _cachedStubbleMat = null
-function getStubbleMaterial() {
-  if (!_cachedStubbleMat) {
-    _cachedStubbleMat = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.9,
-      metalness: 0.0,
-      side: THREE.DoubleSide
-    })
-  }
-  return _cachedStubbleMat
-}
-
-function StubbleField({ cropData, count, isShadows }) {
+function StubbleField({ cropData, count, isShadows, low }) {
   const stubbleRef = useRef(null)
-  const geo = useMemo(() => getStubbleGeometry(), [])
-  const mat = useMemo(() => getStubbleMaterial(), [])
+  const geo = useMemo(() => createStubbleGeometry(low), [low])
+  const mat = useMemo(() => new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: .9, side: THREE.DoubleSide
+  }), [])
+  useEffect(() => () => geo.dispose(), [geo])
+  useEffect(() => () => mat.dispose(), [mat])
 
   useLayoutEffect(() => {
     if (!stubbleRef.current) return
@@ -197,7 +170,6 @@ function StubbleField({ cropData, count, isShadows }) {
 
   return (
     <instancedMesh
-      dispose={null}
       ref={stubbleRef}
       args={[geo, mat, count]}
       castShadow={isShadows}
@@ -208,7 +180,7 @@ function StubbleField({ cropData, count, isShadows }) {
 }
 
 export default function StandingCropRows() {
-  const { qualityConfig, windState, harvestState, harvestProgress, persistentState } = useGame3D()
+  const { qualityConfig, windState, harvestState, getHarvestProgress, persistentState } = useGame3D()
   const isShadows = qualityConfig.shadows
   const meshRef = useRef(null)
   const shaderRef = useRef(null)
@@ -218,23 +190,12 @@ export default function StandingCropRows() {
   // Distinct row & column counts with dense furrow coverage (single instanced draw call)
   const rows = qualityConfig.tier === 'high' ? 30 : qualityConfig.tier === 'medium' ? 22 : 14
   const cols = qualityConfig.tier === 'high' ? 34 : qualityConfig.tier === 'medium' ? 24 : 16
-  const count = rows * cols
 
-  const geometry = useMemo(() => getCropClusterGeometry(soilHealth), [soilHealth])
 
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (!window.__wes_debug) window.__wes_debug = {}
-      window.__wes_debug.getCropStats = () => ({
-        tier: qualityConfig.tier,
-        count,
-        rows,
-        cols,
-        harvestState,
-        isInstancedMeshMounted: Boolean(meshRef.current)
-      })
-    }
-  }, [qualityConfig.tier, count, rows, cols, harvestState])
+  // Release the previous season's buffers when soil health or the phase changes.
+  const standing = harvestState !== 'harvested'
+  const geometry = useMemo(() => standing ? createCropClusterGeometry(soilHealth) : null, [standing, soilHealth])
+  useEffect(() => () => geometry?.dispose(), [geometry])
 
   // Agricultural Furrows layout with visible 1.1m row spacing
   const cropData = useMemo(() => {
@@ -262,19 +223,45 @@ export default function StandingCropRows() {
         const rotY = (r * 0.35 + c * 0.6)
         const baseScale = 0.95 + (Math.sin(r * 2 + c * 3) * 0.15)
         const scale = baseScale * heightMult
-        const cutOrder = (r / rows) * 0.6 + (c / cols) * 0.4
         const shadeIndex = (r + c * 2) % 3
 
-        items.push({ x, z, scale, rotY, cutOrder, shade: greenShades[shadeIndex] })
+        items.push({ x, z, scale, rotY, shade: greenShades[shadeIndex] })
       }
     }
-    return items
-  }, [rows, cols, soilHealth])
+    // Denser seed heads only in the strip seen close-up during the pass.
+    if (harvestState === 'harvesting') {
+      const strip = items.filter(inFinalPass)
+      for (const plant of strip) {
+        for (let j = 1; j <= 5; j++) {
+          const x = plant.x + Math.sin(plant.z + j * 2.4) * 0.42
+          const z = plant.z + Math.cos(plant.x + j * 2.4) * 0.45
+          if (inFinalPass({ x })) items.push({ ...plant, x, z, rotY: plant.rotY + j })
+        }
+      }
+    }
+    return items.sort((a, b) => Number(inFinalPass(b)) - Number(inFinalPass(a)) || b.z - a.z)
+  }, [rows, cols, soilHealth, harvestState])
+
+  const count = cropData.length
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      if (!window.__wes_debug) window.__wes_debug = {}
+      window.__wes_debug.getCropStats = () => ({
+        tier: qualityConfig.tier,
+        count,
+        rows,
+        cols,
+        harvestState,
+        isInstancedMeshMounted: Boolean(meshRef.current)
+      })
+    }
+  }, [qualityConfig.tier, count, rows, cols, harvestState])
 
   // Instance transforms and tinting
   useLayoutEffect(() => {
     if (!meshRef.current) return
 
+    meshRef.current.count = count
     cropData.forEach((item, i) => {
       _cropDummy.position.set(item.x, 0, item.z)
       _cropDummy.rotation.set(0, item.rotY, 0)
@@ -341,49 +328,32 @@ export default function StandingCropRows() {
       shaderRef.current.uniforms.uWindSpeed.value = windState?.speedMs ?? 3.8
     }
 
-    // Dynamic cut progression during harvesting
+    // The uncut strip is sorted far to near, so no matrix uploads are needed.
     if (harvestState === 'harvesting' && meshRef.current) {
-      const prog = harvestProgress || 0
-
-      cropData.forEach((item, i) => {
-        let currentHeightScale = item.scale
-        if (prog >= item.cutOrder + 0.12) {
-          currentHeightScale = 0.001
-        } else if (prog >= item.cutOrder) {
-          const localProg = (prog - item.cutOrder) / 0.12
-          currentHeightScale = item.scale * (1.0 - localProg)
-        }
-
-        _cropDummy.position.set(item.x, 0, item.z)
-        _cropDummy.rotation.set(0, item.rotY, 0)
-        _cropDummy.scale.set(item.scale, currentHeightScale, item.scale)
-        _cropDummy.updateMatrix()
-        meshRef.current.setMatrixAt(i, _cropDummy.matrix)
-      })
-
-      meshRef.current.instanceMatrix.needsUpdate = true
+      const edge = cutterZ(getHarvestProgress())
+      let remaining = 0
+      while (remaining < count && inFinalPass(cropData[remaining]) && cropData[remaining].z > edge) remaining++
+      meshRef.current.count = remaining
     }
   })
 
-  // Prevent disposing shared geometry on unmount
+  // The instanced meshes own their instance buffers.
   useEffect(() => {
     return () => {
       material.dispose()
     }
   }, [material])
 
-  if (harvestState === 'harvested') {
-    return <StubbleField cropData={cropData} count={count} isShadows={isShadows} />
-  }
-
-  return (
-    <instancedMesh
-      dispose={null}
-      ref={meshRef}
-      args={[geometry, material, count]}
-      castShadow={isShadows}
-      receiveShadow={isShadows}
-      name="StandingCropRowsInstanced"
-    />
-  )
+  return <>
+    {harvestState !== 'standing' && <StubbleField low={qualityConfig.tier === 'low'} cropData={cropData} count={count} isShadows={isShadows} />}
+    {harvestState !== 'harvested' && (
+      <instancedMesh
+        ref={meshRef}
+        args={[geometry, material, count]}
+        castShadow={isShadows}
+        receiveShadow={isShadows}
+        name="StandingCropRowsInstanced"
+      />
+    )}
+  </>
 }

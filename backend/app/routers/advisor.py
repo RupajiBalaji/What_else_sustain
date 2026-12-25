@@ -32,4 +32,4 @@ async def post_advisor(request: Request, body: AdvisorRequest):
     - Falls back gracefully to verified offline knowledge base
     """
     client_ip = get_secure_client_ip(request)
-    return await ask_advisor(body.prompt, lang=body.lang, client_ip=client_ip)
+    return await ask_advisor(body.prompt, lang=body.lang, client_ip=client_ip, farm=body.farm)

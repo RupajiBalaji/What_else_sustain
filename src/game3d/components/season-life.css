@@ -1,0 +1,26 @@
+.weather-note,.village-voice,.village-news {
+  font:500 .94rem/1.45 system-ui,sans-serif; border:1px solid #497e77; background:#163231;
+  color:#f3faf9; border-radius:14px; padding:12px; overflow-wrap:anywhere;
+}
+.weather-note {background:#142830ed; padding:7px 16px; text-align:center; font-size:.86rem}
+.village-voice,.village-news {margin:12px 0}
+.village-voice {display:flex; gap:5px 10px; flex-wrap:wrap; justify-content:space-between}
+.village-voice strong,.village-news strong,.village-news b {color:#abe8c3}
+.village-voice span,.village-news strong {display:flex;align-items:center;gap:6px}
+.village-voice span {font-size:.84rem;color:#ffda94}
+.farm-pick .village-voice p {width:100%; margin:0; color:inherit}
+.village-news p {margin:6px 0}
+.village-news button {
+  display:block; width:100%; min-height:48px; background:#203e44; color:inherit; padding:10px;
+  border:1px solid #72a39d; border-radius:10px; font:inherit; cursor:pointer; text-align:start; margin-top:8px;
+}
+.village-news small {display:block; color:#c6dce1; font-size:.85rem}
+.village-news button small {color:#ffda94}
+.village-news button:disabled {opacity:.65;cursor:default}
+.village-news button:focus-visible {outline:3px solid #ffda94;outline-offset:2px}
+@media(hover:hover){.village-news button:enabled:hover {background:#315659}}
+
+@media (max-width:680px), (max-height:700px) {
+  .farm-pick .farm-actions {position:sticky; bottom:-12px; background:#0d1218; padding:8px 0 12px; margin-bottom:0}
+  .farm-pick:has(.farm-actions) {scroll-padding-bottom:86px}
+}

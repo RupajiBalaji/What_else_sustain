@@ -8,7 +8,7 @@ export default function MistakeDetail({
   mistakeId,
   language = 'en',
   onSeeIt,
-  onBack,
+  onBack, navigation,
   onEvent,
 }) {
   const str = getStrings(language)
@@ -24,6 +24,7 @@ export default function MistakeDetail({
     <div className="f-root" data-testid="finder-mistake-detail">
       <div className="f-container">
         <div className="f-topbar">
+          {navigation}
           <button
             type="button"
             data-testid="finder-detail-back"

@@ -1,3 +1,7 @@
+import PassportButton from './components/PassportButton'
+import PageLinks, { links } from './components/PageLinks'
+import { clearDrafts, useNavigation } from './app/navigation'
+import { getMistake, loadSim } from './content/index.js'
 import React, { useState, useEffect, lazy, Suspense, useCallback } from 'react'
 import { LanguageProvider, useLanguage } from './context/LanguageContext'
 import { GameProvider } from './context/GameContext'
@@ -35,6 +39,7 @@ const AskAdvisorPanel = lazy(() => import('./components/AskAdvisorPanel'))
 const TeacherDashboard = lazy(() => import('./components/TeacherDashboard'))
 
 function LoadingFallback() {
+  const { language } = useLanguage()
   return (
     <div
       style={{
@@ -42,14 +47,13 @@ function LoadingFallback() {
         alignItems: 'center',
         justifyContent: 'center',
         padding: '40px 20px',
-        color: 'var(--color-deep-green)',
+        color: '#efb459', background: '#10151b',
         fontSize: '0.95rem',
         fontWeight: 800,
         gap: '8px'
       }}
     >
-      <span className="pulse-dot">🌱</span>
-      <span>Loading What Else Sustain...</span>
+      <span role="status">{links[language][5]}</span>
     </div>
   )
 }
@@ -65,14 +69,7 @@ function MainContent() {
     } catch {
       // Safe fallback
     }
-    // Check WebGL availability
-    try {
-      const canvas = document.createElement('canvas')
-      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl')
-      return gl ? '3d' : 'lite'
-    } catch {
-      return 'lite'
-    }
+    return '3d'
   })
 
   // Lite Mode Views:
@@ -84,62 +81,52 @@ function MainContent() {
   // - 'playing': Classic Scenario Player / Demo Mode
   // - 'badges': Badge Collection Page
   // - 'scorecard': Final Score Screen
-  const [liteView, setLiteView] = useState('game_home')
-  const [playingScenario, setPlayingScenario] = useState(null)
+  const { page, go, back } = useNavigation()
+  const entryStage = page.stage
+  const liteView = page.lite || 'game_home'
+  const setLiteView = view => go('/lite/' + view)
+  const { language, t } = useLanguage()
+  const playingScenario = scenariosData.find(item => item.id === page.scenario) || scenariosData[0]
   const [pledgeScenarioId, setPledgeScenarioId] = useState('farm_crop_residue')
-  const [isDemoMode, setIsDemoMode] = useState(false)
+  const isDemoMode = new URLSearchParams(location.search).get('demo') === '1'
   const [isAdvisorOpen, setIsAdvisorOpen] = useState(false)
   const [fallbackMessage, setFallbackMessage] = useState(null)
-  const [isTeacherRoute, setIsTeacherRoute] = useState(() => {
-    return typeof window !== 'undefined' && window.location.pathname.startsWith('/teacher')
-  })
   const [showPrivacyModal, setShowPrivacyModal] = useState(false)
   const [existingProfile, setExistingProfile] = useState(() => loadUserProfile())
-  const [activeMistakeId, setActiveMistakeId] = useState(null)
-  const [activeSimSpec, setActiveSimSpec] = useState(null)
-  const [activeMistakeObj, setActiveMistakeObj] = useState(null)
-  const [entryStage, setEntryStage] = useState(() => {
-    if (typeof window === 'undefined') return 'intro'
-    const params = new URLSearchParams(window.location.search)
-    if (
-      params.get('demo') === '1' ||
-      params.get('demo') === 'true' ||
-      params.get('noFpsFallback') === '1' ||
-      params.get('quickplay') === '1' ||
-      params.get('play') === '1' ||
-      params.get('skipIntro') === '1'
-    ) {
-      return 'game'
-    }
-    return 'intro'
-  })
-
+  const activeMistakeObj = getMistake(page.id)
   useEffect(() => {
-    const handlePopState = () => {
-      setIsTeacherRoute(window.location.pathname.startsWith('/teacher'))
+    const titles = {
+      hub: t('hub.heading'), profile: t('profile.whoAreYouTitle'), finder: links[language][3],
+      mode_choice: links[language][4], game: page.lite ? links[language][2] : links[language][4],
+      teacher: 'Teacher', mistake_detail: activeMistakeObj?.title?.[language], minisim: activeMistakeObj?.title?.[language]
     }
-    window.addEventListener('popstate', handlePopState)
-    return () => window.removeEventListener('popstate', handlePopState)
-  }, [])
-
-  const { language, t } = useLanguage()
+    document.title = [titles[entryStage], 'What Else Sustain'].filter(Boolean).join(' · ')
+  }, [entryStage, activeMistakeObj, language, page.lite, t])
+  const [loaded, setLoaded] = useState(null)
+  const activeSimSpec = loaded && loaded.id === page.id ? loaded.spec : null
+  useEffect(() => {
+    setShowPrivacyModal(false)
+    setIsAdvisorOpen(false)
+    setExistingProfile(loadUserProfile())
+    if (entryStage !== 'minisim') return
+    let cancelled = false
+    loadSim(activeMistakeObj.simulation.ref).then(spec => {
+      if (!cancelled) setLoaded({ id: page.id, spec })
+    })
+    return () => { cancelled = true }
+  }, [page.key, entryStage, page.id, activeMistakeObj])
 
   const handleStartScenario = (scenario) => {
-    setIsDemoMode(false)
-    setPlayingScenario(scenario)
-    setLiteView('playing')
+    go('/lite/playing/' + scenario.id)
   }
 
   const handleStartDemoMode = () => {
     const farmerScenario = scenariosData.find((s) => s.id === 'farm_crop_residue') || scenariosData[0]
-    setIsDemoMode(true)
-    setPlayingScenario(farmerScenario)
-    setLiteView('playing')
+
+    go('/lite/playing/' + farmerScenario.id + '?demo=1')
   }
 
   const handleExitToGameHome = () => {
-    setIsDemoMode(false)
-    setPlayingScenario(null)
     setLiteView('game_home')
   }
 
@@ -150,7 +137,8 @@ function MainContent() {
       // Safe fallback
     }
     setMode('lite')
-  }, [])
+    go('/lite/game_home')
+  }, [go])
 
   const handleSwitchTo3D = useCallback(() => {
     try {
@@ -164,23 +152,20 @@ function MainContent() {
 
   const handleFallbackToLite = useCallback((reason) => {
     console.warn('[App] 3D fallback to Lite mode:', reason)
-    setFallbackMessage(
-      reason || (language === 'te'
-        ? 'ఈ పరికరంలో వేగం కోసం లైట్ మోడ్‌కు మార్చబడింది.'
-        : 'Switched to Lite mode for optimal performance on your device.')
-    )
+    setFallbackMessage({
+      en: '3D graphics are unavailable or running slowly. You can play in Lite mode.',
+      te: '3D గ్రాఫిక్స్ అందుబాటులో లేవు లేదా నెమ్మదిగా పనిచేస్తున్నాయి. లైట్ మోడ్‌లో ఆడవచ్చు.',
+      hi: '3D ग्राफ़िक्स उपलब्ध नहीं हैं या धीमे चल रहे हैं। आप लाइट मोड में खेल सकते हैं।'
+    }[language])
     setMode('lite')
   }, [language])
 
   // Teacher Dashboard Route (/teacher)
-  if (isTeacherRoute) {
+  if (entryStage === 'teacher') {
     return (
       <Suspense fallback={<LoadingFallback />}>
         <TeacherDashboard
-          onExitToGame={() => {
-            window.history.pushState({}, '', '/')
-            setIsTeacherRoute(false)
-          }}
+          onExitToGame={() => go('/')}
         />
       </Suspense>
     )
@@ -193,24 +178,19 @@ function MainContent() {
         <Suspense fallback={<LoadingFallback />}>
           <IntroPage
             existingProfile={existingProfile}
-            onEnter={() => setEntryStage('profile')}
+            onEnter={(role, target) => go(role ? '/profile/' + role : '/profile', { target })}
+            onActivity={id => existingProfile ? go('/activities/' + id) : go('/profile', { target: id })}
             onContinueExisting={() => {
               logSessionEvent('game_started', { role: existingProfile?.role || 'farmer', returning: true })
-              setEntryStage('hub')
+              go('/hub')
             }}
             onResetProfile={() => {
+              clearDrafts()
               clearUserProfile()
               setExistingProfile(null)
-              setEntryStage('profile')
+              go('/profile')
             }}
-            onWatchDemo={() => {
-              try {
-                const url = new URL(window.location.href)
-                url.searchParams.set('demo', '1')
-                window.history.replaceState({}, '', url.toString())
-              } catch {}
-              setEntryStage('game')
-            }}
+            onWatchDemo={() => go('/demo?demo=1')}
             onOpenPrivacy={() => setShowPrivacyModal(true)}
           />
         </Suspense>
@@ -226,10 +206,14 @@ function MainContent() {
       <>
         <Suspense fallback={<LoadingFallback />}>
           <ProfileGate
-            onBack={() => setEntryStage('intro')}
+            key={page.key}
+            initialRole={page.role}
+            draft={page.draft}
+            onSelectRole={role => go('/profile/' + role, { target: page.target })}
+            onBack={() => page.role && page.from !== 'profile' ? go('/profile', { target: page.target, replace: true }) : back()}
             onComplete={(saved) => {
               setExistingProfile(saved)
-              setEntryStage('hub')
+              go(getMistake(page.target) ? '/activities/' + page.target : '/hub')
             }}
             onOpenPrivacy={() => setShowPrivacyModal(true)}
           />
@@ -241,34 +225,25 @@ function MainContent() {
     )
   }
 
-  const handleSeeIt = async (mistakeId) => {
-    const { getMistake, loadSim } = await import('./content/index.js')
-    const m = getMistake(mistakeId)
-    if (!m?.simulation) return
-    if (m.simulation.tier === '3d') {
-      setEntryStage('mode_choice')
-      return
-    }
-    const sim = await loadSim(m.simulation.ref || mistakeId)
-    if (sim) {
-      setActiveSimSpec(sim)
-      setActiveMistakeObj(m)
-      setEntryStage('minisim')
-    }
+  const handleSeeIt = id => {
+    const sim = getMistake(id)?.simulation
+    if (sim) go(sim.tier === '3d' ? '/farm' : '/play/' + id)
   }
+  const home = () => go('/')
+  const navigation = <PageLinks onHome={home} picker />
+  const previous = () => back(existingProfile ? '/hub' : '/')
 
   if (entryStage === 'hub') {
     return (
       <Suspense fallback={<LoadingFallback />}>
         <Hub
           role={existingProfile?.role || 'citizen'}
-          onChangeRole={() => setEntryStage('profile')}
-          onOpenFinder={() => setEntryStage('finder')}
-          onOpenFarmSim={() => setEntryStage('mode_choice')}
-          onOpenMistake={(id) => {
-            setActiveMistakeId(id)
-            setEntryStage('mistake_detail')
-          }}
+          onChangeRole={() => go('/profile')}
+          onOpenFinder={() => go('/find')}
+          onOpenFarmSim={() => go('/farm')}
+          onHome={home}
+          onBack={() => back()}
+          onOpenMistake={id => go('/activities/' + id)}
         />
       </Suspense>
     )
@@ -277,10 +252,12 @@ function MainContent() {
   if (entryStage === 'finder') {
     return (
       <Suspense fallback={<LoadingFallback />}>
-        <FindMyMistakes
+        <FindMyMistakes key={page.key} draft={page.draft} navigation={navigation}
+          onStep={draft => go('/find' + (draft.phase === 'questions'
+            ? '?step=' + (draft.stepIndex + 1) : '?view=' + draft.phase), { draft })}
           role={existingProfile?.role || 'citizen'}
           language={language}
-          onBack={() => setEntryStage('hub')}
+          onBack={previous}
           onSeeIt={handleSeeIt}
           onEvent={(name, payload) => logSessionEvent(name, payload)}
         />
@@ -292,9 +269,9 @@ function MainContent() {
     return (
       <Suspense fallback={<LoadingFallback />}>
         <MistakeDetail
-          mistakeId={activeMistakeId}
+          mistakeId={page.id} navigation={navigation}
           language={language}
-          onBack={() => setEntryStage('hub')}
+          onBack={previous}
           onSeeIt={handleSeeIt}
           onEvent={(name, payload) => logSessionEvent(name, payload)}
         />
@@ -302,16 +279,20 @@ function MainContent() {
     )
   }
 
-  if (entryStage === 'minisim' && activeSimSpec) {
+  if (entryStage === 'minisim') {
+    if (!activeSimSpec) return loaded?.id === page.id
+      ? <button className="l1-btn l1-btn-primary" onClick={previous}>{t('profile.back')}</button>
+      : <LoadingFallback />
     return (
       <Suspense fallback={<LoadingFallback />}>
-        <MiniSimPlayer
+        <MiniSimPlayer key={page.key} draft={page.draft} navigation={navigation}
+          passport={<PassportButton role={existingProfile?.role || 'citizen'} />}
           simSpec={activeSimSpec}
           mistake={activeMistakeObj}
           role={existingProfile?.role || 'citizen'}
           language={language}
-          onBack={() => setEntryStage('hub')}
-          onDone={() => setEntryStage('hub')}
+          onBack={previous}
+          onDone={() => go('/hub')}
           onEvent={(ev) => {
             if (!ev?.name) return
             logSessionEvent(ev.name, ev)
@@ -327,25 +308,22 @@ function MainContent() {
   if (entryStage === 'mode_choice') {
     return (
       <Suspense fallback={<LoadingFallback />}>
-        <ModeChoice
+        <ModeChoice onHome={home} onBack={previous}
           onStart3D={(startMode) => {
-            try {
-              sessionStorage.setItem('wes_pending_3d_start', startMode)
-            } catch {}
             handleSwitchTo3D()
-            setEntryStage('game')
+            go(startMode === 'decision' ? '/farm/quick' : '/farm/season')
           }}
           onSwitchToLite={() => {
-            setEntryStage('hub')
+            go('/hub')
           }}
-          onChangeRole={() => setEntryStage('profile')}
+          onChangeRole={() => go('/profile')}
         />
       </Suspense>
     )
   }
 
   // 1. PRIMARY 3D GAME MODE (Scene: The Farm - Fullscreen fixed 100dvh)
-  if (mode === '3d') {
+  if (mode === '3d' && !page.lite) {
     return (
       <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', overflow: 'hidden' }}>
         <Suspense fallback={<LoadingFallback />}>
@@ -385,10 +363,11 @@ function MainContent() {
             position: 'relative'
           }}
         >
-          <span>📱 {fallbackMessage}</span>
+          <span role="status" data-testid="graphics-fallback">{fallbackMessage}</span>
           <button
             type="button"
-            onClick={() => setFallbackMessage(null)}
+            aria-label={{ en: 'Dismiss', te: 'మూసివేయి', hi: 'बंद करें' }[language]}
+              onClick={() => setFallbackMessage(null)}
             style={{
               background: 'none',
               border: 'none',
@@ -412,7 +391,7 @@ function MainContent() {
             onOpenBadges={() => setLiteView('badges')}
             onOpenScorecard={() => setLiteView('scorecard')}
             onOpenAdvisor={() => setIsAdvisorOpen(true)}
-            onSwitchTo3D={handleSwitchTo3D}
+            onSwitchTo3D={() => { handleSwitchTo3D(); go('/farm') }}
           />
 
           <Suspense fallback={null}>
@@ -483,7 +462,7 @@ function MainContent() {
         <div className="app-container">
           {/* Header with Navigation & 3D Mode Toggle */}
           <Header
-            onOpenStoryMode={handleSwitchTo3D}
+            onOpenStoryMode={() => { handleSwitchTo3D(); go('/farm') }}
             onOpenBadges={() => setLiteView('badges')}
             onOpenScorecard={() => setLiteView('scorecard')}
             onOpenAdvisor={() => setIsAdvisorOpen(true)}
@@ -545,7 +524,7 @@ function MainContent() {
                   </div>
                   <button
                     type="button"
-                    onClick={handleSwitchTo3D}
+                    onClick={() => { handleSwitchTo3D(); go('/farm') }}
                     className="start-action-btn"
                     style={{
                       padding: '10px 18px',

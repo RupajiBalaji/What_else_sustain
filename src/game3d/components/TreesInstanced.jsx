@@ -1,16 +1,17 @@
-import React, { useMemo, useLayoutEffect, useRef } from 'react'
+import { TREE_POSITIONS, TRUNK_RADII } from '../world/trees'
+export { TREE_POSITIONS }
+import React, { useMemo, useEffect, useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
-import { useModelAvailability, applyKenneyTextures } from '../assets/ModelLoader'
-import { useGLTF } from '@react-three/drei'
+import { branchedTrunk, crown } from '../world/landscape'
 
-const TREE_ROUND_TRUNK_GEO = new THREE.CylinderGeometry(0.24, 0.4, 2.2, 6)
-const TREE_ROUND_FOLIAGE_GEO = new THREE.DodecahedronGeometry(2.1, 0)
-const TREE_SLENDER_TRUNK_GEO = new THREE.CylinderGeometry(0.18, 0.28, 2.8, 5)
-const TREE_SLENDER_FOLIAGE_GEO = new THREE.ConeGeometry(1.5, 3.4, 6)
-const TREE_ACACIA_TRUNK_GEO = new THREE.CylinderGeometry(0.2, 0.35, 2.4, 5)
-const TREE_ACACIA_FOLIAGE_GEO = new THREE.CylinderGeometry(2.4, 1.2, 1.1, 7)
+const TREE_ROUND_TRUNK_GEO = branchedTrunk(TRUNK_RADII.round, 2.2, 1.05)
+const TREE_ROUND_FOLIAGE_GEO = crown(1.38, 1.16, .96, .82)
+const TREE_SLENDER_TRUNK_GEO = branchedTrunk(TRUNK_RADII.slender, 2.8, .6)
+const TREE_SLENDER_FOLIAGE_GEO = crown(.91, 1.25, .55, 1.03)
+const TREE_ACACIA_TRUNK_GEO = branchedTrunk(TRUNK_RADII.acacia, 2.4, 1.46)
+const TREE_ACACIA_FOLIAGE_GEO = crown(1.52, .71, 1.35, .45)
 ;[
   TREE_ROUND_TRUNK_GEO,
   TREE_ROUND_FOLIAGE_GEO,
@@ -22,36 +23,8 @@ const TREE_ACACIA_FOLIAGE_GEO = new THREE.CylinderGeometry(2.4, 1.2, 1.1, 7)
   g.dispose = () => {}
 })
 
-export const TREE_POSITIONS = [
-  // Along the riverbank (X = -36 to -38)
-  { x: -37, z: -25, s: 1.3, type: 'round' },
-  { x: -38, z: -15, s: 1.1, type: 'slender' },
-  { x: -37, z: -5, s: 1.4, type: 'acacia' },
-  { x: -38, z: 5, s: 1.2, type: 'round' },
-  { x: -36, z: 15, s: 1.3, type: 'slender' },
-  { x: -38, z: 25, s: 1.5, type: 'round' },
-  // Around the farmhouse (X = 14 to 28, Z = -20 to -6)
-  { x: 12, z: -20, s: 1.3, type: 'round' },
-  { x: 26, z: -18, s: 1.4, type: 'acacia' },
-  { x: 25, z: -6, s: 1.2, type: 'slender' },
-  { x: 10, z: -16, s: 1.1, type: 'round' },
-  // Along the roadside towards the village (X = 12, Z = 10 to 35)
-  { x: 12, z: 10, s: 1.2, type: 'slender' },
-  { x: 12, z: 22, s: 1.3, type: 'round' },
-  { x: 11, z: 32, s: 1.4, type: 'acacia' },
-  { x: 0, z: 34, s: 1.1, type: 'slender' },
-  { x: -14, z: 32, s: 1.3, type: 'round' },
-  // Far boundary trees
-  { x: -28, z: -35, s: 1.4, type: 'round' },
-  { x: -10, z: -32, s: 1.2, type: 'acacia' },
-  { x: 6, z: -34, s: 1.3, type: 'slender' },
-  { x: 28, z: 15, s: 1.2, type: 'round' },
-  { x: 30, z: 32, s: 1.3, type: 'acacia' },
-  { x: -24, z: 46, s: 1.1, type: 'slender' },
-  { x: 26, z: 48, s: 1.2, type: 'round' }
-]
-
 function TreeArchetype({ trees, trunkGeo, foliageGeo, foliageColor, trunkHeight, foliageY, isShadows, windState }) {
+  const { reducedMotion } = useGame3D()
   const trunkRef = useRef(null)
   const foliageRef = useRef(null)
   const shaderRef = useRef(null)
@@ -59,7 +32,7 @@ function TreeArchetype({ trees, trunkGeo, foliageGeo, foliageColor, trunkHeight,
 
   const foliageMaterial = useMemo(() => {
     const mat = new THREE.MeshStandardMaterial({
-      color: foliageColor,
+      color: foliageColor, vertexColors: true,
       roughness: 0.78
     })
 
@@ -81,8 +54,9 @@ function TreeArchetype({ trees, trunkGeo, foliageGeo, foliageColor, trunkHeight,
         vec4 wPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
         float wave = sin((wPos.x * uWindDir.x + wPos.z * uWindDir.y) * 0.25 - uWindTime * (uWindSpeed * 0.4 + 1.0));
         float h = max(0.0, position.y);
-        transformed.x += uWindDir.x * wave * h * 0.08;
-        transformed.z += uWindDir.y * wave * h * 0.08;
+        vec2 breeze = vec2(dot(uWindDir, normalize(instanceMatrix[0].xz)),
+                           dot(uWindDir, normalize(instanceMatrix[2].xz)));
+        transformed.xz += breeze * wave * h * 0.08;
         `
       )
       shaderRef.current = shader
@@ -90,6 +64,8 @@ function TreeArchetype({ trees, trunkGeo, foliageGeo, foliageColor, trunkHeight,
 
     return mat
   }, [foliageColor])
+
+  useEffect(() => () => foliageMaterial.dispose(), [foliageMaterial])
 
   useLayoutEffect(() => {
     if (!trunkRef.current || !foliageRef.current || count === 0) return
@@ -102,6 +78,7 @@ function TreeArchetype({ trees, trunkGeo, foliageGeo, foliageColor, trunkHeight,
       dummy.updateMatrix()
       trunkRef.current.setMatrixAt(i, dummy.matrix)
 
+      foliageRef.current.setColorAt(i, new THREE.Color().setHSL(.21 + .023 * Math.sin(t.x), .19, .84 + .1 * Math.sin(t.z)))
       dummy.position.set(t.x, foliageY * t.s, t.z)
       dummy.scale.set(t.s, t.s, t.s)
       dummy.updateMatrix()
@@ -110,11 +87,12 @@ function TreeArchetype({ trees, trunkGeo, foliageGeo, foliageColor, trunkHeight,
 
     trunkRef.current.instanceMatrix.needsUpdate = true
     foliageRef.current.instanceMatrix.needsUpdate = true
+    foliageRef.current.instanceColor.needsUpdate = true
   }, [trees, count, trunkHeight, foliageY])
 
   useFrame(({ clock }) => {
     if (shaderRef.current) {
-      shaderRef.current.uniforms.uWindTime.value = clock.getElapsedTime()
+      shaderRef.current.uniforms.uWindTime.value = reducedMotion ? 0 : clock.elapsedTime
       const windRad = ((windState?.directionDeg ?? 75) * Math.PI) / 180
       shaderRef.current.uniforms.uWindDir.value.set(Math.sin(windRad), Math.cos(windRad))
       shaderRef.current.uniforms.uWindSpeed.value = windState?.speedMs ?? 3.8
@@ -135,7 +113,7 @@ function TreeArchetype({ trees, trunkGeo, foliageGeo, foliageColor, trunkHeight,
         <meshStandardMaterial color="#543D2B" roughness={0.92} />
       </instancedMesh>
       <instancedMesh
-        ref={foliageRef}
+        name="LayeredCanopy" ref={foliageRef}
         args={[foliageGeo, foliageMaterial, count]}
         dispose={null}
         castShadow={isShadows}
@@ -156,7 +134,7 @@ function ProceduralTrees({ activeTrees, isShadows, windState }) {
         trees={roundTrees}
         trunkGeo={TREE_ROUND_TRUNK_GEO}
         foliageGeo={TREE_ROUND_FOLIAGE_GEO}
-        foliageColor="#689F38"
+        foliageColor="#79943c"
         trunkHeight={2.2}
         foliageY={3.1}
         isShadows={isShadows}
@@ -166,7 +144,7 @@ function ProceduralTrees({ activeTrees, isShadows, windState }) {
         trees={slenderTrees}
         trunkGeo={TREE_SLENDER_TRUNK_GEO}
         foliageGeo={TREE_SLENDER_FOLIAGE_GEO}
-        foliageColor="#7CB342"
+        foliageColor="#889f4a"
         trunkHeight={2.8}
         foliageY={3.5}
         isShadows={isShadows}
@@ -176,7 +154,7 @@ function ProceduralTrees({ activeTrees, isShadows, windState }) {
         trees={acaciaTrees}
         trunkGeo={TREE_ACACIA_TRUNK_GEO}
         foliageGeo={TREE_ACACIA_FOLIAGE_GEO}
-        foliageColor="#558B2F"
+        foliageColor="#697f34"
         trunkHeight={2.4}
         foliageY={3.0}
         isShadows={isShadows}
@@ -186,48 +164,11 @@ function ProceduralTrees({ activeTrees, isShadows, windState }) {
   )
 }
 
-function GLTFTrees({ activeTrees, isShadows, windState }) {
-  const { scene } = useGLTF('/models/tree_1.glb', '/draco/')
-  const groupRef = useRef(null)
-
-  const preparedScene = useMemo(() => {
-    if (!scene) return null
-    const cloned = scene.clone(true)
-    return applyKenneyTextures(cloned)
-  }, [scene])
-
-  useFrame(({ clock }) => {
-    if (!groupRef.current) return
-    const time = clock.getElapsedTime()
-    const windSpeed = windState?.speedMs || 3.0
-    const swayFactor = 0.03 * (windSpeed / 3.0)
-    groupRef.current.children.forEach((child, i) => {
-      child.rotation.z = Math.sin(time * 2.0 + i) * swayFactor
-    })
-  })
-
-  if (!preparedScene) return null
-
-  return (
-    <group ref={groupRef} name="GLTFTreesGroup">
-      {activeTrees.map((t, idx) => (
-        <primitive
-          key={idx}
-          object={preparedScene.clone(true)}
-          position={[t.x, 0, t.z]}
-          scale={[t.s * 2.5, t.s * 2.5, t.s * 2.5]}
-          rotation={[0, idx * 0.8, 0]}
-        />
-      ))}
-    </group>
-  )
-}
-
 export default function TreesInstanced() {
   const { qualityConfig, windState } = useGame3D()
   const isShadows = qualityConfig.shadows
   const maxCount = qualityConfig.treeCount || 26
-  const activeTrees = TREE_POSITIONS.slice(0, maxCount)
+  const activeTrees = useMemo(() => TREE_POSITIONS.slice(0, maxCount), [maxCount])
 
   return <ProceduralTrees activeTrees={activeTrees} isShadows={isShadows} windState={windState} />
 }

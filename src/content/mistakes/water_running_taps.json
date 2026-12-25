@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "water_running_taps" },
+  "simulation": { "tier": "mini", "ref": "water_running_taps" },
   "sdg": [],
   "editorialPriority": 1,
   "status": "draft"

@@ -1,10 +1,37 @@
+import { useLanguage } from '../../context/LanguageContext'
 import React, { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import { useGame3D } from '../context/Game3DContext'
 import { GAME_BALANCE } from '../config/gameBalance'
 import { sound } from '../../game/soundManager'
 
+const sowing = {
+  en: {
+    row: 'Sowing · Row', skip: 'Skip to growth', hint: 'Hold to set seed depth. Release in the green zone.',
+    target: 'Target', hold: 'Hold here or press Space', release: 'Release to sow',
+    jump: 'Go straight to straw choices', perfect: 'Ideal seed depth', good: 'Good placement', planted: 'Seeds planted'
+  },
+  te: {
+    row: 'విత్తడం · వరుస', skip: 'పంట పెరుగుదల చూడండి', hint: 'లోతు ఎంచుకోవడానికి నొక్కి ఉంచండి. ఆకుపచ్చ భాగంలో వదలండి.',
+    target: 'లక్ష్యం', hold: 'ఇక్కడ లేదా Space నొక్కి ఉంచండి', release: 'విత్తడానికి వదలండి',
+    jump: 'నేరుగా గడ్డి ఎంపికలకు వెళ్లండి', perfect: 'సరైన లోతు', good: 'బాగా వేశారు', planted: 'విత్తనాలు వేశారు'
+  },
+  hi: {
+    row: 'बुआई · कतार', skip: 'फसल बढ़ते देखें', hint: 'गहराई चुनने के लिए दबाकर रखें। हरे हिस्से में छोड़ें।',
+    target: 'लक्ष्य', hold: 'यहाँ या Space दबाकर रखें', release: 'बोने के लिए छोड़ें',
+    jump: 'सीधे पराली के विकल्प देखें', perfect: 'बिल्कुल सही गहराई', good: 'अच्छी बुआई', planted: 'बीज बो दिए'
+  }
+}
+
 export default function SowingMiniGame() {
+  const { language } = useLanguage()
+  const copy = sowing[language]
+  const pending = useRef(null)
+  useEffect(() => () => {
+    clearTimeout(pending.current)
+    cancelAnimationFrame(animationFrameRef.current)
+  }, [])
+
   const {
     seasonPhase,
     completeSowing,
@@ -26,7 +53,7 @@ export default function SowingMiniGame() {
   const sweetMax = GAME_BALANCE.SOWING.SWEET_SPOT_MAX
 
   const startHold = () => {
-    if (isHolding) return
+    if (isHolding || feedback) return
     setIsHolding(true)
     startTimeRef.current = performance.now()
     sound.initAudio()
@@ -55,21 +82,21 @@ export default function SowingMiniGame() {
 
     if (isPerfect) {
       sound.playSuccessChime()
-      setFeedback('✨ PERFECT DEPTH! +10% Yield Bonus')
-      triggerToast('Perfect Sowing! +25 XP')
+      setFeedback('perfect')
+      triggerToast(copy.perfect + ' +' + GAME_BALANCE.SOWING.PERFECT_XP_BONUS + ' XP')
       addFarmerXP(GAME_BALANCE.SOWING.PERFECT_XP_BONUS)
       incrementPerfectSowing()
     } else if (isGood) {
       sound.playCoin()
-      setFeedback('👍 GOOD PLACEMENT! Standard Yield')
+      setFeedback('good')
       addFarmerXP(GAME_BALANCE.SOWING.GOOD_XP_BONUS)
     } else {
       sound.playPop()
-      setFeedback('🌱 PLANTED! Soil will nurture the crop')
+      setFeedback('planted')
       addFarmerXP(5)
     }
 
-    setTimeout(() => {
+    pending.current = setTimeout(() => {
       setFeedback(null)
       setMeterValue(0)
       if (currentRow >= totalRows) {
@@ -85,6 +112,7 @@ export default function SowingMiniGame() {
     if (seasonPhase !== 'sowing') return
 
     const onKeyDown = (e) => {
+      if (e.target.closest?.('button:not([data-sow]), select, input, dialog')) return
       if (e.code === 'Space' && !e.repeat && !isHolding) {
         e.preventDefault()
         startHold()
@@ -102,7 +130,7 @@ export default function SowingMiniGame() {
       window.removeEventListener('keydown', onKeyDown)
       window.removeEventListener('keyup', onKeyUp)
     }
-  }, [seasonPhase, isHolding, meterValue, currentRow])
+  }, [seasonPhase, isHolding, meterValue, currentRow, feedback, language])
 
   if (seasonPhase !== 'sowing') return null
 
@@ -110,7 +138,9 @@ export default function SowingMiniGame() {
     <div
       style={{
         position: 'absolute',
-        bottom: 'calc(90px + env(safe-area-inset-bottom, 0px))',
+        bottom: 'calc(20px + env(safe-area-inset-bottom, 0px))',
+        maxHeight: 'calc(100dvh - 90px)',
+        overflowY: 'auto',
         left: '50%',
         transform: 'translateX(-50%)',
         zIndex: 85,
@@ -127,11 +157,11 @@ export default function SowingMiniGame() {
       {/* Header Pill */}
       <div
         style={{
-          backgroundColor: 'rgba(27, 94, 32, 0.95)',
+          backgroundColor: '#19201f',
           color: '#FFFFFF',
           padding: '6px 16px',
           borderRadius: '9999px',
-          border: '2px solid #81C784',
+          border: '2px solid #866640',
           fontWeight: 800,
           fontSize: '0.85rem',
           boxShadow: '0 4px 14px rgba(0,0,0,0.3)',
@@ -140,8 +170,7 @@ export default function SowingMiniGame() {
           gap: '8px'
         }}
       >
-        <span>🌾</span>
-        <span>SOWING SEEDS — Row {currentRow} of {totalRows}</span>
+        <span style={{ whiteSpace: 'nowrap' }}>{copy.row} {currentRow} / {totalRows}</span>
         <button
           onClick={() => completeSowing(false)}
           style={{
@@ -149,14 +178,15 @@ export default function SowingMiniGame() {
             border: 'none',
             color: '#FFD54F',
             fontSize: '0.8rem',
+            minHeight: '44px',
             fontWeight: 800,
             textDecoration: 'underline',
             cursor: 'pointer',
             marginLeft: '4px'
           }}
-          title="Skip to next growing phase"
+          title={copy.skip}
         >
-          Skip ⏩
+          {copy.skip}
         </button>
       </div>
 
@@ -164,21 +194,21 @@ export default function SowingMiniGame() {
       <div
         style={{
           width: '100%',
-          backgroundColor: 'rgba(255, 255, 255, 0.95)',
+          backgroundColor: '#19201f',
           borderRadius: '18px',
           padding: '14px 18px',
           boxShadow: '0 8px 24px rgba(0,0,0,0.25)',
-          border: '2.5px solid #2E7D32',
+          border: '2.5px solid #866640',
           textAlign: 'center'
         }}
       >
-        <div style={{ fontSize: '0.8rem', color: '#3E2723', fontWeight: 800, marginBottom: '8px' }}>
+        <div style={{ fontSize: '0.8rem', color: '#fff', fontWeight: 800, marginBottom: '8px' }}>
           {feedback ? (
-            <span style={{ color: feedback.includes('PERFECT') ? '#2E7D32' : '#E65100' }}>
-              {feedback}
+            <span role="status">
+              {copy[feedback]}
             </span>
           ) : (
-            <span>Hold to meter seed depth, release in the GREEN zone!</span>
+            <span>{copy.hint}</span>
           )}
         </div>
 
@@ -214,7 +244,7 @@ export default function SowingMiniGame() {
               color: '#1B5E20'
             }}
           >
-            SWEET SPOT
+            {copy.target}
           </div>
 
           {/* Moving Fill Gauge */}
@@ -231,29 +261,36 @@ export default function SowingMiniGame() {
         {/* Hold Button */}
         <button
           type="button"
-          onMouseDown={startHold}
-          onMouseUp={releaseHold}
-          onTouchStart={startHold}
-          onTouchEnd={releaseHold}
+          data-sow=""
+          onPointerDown={e => {
+            e.currentTarget.setPointerCapture(e.pointerId)
+            startHold()
+          }}
+          onPointerUp={releaseHold}
+          onPointerCancel={() => {
+            cancelAnimationFrame(animationFrameRef.current)
+            setIsHolding(false)
+            setMeterValue(0)
+          }}
           style={{
             width: '100%',
             minHeight: '48px',
-            backgroundColor: isHolding ? '#1B5E20' : '#4CAF50',
-            color: '#FFFFFF',
+            backgroundColor: isHolding ? '#ffd891' : '#edb35e',
+            touchAction: 'none',
+            color: '#161616',
             border: 'none',
             borderRadius: '12px',
             fontSize: '1rem',
             fontWeight: 900,
             cursor: 'pointer',
-            boxShadow: '0 4px 10px rgba(46,125,50,0.3)',
+            boxShadow: '0 4px 10px rgba(0,0,0,0.3)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px'
           }}
         >
-          <span>🌱</span>
-          <span>{isHolding ? 'RELEASE TO SOW!' : 'HOLD TO SOW SEED (Spacebar / Tap)'}</span>
+          <span>{isHolding ? copy.release : copy.hold}</span>
         </button>
 
         {/* Fast-Forward Direct Jump to Crop Residue & Burn Choices */}
@@ -267,9 +304,9 @@ export default function SowingMiniGame() {
             minHeight: '44px',
             padding: '8px 14px',
             borderRadius: '12px',
-            backgroundColor: '#D84315',
+            backgroundColor: '#19201f',
             color: '#FFFFFF',
-            border: '2px solid #FFAB91',
+            border: '2px solid #866640',
             fontWeight: 900,
             fontSize: '0.88rem',
             cursor: 'pointer',
@@ -277,12 +314,11 @@ export default function SowingMiniGame() {
             alignItems: 'center',
             justifyContent: 'center',
             gap: '8px',
-            boxShadow: '0 4px 12px rgba(216,67,21,0.3)',
+            boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
             transition: 'transform 0.1s ease'
           }}
         >
-          <span>🔥</span>
-          <span>Skip Sowing ➔ Jump to Burn & Stubble Options</span>
+          <span>{copy.jump}</span>
         </button>
       </div>
     </div>

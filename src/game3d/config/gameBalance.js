@@ -232,8 +232,9 @@ export const GAME_BALANCE = {
         apply: (state) => ({ ...state, reputation: Math.min(100, state.reputation + 4) })
       },
       optionB: {
-        label: 'Distribute cloth face covers to school',
+        label: 'Fund an indoor activity day at school',
         effectText: 'Cost ₹500, Village health +6, Reputation +8',
+        cost: 500,
         apply: (state) => ({
           ...state,
           money: Math.max(0, state.money - 500),
@@ -251,6 +252,7 @@ export const GAME_BALANCE = {
       optionA: {
         label: 'Demonstrate the Baler machine to neighbor',
         effectText: 'Cost ₹800 fuel, Village health +8, Reputation +12',
+        cost: 800,
         apply: (state) => ({
           ...state,
           money: Math.max(0, state.money - 800),
@@ -308,6 +310,7 @@ export const GAME_BALANCE = {
       optionB: {
         label: 'Request bio-decomposer demonstration',
         effectText: 'Cost ₹400, Soil awareness +6, XP +35',
+        cost: 400,
         apply: (state) => ({
           ...state,
           money: Math.max(0, state.money - 400),
@@ -324,7 +327,7 @@ export const GAME_BALANCE = {
       visualCue: 'subsidy',
       optionA: {
         label: 'Sign up for bulk baling reservation',
-        effectText: 'Next baling sale earns +₹4,000 bonus!',
+        effectText: 'Receive ₹4,000 for the reservation, Reputation +6',
         apply: (state) => ({
           ...state,
           money: state.money + 4000,

@@ -1,6 +1,6 @@
+import { runs, discStart, ease } from '../world/residue'
 import React, { useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 
 const SEEDLING_GEO = new THREE.ConeGeometry(0.16, 0.48, 5)
@@ -17,57 +17,40 @@ export default function SeedlingsInstanced() {
   const { activeAlternative, alternativeProgress, isFieldBurnt, quality, showComparison } = useGame3D()
   const meshRef = useRef(null)
   const isHigh = quality !== 'low'
-  const count = isHigh ? 160 : 90
+  const steps = isHigh ? 18 : 10
+  const count = steps * runs.length * 5
+  const isVisible = !isFieldBurnt && activeAlternative === 'happy_seeder'
 
-  // Visible after ANY sustainable alternative or during before/after comparison
-  const isVisible =
-    !isFieldBurnt &&
-    (activeAlternative !== null || showComparison)
-
+  // Time-lapse germination follows the five discs, including the return pass.
   useLayoutEffect(() => {
     if (!meshRef.current) return
     const dummy = new THREE.Object3D()
     let idx = 0
-
-    // Rows matching the field
-    const rows = isHigh ? 10 : 8
-    const cols = isHigh ? 16 : 11
-    const xStart = -22
-    const zStart = 8
-    const xStep = 24 / rows
-    const zStep = 22 / cols
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        if (idx >= count) break
-        const x = xStart + r * xStep + (Math.sin(r + c * 2) * 0.15)
-        const z = zStart + c * zStep + (Math.cos(r * 2 + c) * 0.15)
-        const targetScale = 0.28 + (Math.sin(r * 3 + c) * 0.06)
-
-        dummy.position.set(x, 0.15, z)
-        dummy.scale.set(targetScale, targetScale * 1.6, targetScale)
-        dummy.rotation.set(0, r * 0.5 + c * 0.3, 0)
-        dummy.updateMatrix()
-
-        meshRef.current.setMatrixAt(idx, dummy.matrix)
-        idx++
+    for (const run of runs) {
+      for (let step = 0; step < steps; step++) {
+        const fraction = (step + .5) / steps
+        const planted = run.start + fraction * (run.end - run.start)
+        const growth = showComparison ? 1 : ease((alternativeProgress - planted - .025) / .12)
+        if (!growth) continue
+        for (let disc = -2; disc <= 2; disc++) {
+          const height = growth * (.65 + .14 * Math.sin(step + disc))
+          dummy.position.set(discStart(run) + fraction * (run.to - run.x), .04 + height * .24, run.z + disc * .4)
+          dummy.scale.set(.38 * growth, height, .38 * growth)
+          dummy.rotation.set(0, step, .1 * Math.sin(step + disc))
+          dummy.updateMatrix()
+          meshRef.current.setMatrixAt(idx++, dummy.matrix)
+        }
       }
     }
+    meshRef.current.count = idx
     meshRef.current.instanceMatrix.needsUpdate = true
-  }, [count, isHigh])
-
-  // Grow seedlings up as alternative progresses or display fully grown in comparison
-  useFrame(() => {
-    if (!meshRef.current || !isVisible) return
-    const currentScale = showComparison ? 1.0 : Math.min(1.0, (alternativeProgress || 0) * 1.4)
-    meshRef.current.scale.set(1, Math.max(0.01, currentScale), 1)
-  })
+  }, [isVisible, steps, showComparison, alternativeProgress])
 
   if (!isVisible) return null
 
   return (
     <instancedMesh
-      dispose={null}
+      dispose={null} frustumCulled={false}
       ref={meshRef}
       args={[SEEDLING_GEO, SEEDLING_MAT, count]}
       castShadow={isHigh}

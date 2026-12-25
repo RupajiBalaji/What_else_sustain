@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react'
+import React, { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
@@ -16,7 +16,48 @@ const _fogCurrentColor = new THREE.Color()
 /**
  * Procedural Gradient Sky Dome with Sun Disc & Atmospheric Halo
  */
-function GoldenHourSkyDome({ burnProgress = 0, sunPosition, isPaused = false }) {
+const skies = {
+  rain: [new THREE.Color('#435e76'), new THREE.Color('#a0b7c3'), .55],
+  heat: [new THREE.Color('#6c93ae'), new THREE.Color('#ffc076'), 1.14],
+  gale: [new THREE.Color('#536582'), new THREE.Color('#d8d1af'), .79],
+  haze: [new THREE.Color('#8c7769'), new THREE.Color('#c9a882'), .68],
+  clear: [_skyNormalTop, _skyNormalBottom, 1]
+}
+
+// A single line buffer for all drops. The camera can still move through the shower.
+function Shower({ count, wind }) {
+  const lines = useRef(null)
+  const vertices = useMemo(() => {
+    const data = new Float32Array(count * 6)
+    for (let i = 0; i < count; i++) {
+      const x = (i * 17.17) % 60 - 30
+      const y = (i * 7.317) % 23
+      const z = (i * 13.73) % 72 - 20
+      data.set([x, y, z, x + .025, y + .52, z - wind * .03], i * 6)
+    }
+    return data
+  }, [count, wind])
+  useFrame((_, delta) => {
+    const attr = lines.current?.geometry.attributes.position
+    if (!attr) return
+    const dt = Math.min(delta, .08)
+    for (let i = 0; i < vertices.length; i += 6) {
+      const y = (vertices[i+1] + 23 - dt * 14) % 23
+      const z = (vertices[i+2] + 20 + wind * dt) % 72 - 20
+      vertices[i+1] = y
+      vertices[i+4] = y + .52
+      vertices[i+2] = z
+      vertices[i+5] = z - wind * .03
+    }
+    attr.needsUpdate = true
+  })
+  return <lineSegments name="SeasonShower" ref={lines} frustumCulled={false}>
+    <bufferGeometry><bufferAttribute attach="attributes-position" args={[vertices, 3]} /></bufferGeometry>
+    <lineBasicMaterial color="#deefff" transparent opacity={.54} depthWrite={false}/>
+  </lineSegments>
+}
+
+function GoldenHourSkyDome({ burnProgress = 0, sunPosition, sky }) {
   const meshRef = useRef(null)
 
   const skyShader = useMemo(() => {
@@ -27,7 +68,6 @@ function GoldenHourSkyDome({ burnProgress = 0, sunPosition, isPaused = false }) 
         sunColor: { value: new THREE.Color('#FFF8E1') }, // Radiant sun disc
         sunHaloColor: { value: new THREE.Color('#FFB300') }, // Golden atmospheric halo
         sunDirection: { value: new THREE.Vector3(0.5, 0.4, 0.5).normalize() },
-        offset: { value: 12.0 },
         exponent: { value: 0.65 }
       },
       vertexShader: `
@@ -44,13 +84,12 @@ function GoldenHourSkyDome({ burnProgress = 0, sunPosition, isPaused = false }) 
         uniform vec3 sunColor;
         uniform vec3 sunHaloColor;
         uniform vec3 sunDirection;
-        uniform float offset;
         uniform float exponent;
         varying vec3 vWorldPosition;
 
         void main() {
-          vec3 dir = normalize(vWorldPosition);
-          float h = normalize(vWorldPosition + offset).y;
+          vec3 dir = normalize(vWorldPosition - cameraPosition);
+          float h = dir.y;
           vec3 sky = mix(bottomColor, topColor, max(pow(max(h, 0.0), exponent), 0.0));
 
           // Tightly clamped sun disc and subtle halo (removes white-yellow glare over buildings)
@@ -60,6 +99,7 @@ function GoldenHourSkyDome({ burnProgress = 0, sunPosition, isPaused = false }) 
 
           vec3 finalColor = sky + (sunHaloColor * sunHalo) + (sunColor * sunDisc * 1.2);
           gl_FragColor = vec4(finalColor, 1.0);
+          #include <colorspace_fragment>
         }
       `
     }
@@ -67,8 +107,8 @@ function GoldenHourSkyDome({ burnProgress = 0, sunPosition, isPaused = false }) 
 
   useFrame(() => {
     if (!skyShader.uniforms) return
-    skyShader.uniforms.topColor.value.lerpColors(_skyNormalTop, _skySmogTop, burnProgress)
-    skyShader.uniforms.bottomColor.value.lerpColors(_skyNormalBottom, _skySmogBottom, burnProgress)
+    skyShader.uniforms.topColor.value.lerpColors(sky[0], _skySmogTop, burnProgress)
+    skyShader.uniforms.bottomColor.value.lerpColors(sky[1], _skySmogBottom, burnProgress)
 
     if (sunPosition) {
       skyShader.uniforms.sunDirection.value.copy(sunPosition).normalize()
@@ -90,8 +130,8 @@ function GoldenHourSkyDome({ burnProgress = 0, sunPosition, isPaused = false }) 
 /**
  * Layered Soft Clouds billboard plane drifting with wind
  */
-function SoftCloudLayer({ windState }) {
-  const cloudsRef = useRef(null)
+function SoftCloudLayer({ windState, reducedMotion }) {
+
 
   // Generate procedural soft cloud texture on canvas
   const cloudTexture = useMemo(() => {
@@ -123,22 +163,21 @@ function SoftCloudLayer({ windState }) {
     return tex
   }, [])
 
-  useFrame((_, delta) => {
-    if (!cloudsRef.current) return
-    const speed = (windState?.speedMs ?? 3.8) * 0.0018
-    const windRad = ((windState?.directionDeg ?? 75) * Math.PI) / 180
-    cloudsRef.current.position.x += Math.sin(windRad) * speed * 25
-    cloudsRef.current.position.z += Math.cos(windRad) * speed * 25
+  useEffect(() => () => cloudTexture.dispose(), [cloudTexture])
 
-    // Loop bounds
-    if (cloudsRef.current.position.x > 80) cloudsRef.current.position.x = -80
-    if (cloudsRef.current.position.z > 80) cloudsRef.current.position.z = -80
+  useFrame((_, delta) => {
+    if (reducedMotion) return
+    const speed = (windState?.speedMs ?? 3.8) * Math.min(delta, .1) / 300
+    const angle = THREE.MathUtils.degToRad(windState?.directionDeg ?? 75)
+    cloudTexture.offset.x -= Math.sin(angle) * speed
+    cloudTexture.offset.y += Math.cos(angle) * speed
   })
 
   return (
-    <mesh ref={cloudsRef} position={[0, 48, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+    <mesh position={[0, 48, 0]} rotation={[-Math.PI / 2, 0, 0]}>
       <planeGeometry args={[260, 260]} />
       <meshBasicMaterial
+        side={THREE.BackSide}
         map={cloudTexture}
         transparent
         opacity={0.65}
@@ -193,9 +232,18 @@ function LightShafts({ sunPosition, visible = true }) {
 }
 
 export default function WorldEnvironment() {
-  const { qualityConfig, burnProgress, burnState, windState, isDayCyclePaused, persistentState } = useGame3D()
+  const { qualityConfig, burnProgress, burnState, windState, reducedMotion, isDayCyclePaused, persistentState, seasonPhase, conditions } = useGame3D()
+  const weather = seasonPhase === 'growing' ? conditions.sky : 'clear'
+  const sky = skies[weather]
   const sunLightRef = useRef(null)
   const sunPosRef = useRef(new THREE.Vector3(42, 38, 28))
+
+  const elapsed = useRef(0)
+  const target = useMemo(() => {
+    const center = new THREE.Object3D()
+    center.position.set(-4, 0, 16)
+    return center
+  }, [])
 
   const villageHealth = persistentState?.villageHealth ?? 75
   const villageSmogHaze = villageHealth < 65 ? ((65 - villageHealth) / 65) * 0.35 : 0
@@ -205,28 +253,18 @@ export default function WorldEnvironment() {
   )
 
   // Day/night cycle: slow orbit around field (pausable via isDayCyclePaused)
-  useFrame(({ clock }) => {
+  useFrame((_, delta) => {
     if (!sunLightRef.current) return
-    const elapsed = clock.getElapsedTime()
-
-    if (!isDayCyclePaused) {
-      const sunAngle = elapsed * 0.025
-      const radius = 62
-      const x = Math.cos(sunAngle) * radius
-      const y = Math.max(14, Math.sin(sunAngle) * radius + 22)
-      const z = Math.sin(sunAngle) * radius
-      sunPosRef.current.set(x, y, z)
-      sunLightRef.current.position.set(x, y, z)
-    } else {
-      sunPosRef.current.set(42, 36, 28)
-      sunLightRef.current.position.set(42, 36, 28)
-    }
+    if (!isDayCyclePaused && !reducedMotion) elapsed.current += Math.min(delta, .1)
+    const angle = .52 + elapsed.current * .012
+    sunPosRef.current.set(62 * Math.cos(angle), 35 + 12 * Math.sin(angle), 62 * Math.sin(angle))
+    sunLightRef.current.position.copy(target.position).add(sunPosRef.current)
 
     // Dim sun intensity and shift to smoky warm tone as fire spreads (crisp contrast)
-    const baseIntensity = 1.35 * (1.0 - effectiveProgress * 0.32)
+    const baseIntensity = 2.15 * sky[2] * (1.0 - effectiveProgress * 0.32)
     sunLightRef.current.intensity = Math.max(0.85, baseIntensity)
     sunLightRef.current.color.lerpColors(_sunNormalColor, _sunSmogColor, effectiveProgress)
-  })
+  }, -1)
 
   // Distance fog: tinted to warm atmospheric haze, maintaining visibility for village houses & plume
   const currentFogColor = _fogCurrentColor.lerpColors(_fogNormalColor, _fogSmogColor, effectiveProgress)
@@ -247,14 +285,16 @@ export default function WorldEnvironment() {
   return (
     <>
       {/* 1. Procedural Gradient Sky Dome with Sun Disc */}
-      <GoldenHourSkyDome
+      {weather === 'rain' && !reducedMotion && (
+        <Shower count={qualityConfig.tier === 'low' ? 520 : 1300} wind={windState.speedMs} />
+      )}
+      <GoldenHourSkyDome sky={sky}
         burnProgress={effectiveProgress}
         sunPosition={sunPosRef.current}
-        isPaused={isDayCyclePaused}
       />
 
       {/* 2. Soft Cloud Layer Moving with Wind */}
-      <SoftCloudLayer windState={windState} />
+      <SoftCloudLayer reducedMotion={reducedMotion} windState={windState} />
 
       {/* 3. Volumetric God Ray Light Shafts (High Tier Only) */}
       <LightShafts
@@ -267,9 +307,9 @@ export default function WorldEnvironment() {
 
       {/* 5. Hemisphere Fill Light (Cool blue sky fill for blue-ish shadows vs warm earth ground bounce) */}
       <hemisphereLight
-        skyColor={effectiveProgress > 0.4 ? '#BCAAA4' : '#7CB9E8'}
+        color={effectiveProgress > 0.4 ? '#BCAAA4' : '#7CB9E8'}
         groundColor={effectiveProgress > 0.4 ? '#6D4C41' : '#4E342E'}
-        intensity={THREE.MathUtils.lerp(0.66, 0.52, effectiveProgress)}
+        intensity={THREE.MathUtils.lerp(1.08, 0.7, effectiveProgress)}
       />
 
       {/* 6. Subtle Ambient Fill Light (Soft cool fill, eliminating muddy wash) */}
@@ -279,7 +319,10 @@ export default function WorldEnvironment() {
       />
 
       {/* 7. Golden-Hour Directional Sun with Soft PCF Shadows */}
+      <primitive object={target} />
       <directionalLight
+        name="FarmSun"
+        target={target}
         ref={sunLightRef}
         position={[42, 38, 28]}
         intensity={1.25}
@@ -293,7 +336,8 @@ export default function WorldEnvironment() {
         shadow-camera-right={48}
         shadow-camera-top={48}
         shadow-camera-bottom={-48}
-        shadow-bias={-0.0004}
+        shadow-normalBias={0.035}
+        shadow-bias={-0.00018}
       />
     </>
   )

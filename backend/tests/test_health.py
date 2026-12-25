@@ -8,7 +8,8 @@ def test_health_check_default(client):
     assert response.status_code == 200
     data = response.json()
     assert data["status"] == "ok"
-    assert data["db_type"] in ("sqlite", "postgres")
+    import os
+    assert data["db_type"] == ("postgres" if os.getenv("WES_TEST_POSTGRES") == "1" else "sqlite")
     assert data["db_status"] == "connected"
 
 
@@ -36,3 +37,13 @@ def test_database_url_fallback():
     from backend.app.config.settings import Settings
     s = Settings(DATABASE_URL="")
     assert s.get_database_url() == "sqlite:///./local.db"
+
+
+def test_health_unavailable_hides_connection_details(client):
+    with patch("backend.app.models.database.engine.connect", side_effect=RuntimeError("private-host")):
+        response = client.get("/api/health")
+    assert response.status_code == 200
+    assert response.json()["status"] == "degraded"
+    assert response.json()["db_status"] == "unavailable"
+    assert "private-host" not in response.text
+    assert client.get("/api/health").status_code == 200

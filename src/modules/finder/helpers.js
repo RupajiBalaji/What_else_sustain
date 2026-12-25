@@ -70,7 +70,7 @@ export function renderTextWithFigure(localizedText, figure, language = 'en') {
 export function isMistakePlayable(mistake) {
   if (!mistake?.simulation) return false
   if (mistake.simulation.tier === '3d') return true
-  if (mistake.simulation.tier === 'mini' || mistake.simulation.tier === 'card') {
+  if (mistake.simulation.tier === 'mini') {
     return Boolean(getSim(mistake.simulation.ref) || hasSim(mistake.simulation.ref || mistake.id))
   }
   return false

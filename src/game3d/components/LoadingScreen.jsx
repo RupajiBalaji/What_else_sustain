@@ -11,9 +11,10 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
   const [forceReady, setForceReady] = useState(false)
   const [pendingStartMode] = useState(() => {
     try {
+      if (location.pathname === '/farm/quick') return 'decision'
+      if (location.pathname === '/farm/season') return 'sowing'
       const pending = sessionStorage.getItem('wes_pending_3d_start')
       if (pending === 'decision' || pending === 'sowing') {
-        sessionStorage.removeItem('wes_pending_3d_start')
         return pending
       }
     } catch {}
@@ -45,6 +46,8 @@ export default function LoadingScreen({ onStart, onSwitchToLite, farmConfig, set
   useEffect(() => {
     if (pendingStartMode && isReady && !autoStartedRef.current) {
       autoStartedRef.current = true
+      // Only consume the selection once the scene commits, even on a render retry.
+      try { sessionStorage.removeItem('wes_pending_3d_start') } catch {}
       handleStart(pendingStartMode)
     }
   })

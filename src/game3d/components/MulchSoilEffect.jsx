@@ -1,4 +1,6 @@
-import React, { useRef } from 'react'
+import { mulchSpread } from '../world/residue'
+import { STRAW_PILES_DATA } from '../config/strawData'
+import React, { useRef, useLayoutEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
@@ -48,43 +50,44 @@ function WigglingEarthworm({ data, progress, quality }) {
 
 export default function MulchSoilEffect() {
   const { activeAlternative, alternativeProgress, quality } = useGame3D()
-  const mulchPlaneRef = useRef(null)
-
+  const straw = useRef(null)
   const isActive = activeAlternative === 'mulch'
-  const isHigh = quality === 'high'
-
-  useFrame(() => {
-    if (!mulchPlaneRef.current || !isActive) return
-    // Mulch spreads out across soil
-    const opacity = Math.min(0.92, 0.35 + alternativeProgress * 0.65)
-    mulchPlaneRef.current.material.opacity = opacity
-    const spreadScale = Math.max(0.25, Math.min(1.0, alternativeProgress * 1.4))
-    mulchPlaneRef.current.scale.set(spreadScale, spreadScale, 1)
-    if (typeof window !== 'undefined') {
-      if (!window.__wes_alt_targets) window.__wes_alt_targets = {}
-      window.__wes_alt_targets.mulch = { x: -5.5, y: 0.4, z: 15.0, halfW: 3.5, halfH: 1.0, halfD: 3.0 }
-    }
-  })
+  const pieces = quality === 'low' ? 80 : 170
+  useLayoutEffect(() => {
+    if (!straw.current) return
+    const dummy = new THREE.Object3D()
+    const color = new THREE.Color()
+    let count = 0
+    STRAW_PILES_DATA.forEach((pile, i) => {
+      const spread = mulchSpread(alternativeProgress, i)
+      if (!spread) return
+      for (let k = 0; k < pieces; k++) {
+        const angle = k * 2.4 + i
+        const radius = Math.sqrt(k / pieces) * spread
+        dummy.position.set(pile.x + Math.cos(angle) * radius * 4.6,
+          .046 + .018 * (k % 3), pile.z + Math.sin(angle) * radius * 3.6)
+        dummy.rotation.set(0, angle * 1.81, 0)
+        dummy.scale.set(.5 + (k % 5) * .1, .025, .065)
+        dummy.updateMatrix()
+        straw.current.setMatrixAt(count, dummy.matrix)
+        straw.current.setColorAt(count++, color.set(['#c49350', '#ecbe6d', '#aa773e'][k % 3]))
+      }
+    })
+    straw.current.count = count
+    straw.current.instanceMatrix.needsUpdate = true
+    if (straw.current.instanceColor) straw.current.instanceColor.needsUpdate = true
+    window.__wes_alt_targets ??= {}
+    window.__wes_alt_targets.mulch = { x: -5.5, y: .4, z: 15, halfW: 3.5, halfH: 1, halfD: 3 }
+  }, [isActive, alternativeProgress, pieces])
 
   if (!isActive) return null
-
   return (
     <group name="MulchSoilSystem">
-      {/* 1. Shredded Straw Mulch Cover Layer */}
-      <mesh
-        ref={mulchPlaneRef}
-        rotation={[-Math.PI / 2, 0, 0]}
-        position={[-8, 0.02, 18]}
-        receiveShadow={isHigh}
-      >
-        <planeGeometry args={[36, 32]} />
-        <meshStandardMaterial
-          color="#D4A359"
-          roughness={0.96}
-          transparent
-          opacity={0.85}
-        />
-      </mesh>
+      <instancedMesh name="ShreddedStraw" ref={straw} frustumCulled={false}
+        args={[undefined, undefined, pieces * STRAW_PILES_DATA.length]}>
+        <boxGeometry />
+        <meshStandardMaterial roughness={1} />
+      </instancedMesh>
 
       {/* 2. Earthworms emerging during time-lapse (p >= 0.3) */}
       {alternativeProgress >= 0.3 &&

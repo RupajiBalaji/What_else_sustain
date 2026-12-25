@@ -37,11 +37,14 @@ export default function MiniSimPlayer({
   mistake,
   role,
   language = 'en',
-  onDone,
-  onBack,
+  onDone, draft, passport,
+  onBack, navigation,
   onEvent,
 }) {
-  const [state, dispatch] = useReducer(minisimReducer, undefined, createInitialState)
+  const [state, dispatch] = useReducer(minisimReducer, draft?.simulation, saved => saved || createInitialState())
+  useEffect(() => {
+    if (draft) draft.simulation = state
+  }, [state, draft])
   const ui = useMemo(() => getMiniSimStrings(language), [language])
 
   const reducedMotion =
@@ -153,6 +156,7 @@ export default function MiniSimPlayer({
     <section className="ms-root" data-testid="minisim-player">
       <div className="ms-container">
         <div className="ms-topbar">
+          {navigation}
           <button
             type="button"
             className="ms-back-btn"
@@ -378,6 +382,7 @@ export default function MiniSimPlayer({
           <div className="ms-stage-card" data-testid="minisim-pledge">
             <p className="ms-scene-caption">{pickLocalized(simSpec.pledge, language)}</p>
             <p className="ms-subtitle">{ui.pledgeSaved}</p>
+            {passport}
             <div className="ms-actions">
               <button
                 type="button"

@@ -1,8 +1,11 @@
+import { mulchSpread } from '../world/residue'
 import React, { useMemo, useRef, useEffect } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import { STRAW_PILES_DATA } from '../config/strawData'
+import { burnFraction, windVector, flameHeat, BURN_SECONDS } from '../world/burnEffects'
+import { baleSpawn, BALE_COUNT, pileVisible, fieldAvailable } from '../world/farmObstacles'
 export { STRAW_PILES_DATA }
 
 // Reusable singletons to prevent allocation churn across season cycles
@@ -30,7 +33,7 @@ const EMBER_RING_GEO = new THREE.RingGeometry(1.2, 1.6, 16)
 export const SHARED_FLAME_MATERIAL = new THREE.ShaderMaterial({
   uniforms: {
     uTime: { value: 0 },
-    uProgress: { value: 0 },
+    uWind: { value: new THREE.Vector2() },
     uCoreColor: { value: new THREE.Color('#FF6D00') },
     uFlameColor: { value: new THREE.Color('#FF9800') },
     uTipColor: { value: new THREE.Color('#FFC107') },
@@ -38,20 +41,25 @@ export const SHARED_FLAME_MATERIAL = new THREE.ShaderMaterial({
   },
   vertexShader: `
     uniform float uTime;
+    uniform vec2 uWind;
     varying vec2 vUv;
     void main() {
       vUv = uv;
       vec3 pos = position;
-      float wave = sin(pos.y * 7.0 - uTime * 17.0) * 0.12 * vUv.y;
-      float sway = cos(pos.y * 5.0 - uTime * 12.0) * 0.09 * vUv.y;
+      vec4 world = modelMatrix * vec4(pos, 1.0);
+      float phase = world.x * 1.6 + world.z * 2.3;
+      float wave = sin(pos.y * 7.0 - uTime * 9.0 + phase) * 0.12 * vUv.y;
+      float sway = cos(pos.y * 5.0 - uTime * 7.0 + phase) * 0.09 * vUv.y;
       pos.x += wave;
       pos.z += sway;
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+      world = modelMatrix * vec4(pos, 1.0);
+      world.xz += uWind * .18 * vUv.y * vUv.y * max(0.0, world.y / 3.0);
+      gl_Position = projectionMatrix * viewMatrix * world;
     }
   `,
   fragmentShader: `
     uniform float uTime;
-    uniform float uProgress;
+
     uniform vec3 uCoreColor;
     uniform vec3 uFlameColor;
     uniform vec3 uTipColor;
@@ -70,13 +78,12 @@ export const SHARED_FLAME_MATERIAL = new THREE.ShaderMaterial({
       vec3 col = mix(uCoreColor, uFlameColor, smoothstep(0.05, 0.40, vUv.y));
       col = mix(col, uTipColor, smoothstep(0.40, 0.88, vUv.y));
 
-      float edgeFactor = smoothstep(0.12, 0.0, flameShape);
+      float edgeFactor = 1.0 - smoothstep(0.0, 0.12, flameShape);
       col = mix(col, uEdgeColor, edgeFactor * 0.65);
 
       col = clamp(col, vec3(0.0), vec3(0.92, 0.72, 0.04));
 
-      float intensity = smoothstep(1.0, 0.80, uProgress) * 0.85 + 0.15;
-      gl_FragColor = vec4(col, alpha * 0.92 * intensity);
+      gl_FragColor = vec4(col, alpha * .9 * (1. - smoothstep(.8, 1., vUv.y)));
     }
   `,
   transparent: true,
@@ -91,42 +98,17 @@ export const SHARED_FLAME_MATERIAL = new THREE.ShaderMaterial({
  * strictly capped to orange core, yellow tips, and red-orange edges (zero pure white).
  * Tongues are distinct, tall, flickering, and narrower than the pile's width + 40%.
  */
-function BurningPileFlames({ isBurning, burnProgress = 0 }) {
+function BurningPileFlames({ ignitedAt, reducedMotion }) {
   const groupRef = useRef(null)
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      if (!window.__wes_debug) window.__wes_debug = {}
-      window.__wes_debug.isFlameMeshMounted = () => Boolean(groupRef.current && isBurning)
-    }
-    return () => {
-      if (typeof window !== 'undefined' && window.__wes_debug) {
-        window.__wes_debug.isFlameMeshMounted = () => false
-      }
-    }
-  }, [isBurning])
-
   const flameMaterial = SHARED_FLAME_MATERIAL
-
   useFrame(({ clock }) => {
-    if (typeof window !== 'undefined' && window.__wes_debug) {
-      window.__wes_debug.isFlameMeshMounted = () => Boolean(groupRef.current && isBurning)
-    }
-    if (!groupRef.current || !isBurning) return
-    const t = clock.getElapsedTime()
-    flameMaterial.uniforms.uTime.value = t
-    flameMaterial.uniforms.uProgress.value = burnProgress
-    const pulse = 1.0 + Math.sin(t * 13.0) * 0.07
-    const endFade = burnProgress > 0.8 ? Math.max(0.2, (1.0 - burnProgress) / 0.2) : 1.0
-    groupRef.current.scale.set(pulse * endFade, pulse * 1.1 * endFade, pulse * endFade)
+    const progress = burnFraction(ignitedAt, Date.now())
+    const group = groupRef.current
+    group.visible = progress < 1 && !window.__wes_debug?.disableTourEffects
+    const pulse = reducedMotion ? 1 : 1 + Math.sin(clock.elapsedTime * 9 + ignitedAt % 31) * .07
+    const scale = pulse * flameHeat(progress * BURN_SECONDS)
+    group.scale.set(scale, scale * 1.1, scale)
   })
-
-  if (!isBurning) {
-    if (typeof window !== 'undefined' && window.__wes_debug) {
-      window.__wes_debug.isFlameMeshMounted = () => false
-    }
-    return null
-  }
 
   // 5 distinct, tall, wider flame tongues positioned around the pile perimeter
   const TONGUE_POSITIONS = [
@@ -138,7 +120,7 @@ function BurningPileFlames({ isBurning, burnProgress = 0 }) {
   ]
 
   return (
-    <group ref={groupRef} position={[0, 0.45, 0]}>
+    <group name="PileFlames" ref={groupRef} position={[0, 0.45, 0]}>
       {TONGUE_POSITIONS.map((tongue, idx) => (
         <group key={idx} position={tongue.pos} scale={tongue.scale} rotation={[0, tongue.rotY, 0]}>
           <mesh dispose={null} material={flameMaterial} geometry={FLAME_PLANE_GEO_1} />
@@ -153,10 +135,12 @@ function BurningPileFlames({ isBurning, burnProgress = 0 }) {
 
 /**
  * Charring Burning Pile Cone with animated incandescent glowing cracks and ash progression
- * Driven directly by burnProgress over 20s (straw -> black char -> glowing cracks -> powdery grey ash)
+ * Driven directly by burnProgress per pile (straw -> black char -> glowing cracks -> powdery grey ash)
  */
-function CharringPileCone({ isBurning, burnProgress = 0 }) {
+function CharringPileCone({ isBurning, burnProgress = 0, ignitedAt, reducedMotion }) {
   const materialRef = useRef(null)
+  const cone = useRef(null)
+  const scorch = useRef(null)
 
   const charShader = useMemo(() => {
     return new THREE.ShaderMaterial({
@@ -210,22 +194,41 @@ function CharringPileCone({ isBurning, burnProgress = 0 }) {
     })
   }, [])
 
+  useEffect(() => () => charShader.dispose(), [charShader])
   useFrame(({ clock }) => {
-    if (materialRef.current) {
-      materialRef.current.uniforms.uTime.value = clock.getElapsedTime()
-      materialRef.current.uniforms.uIsBurning.value = isBurning ? 1.0 : 0.0
-      materialRef.current.uniforms.uBurnProgress.value = burnProgress
-    }
+    const p = isBurning ? burnFraction(ignitedAt, Date.now()) : 1
+    const uniforms = materialRef.current.uniforms
+    uniforms.uTime.value = reducedMotion ? 0 : clock.elapsedTime
+    uniforms.uIsBurning.value = isBurning ? 1 : 0
+    uniforms.uBurnProgress.value = p
+    const height = 1 - p * .68
+    cone.current.position.y = 1.05 * height
+    cone.current.scale.set(1 + p * .15, height, 1 + p * .15)
+    scorch.current.scale.setScalar(1.25 + p * 1.45)
   })
 
-  // Mound visibly shrinks vertically and spreads slightly as it burns down to ash
-  const shrinkHeight = Math.max(0.32, 1.0 - burnProgress * 0.68)
-  const spreadWidth = 1.0 + burnProgress * 0.15
-
   return (
-    <mesh dispose={null} position={[0, 1.05 * shrinkHeight, 0]} scale={[spreadWidth, shrinkHeight, spreadWidth]} geometry={CHARRING_CONE_GEO}>
-      <primitive object={charShader} ref={materialRef} attach="material" />
-    </mesh>
+    <>
+      <mesh ref={cone} dispose={null} geometry={CHARRING_CONE_GEO}>
+        <primitive object={charShader} ref={materialRef} attach="material" />
+      </mesh>
+      <mesh name="ScorchedSoil" ref={scorch} position={[0, .028, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[2, 2]} />
+        <shaderMaterial transparent depthWrite={false}
+          vertexShader={`varying vec2 v;
+            void main() {
+              v = uv * 2. - 1.;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+            }`}
+          fragmentShader={`varying vec2 v;
+            void main() {
+              float edge = length(v) + sin(v.x * 23.) * cos(v.y * 19.) * .08;
+              float ash = .08 + .055 * sin(v.x * 82.) * sin(v.y * 65.);
+              gl_FragColor = vec4(ash, ash * .88, ash * .8, .9 * (1. - smoothstep(.55, .96, edge)));
+            }`}
+        />
+      </mesh>
+    </>
   )
 }
 
@@ -271,7 +274,7 @@ const _compostBaseCol = new THREE.Color('#23160D')
 
 export default function StrawPiles() {
   const {
-    quality,
+    windState, reducedMotion, quality,
     interactionTarget,
     handleInteract,
     nearestPileInfo,
@@ -292,6 +295,20 @@ export default function StrawPiles() {
   const topMatRefs = useRef([])
   const baseMatRefs = useRef([])
   const compostPatchRefs = useRef([])
+  const treatedAt = useRef(new Map())
+
+  const wind = useMemo(() => windVector(windState), [windState])
+  useFrame(({ clock }) => {
+    const uniforms = SHARED_FLAME_MATERIAL.uniforms
+    uniforms.uTime.value = reducedMotion ? 0 : clock.elapsedTime
+    uniforms.uWind.value.set(wind.x, wind.z)
+  })
+  useEffect(() => {
+    const debug = window.__wes_debug ??= {}
+    debug.isFlameMeshMounted = () => burnState === 'burning' && !debug.disableTourEffects &&
+      ignitedPiles.some(id => burnFraction(ignitedAtMapRef.current[id], Date.now()) < 1)
+    return () => { delete debug.isFlameMeshMounted }
+  }, [burnState, ignitedPiles, ignitedAtMapRef])
 
   // Expose debug hook and drive per-pile compost darkening/shrinking with zero React re-renders
   useFrame(() => {
@@ -300,7 +317,12 @@ export default function StrawPiles() {
       for (let i = 0; i < STRAW_PILES_DATA.length; i++) {
         const pile = STRAW_PILES_DATA[i]
         const tourEntry = tourPiles.find((tp) => tp.id === pile.id)
-        const sp = tourEntry ? (tourEntry.sprayProgress || 0) : 0
+        const wet = tourEntry?.sprayProgress || 0
+        const now = performance.now()
+        if (wet > 0 && !treatedAt.current.has(pile.id)) treatedAt.current.set(pile.id, now)
+        // Illustrative time lapse: dampen first, then settle into dark compost.
+        const age = now - (treatedAt.current.get(pile.id) ?? now)
+        const sp = wet * (.3 + .7 * THREE.MathUtils.smoothstep(age, 500, 3800))
         const grp = pileGroupRefs.current[i]
         if (grp) {
           grp.scale.set(pile.scale, pile.scale * Math.max(0.32, 1.0 - sp * 0.68), pile.scale)
@@ -321,6 +343,7 @@ export default function StrawPiles() {
         }
       }
     } else {
+      treatedAt.current.clear()
       for (let i = 0; i < STRAW_PILES_DATA.length; i++) {
         const patch = compostPatchRefs.current[i]
         if (patch) patch.visible = false
@@ -403,36 +426,30 @@ export default function StrawPiles() {
   }, [])
 
   // Straw mounds are created only after the harvest sequence completes
-  if (
-    harvestState === 'standing' ||
-    harvestState === 'harvesting' ||
-    seasonPhase === 'sowing' ||
-    seasonPhase === 'growing'
-  ) {
+  if (!fieldAvailable(harvestState, seasonPhase)) {
     return null
   }
 
   return (
     <group name="StrawPilesGroup">
       {STRAW_PILES_DATA.map((pile, idx) => {
-        const isSelected = interactionTarget?.id === pile.id
+        if (!pileVisible(idx, activeAlternative, alternativeProgress || 0)) return null
+        const isSelected = !activeAlternative && interactionTarget?.id === pile.id
         const isNearest = nearestPileInfo?.id === pile.id
-        const isIgnited = ignitedPiles?.length
-          ? ignitedPiles.includes(pile.id)
-          : (burnState === 'burning' || burnState === 'lighting') && pile.id === 'straw_1'
+        const isIgnited = ignitedPiles.includes(pile.id)
         const isBurnt = isFieldBurnt || ((burnState === 'burning' || burnState === 'consequence') && isIgnited)
 
-        // Mulching shrinks all piles uniformly; Compost shrinks/darkens per-pile in useFrame above
+        // Mulching follows the order of the spreading straw; Compost shrinks/darkens per-pile in useFrame above
         const isMulching = activeAlternative === 'mulch'
-        let heightScale = 1.0
+        // The drill passes over loose residue, not a standing stack.
+        const onDrillPath = activeAlternative === 'happy_seeder' && pile.z >= 11 && pile.z <= 19.5 &&
+          pile.x >= -9 && pile.x <= 3.5
+        let heightScale = onDrillPath ? .045 : 1
         if (isMulching) {
-          heightScale = Math.max(0.2, 1.0 - (alternativeProgress || 0) * 0.8)
-        } else if (activeAlternative === 'bale_sell' && idx < 6) {
+          heightScale = 1 - mulchSpread(alternativeProgress, idx) * .94
+        } else if (activeAlternative === 'bale_sell' && idx < BALE_COUNT) {
           const p = alternativeProgress || 0
-          const visitP = ((idx + 0.5) / 6) * 0.32
-          if (p >= visitP + 0.025) {
-            return null
-          }
+          const visitP = baleSpawn(idx)
           if (p >= visitP) {
             heightScale = Math.max(0.05, 1.0 - (p - visitP) / 0.025)
           }
@@ -441,7 +458,7 @@ export default function StrawPiles() {
         // Per-pile burn progress driven by time since THIS pile ignited
         const ignitedAt = ignitedAtMapRef?.current?.[pile.id]
         const perPileBurnProg = isBurnt
-          ? (ignitedAt ? Math.min(1, (Date.now() - ignitedAt) / 8000) : burnProgress)
+          ? (burnState === 'burning' ? burnFraction(ignitedAt, Date.now()) : 1)
           : 0
 
         // Palette: Rich golden straw normally, charred ash when burnt
@@ -457,11 +474,6 @@ export default function StrawPiles() {
           ? '#FFB74D'
           : '#E59866'
 
-        // Hide remaining background piles mid-way through Bale & Sell
-        if (activeAlternative === 'bale_sell' && idx >= 6 && (alternativeProgress || 0) > 0.45) {
-          return null
-        }
-
         return (
           <group
             key={pile.id}
@@ -469,7 +481,7 @@ export default function StrawPiles() {
               pileGroupRefs.current[idx] = el
             }}
             position={[pile.x, 0, pile.z]}
-            scale={[pile.scale, pile.scale * heightScale, pile.scale]}
+            scale={[pile.scale * (onDrillPath ? 1.5 : 1), pile.scale * heightScale, pile.scale]}
             onClick={(e) => {
               e.stopPropagation()
               if (isSelected && burnState === 'idle') {
@@ -487,7 +499,7 @@ export default function StrawPiles() {
           >
             {/* 1. Main straw mound: Charring with glowing cracks and ash progression during burn */}
             {isBurnt ? (
-              <CharringPileCone
+              <CharringPileCone ignitedAt={ignitedAt} reducedMotion={reducedMotion}
                 isBurning={(burnState === 'burning' || burnState === 'lighting') && isIgnited}
                 burnProgress={perPileBurnProg}
               />
@@ -543,13 +555,12 @@ export default function StrawPiles() {
             </mesh>
 
             {/* 3. Layered Leaping Flames on Ignited Pile (On Every Tier) */}
-            <BurningPileFlames
-              isBurning={isIgnited && (burnState === 'burning' || burnState === 'lighting') && !(typeof window !== 'undefined' && window.__wes_debug?.disableTourEffects)}
-              burnProgress={perPileBurnProg}
-            />
+            {isIgnited && burnState === 'burning' && (
+              <BurningPileFlames ignitedAt={ignitedAt} reducedMotion={reducedMotion} />
+            )}
 
             {/* 4. Pulsing Target Beacon on Nearest Straw Pile */}
-            {isNearest && burnState === 'idle' && !isBurnt && (
+            {isNearest && !activeAlternative && burnState === 'idle' && !isBurnt && (
               <PulsingTargetRing isSelected={isSelected} />
             )}
 

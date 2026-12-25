@@ -11,6 +11,8 @@ _ROOT_DIR = _BACKEND_DIR.parent
 
 class Settings(BaseSettings):
     # Supports single key or comma-separated list of keys for rotational load-balancing
+    GEMINI_ENABLED: bool = False
+    GEMINI_MODEL: str = "gemini-3.1-flash-lite"
     GEMINI_API_KEY: str = ""
     GEMINI_API_KEYS: str = ""
 
@@ -64,6 +66,8 @@ class Settings(BaseSettings):
 
     def get_gemini_keys(self) -> List[str]:
         """Collects all configured Gemini API keys into a sanitized list."""
+        if not self.GEMINI_ENABLED:
+            return []
         raw_keys: List[str] = []
         if self.GEMINI_API_KEYS:
             raw_keys.extend(self.GEMINI_API_KEYS.split(","))

@@ -1,12 +1,11 @@
 import json
 import re
-import time
-from typing import Dict, List, Optional
-import httpx
+from typing import Optional
 
 from ..config.settings import settings
 from ..models.schemas import ScenarioDirectorRequest, ScenarioDirectorResponse
-from .advisor_service import get_rotated_gemini_keys, record_gemini_call
+from . import gemini
+from .offline_farm import GUIDE, recommendation
 
 APPROVED_REASON_IDS = [
     "short_window",
@@ -112,10 +111,6 @@ REGIONAL_DEFAULTS = {
     }
 }
 
-# In-memory cache for deterministic or AI generated scenario director responses
-_director_cache: Dict[str, ScenarioDirectorResponse] = {}
-
-# Sourced numbers permitted to be mentioned if present in data files
 ALLOWED_VERIFIED_NUMBERS = {
     "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "15", "20", "25",
     "1200", "1500", "2500", "3000", "3500", "9000", "12000"
@@ -141,7 +136,7 @@ def check_digit_leak(text: str, allowed_numbers: Optional[set] = None) -> bool:
 
 
 def get_deterministic_offline_scenario(
-    state: str, crop: str, acres: float, language: str = "en"
+    state: str, crop: str, acres: float, language: str = "en", history: str = ""
 ) -> ScenarioDirectorResponse:
     """Generates schema-compliant, verified deterministic scenario without LLM."""
     reg_key = "Punjab"
@@ -150,103 +145,72 @@ def get_deterministic_offline_scenario(
             reg_key = k
             break
     data = REGIONAL_DEFAULTS[reg_key]
-    intro = data["introStory"].get(language, data["introStory"]["en"])
-
+    lang = language if language in gemini.LANGUAGES else "en"
+    choice, advice = recommendation(reg_key, crop, acres, history.split(","), lang)
+    first = "bio_decomposer" if choice == "compost" else choice
+    options = [first] + [item for item in data["featuredAlternatives"] if item != first]
     return ScenarioDirectorResponse(
-        introStory=intro,
+        introStory=f"{reg_key} · {advice}",
         whyPeopleBurnHere=data["whyPeopleBurnHere"],
-        featuredAlternatives=list(data["featuredAlternatives"]),
-        localHint=data["localHint"],
+        featuredAlternatives=options,
+        localHint=GUIDE["hints"][choice],
         villageName=data["villageName"],
         eventSuggestion=data["eventSuggestion"],
         source="offline",
     )
 
 
+HINT_BY_CHOICE = dict(zip(APPROVED_OPTION_KEYS, [
+    "hint_happy_seeder", "hint_baling_income", "hint_soil_moisture", "hint_decomposer_spray",
+]))
+PROPERTIES = {
+    "introStory": {"type": "STRING"},
+    "whyPeopleBurnHere": {"type": "STRING", "enum": APPROVED_REASON_IDS},
+    "featuredAlternatives": {"type": "ARRAY", "items": {"type": "STRING", "enum": APPROVED_OPTION_KEYS}},
+    "eventSuggestion": {"type": "STRING", "enum": APPROVED_EVENT_IDS},
+}
+SCHEMA = {"type": "OBJECT", "properties": PROPERTIES, "required": list(PROPERTIES)}
+
+
 async def direct_scenario(req: ScenarioDirectorRequest) -> ScenarioDirectorResponse:
-    """
-    Director endpoint implementation per Section 7.2.
-    Builds a personalised scenario from region, crop, acres and language.
-    Validates with digit-leak post-filter and falls back to offline knowledge safely.
-    """
-    cache_key = f"{req.state}_{req.crop}_{req.language}_{round(req.acres, 1)}"
-    if cache_key in _director_cache:
-        return _director_cache[cache_key]
-
-    keys = get_rotated_gemini_keys()
-    if not keys or not record_gemini_call():
-        res = get_deterministic_offline_scenario(req.state, req.crop, req.acres, req.language)
-        _director_cache[cache_key] = res
-        return res
-
-    system_instruction = (
-        "You are the AI Scenario Director for What Else Sustain, an educational simulation.\n"
-        "Your task: Return a strict JSON object configuring the local farm scenario.\n"
-        "RULES:\n"
-        "1. DO NOT invent any numbers, percentages or statistics. The director never writes unverified digits.\n"
-        "2. whyPeopleBurnHere MUST be one of: 'short_window', 'high_labor_cost', 'no_machinery', 'traditional_habit'.\n"
-        "3. featuredAlternatives MUST be an ordered array of: ['happy_seeder', 'bale_sell', 'mulch', 'bio_decomposer'].\n"
-        "4. localHint MUST be one of: 'hint_soil_moisture', 'hint_baling_income', 'hint_decomposer_spray', 'hint_happy_seeder'.\n"
-        "5. eventSuggestion MUST be one of: 'early_frost', 'diesel_hike', 'subsidy_active', 'air_quality_alert'.\n"
-        "6. Return ONLY raw JSON without markdown code fences."
+    lang = req.language if req.language in gemini.LANGUAGES else "en"
+    context = gemini.farm_data(req.state, req.crop, req.acres, req.season,
+                               (req.playerHistorySummary or "").split(","))
+    context["language"] = lang
+    fallback = get_deterministic_offline_scenario(
+        req.state, req.crop, req.acres, lang, req.playerHistorySummary or ""
     )
-
-    user_prompt = (
-        f"Region: {req.state}, Crop: {req.crop}, Acres: {req.acres}, Language: {req.language}.\n"
-        "JSON format: {\"introStory\": \"...\", \"whyPeopleBurnHere\": \"...\", \"featuredAlternatives\": [...], "
-        "\"localHint\": \"...\", \"villageName\": \"...\", \"eventSuggestion\": \"...\"}"
+    if not settings.get_gemini_keys():
+        return fallback
+    key = gemini.cache_key("director", context)
+    hit = gemini.cached(key)
+    if hit:
+        return hit
+    instruction = (
+        f"Write introStory in {gemini.LANGUAGES[lang]} in native script, under 280 characters. "
+        "Create a fictional post-harvest decision for this farm. Explain why the first option "
+        "fits the crop, region, plot size or recent choices. Never state quantities, numbers "
+        "even in words, prices, statistics or guaranteed outcomes. Do not invent local programs. "
+        "Order all four approved alternatives exactly once. After repeated burning prioritize "
+        "a low-cost alternative. Otherwise suggest a useful untried method when appropriate. "
+        "Use bio_decomposer for compost. Keep enum identifiers unchanged."
     )
-
-    for api_key in keys:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key={api_key}"
-        payload = {
-            "contents": [{"parts": [{"text": user_prompt}]}],
-            "systemInstruction": {"parts": [{"text": system_instruction}]},
-            "generationConfig": {
-                "temperature": 0.2,
-                "maxOutputTokens": 300,
-                "responseMimeType": "application/json",
-            },
-        }
-
-        try:
-            async with httpx.AsyncClient(timeout=4.5) as client:
-                resp = await client.post(url, json=payload)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    candidates = data.get("candidates", [])
-                    if candidates:
-                        raw_text = candidates[0].get("content", {}).get("parts", [{}])[0].get("text", "")
-                        parsed = json.loads(raw_text)
-
-                        # Validate approved IDs
-                        if (
-                            parsed.get("whyPeopleBurnHere") in APPROVED_REASON_IDS
-                            and parsed.get("localHint") in APPROVED_HINT_IDS
-                            and parsed.get("eventSuggestion") in APPROVED_EVENT_IDS
-                            and isinstance(parsed.get("featuredAlternatives"), list)
-                        ):
-                            # Digit-leak post-filter check on freeform fields
-                            intro = parsed.get("introStory", "")
-                            v_name = parsed.get("villageName", "")
-                            if not check_digit_leak(intro) and not check_digit_leak(v_name):
-                                res = ScenarioDirectorResponse(
-                                    introStory=intro[:280],
-                                    whyPeopleBurnHere=parsed["whyPeopleBurnHere"],
-                                    featuredAlternatives=[
-                                        k for k in parsed["featuredAlternatives"] if k in APPROVED_OPTION_KEYS
-                                    ] or ["happy_seeder", "bale_sell", "mulch", "bio_decomposer"],
-                                    localHint=parsed["localHint"],
-                                    villageName=v_name[:64] or "Kalyanpur",
-                                    eventSuggestion=parsed["eventSuggestion"],
-                                    source="gemini",
-                                )
-                                _director_cache[cache_key] = res
-                                return res
-        except Exception:
-            continue
-
-    # Fallback to deterministic offline scenario
-    res = get_deterministic_offline_scenario(req.state, req.crop, req.acres, req.language)
-    _director_cache[cache_key] = res
-    return res
+    raw = await gemini.generate(instruction, context, SCHEMA)
+    try:
+        data = json.loads(raw)
+        options = data["featuredAlternatives"]
+        intro = data["introStory"].strip()
+        if (not isinstance(options, list) or sorted(options) != sorted(APPROVED_OPTION_KEYS)
+                or data["whyPeopleBurnHere"] not in APPROVED_REASON_IDS
+                or data["eventSuggestion"] not in APPROVED_EVENT_IDS
+                or not gemini.safe_text(intro, lang) or len(intro) > 280):
+            return fallback
+        result = ScenarioDirectorResponse(
+            introStory=intro, whyPeopleBurnHere=data["whyPeopleBurnHere"],
+            featuredAlternatives=options, localHint=HINT_BY_CHOICE[options[0]],
+            villageName=fallback.villageName, eventSuggestion=data["eventSuggestion"],
+            source="gemini",
+        )
+    except (TypeError, ValueError, KeyError, AttributeError):
+        return fallback
+    return gemini.remember(key, result)

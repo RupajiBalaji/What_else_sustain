@@ -1,0 +1,147 @@
+.farm-pick {
+  box-sizing: border-box; position: fixed; z-index: 95;
+  top: calc(60px + env(safe-area-inset-top)); right: calc(72px + env(safe-area-inset-right));
+  width: min(395px, 46vw); max-height: calc(100dvh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow-y: auto; overscroll-behavior: contain; pointer-events: auto;
+  font: 1rem/1.45 system-ui, sans-serif; color: #f6f7fa; background: rgba(13,18,24,.97);
+  padding: 16px; border: 1px solid #506070; border-radius: 18px; box-shadow: 0 10px 34px #0005;
+}
+.farm-pick header, .farm-terms dl div {display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap}
+.farm-pick header {font-weight:650; font-size:.9rem; color:#f6bf68}
+.farm-pick h2 {font: 700 1.3rem/1.36 system-ui,sans-serif; margin:8px 0}
+.farm-pick p {margin: 8px 0; color:#d7dfe8}
+.farm-pick .farm-hint, .farm-pick [data-testid="season-goal-banner"] {font-size:.93rem}
+.farm-list,.farm-actions {display:grid; gap:8px; margin:12px 0}
+.farm-pick button {
+  font: 600 1rem/1.45 system-ui,sans-serif; background:#1b242f; color:#f6f7fa; border:1px solid #526070;
+  border-radius:11px; min-height:48px; padding:9px 12px; cursor:pointer; touch-action:manipulation;
+}
+.farm-list button {display:flex; align-items:center; gap:10px; text-align:left}
+.farm-list button:hover,.farm-actions button:hover {border-color:#f6bf68}
+.farm-key {font:600 .78rem system-ui; color:#cfdae4; padding:2px 7px; border:1px solid #526070; border-radius:5px}
+.farm-symbol {display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:9px; color:#a6e8b8; background:#203e36}
+.farm-burn {color:#ffad88; background:#482e29}
+.farm-bale_sell {color:#ffcf82; background:#443621}
+.farm-mulch {color:#c3e58b; background:#314028}
+.farm-compost {color:#98def1; background:#1a3f4d}
+.farm-list button {padding:7px 10px}
+.farm-list button[data-featured-suggested] {border-color:#759f85; background:#1b332f}
+.farm-list button > svg {color:#b2c1cf; flex:none}
+.farm-list button:active, .farm-camera button:active {background:#384b59}
+@media (pointer:coarse), (max-width:679px) {.farm-key {display:none}}
+.farm-name {flex:1; overflow-wrap:anywhere}
+.farm-name small {display:inline-block; color:#f6bf68; margin-inline-start:9px; font-size:.86rem}
+.farm-terms {background:#1b242f; padding:12px; border-radius:10px; margin:12px 0}
+.farm-terms strong {color:#f6bf68; font-size:.94rem}
+.farm-terms dl,.farm-terms dd {margin:0}
+.farm-terms dl div {padding-top:7px}
+.farm-terms dd {font-weight:700}
+.farm-actions button:first-child {background:#efb459; color:#10151b; border-color:#efb459}
+.farm-model {display:block; color:#bdc9d6; font-size:.875rem}
+@media (max-width: 679px) and (orientation:portrait) {
+  .farm-pick {inset:auto 8px calc(6px + env(safe-area-inset-bottom)); width:auto; max-height:min(68dvh, 495px); padding:12px}
+  .farm-pick h2 {font-size:1.12rem}
+  .farm-list {gap:6px}
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .farm-pick {top:62px; right:68px; width: min(410px, 58vw); padding:12px; max-height:calc(100dvh - 70px)}
+}
+
+.method-scene {display:block; width:100%; border-radius:10px; overflow:hidden}
+.farm-pick :focus-visible {outline:2px solid #efb459; outline-offset:2px}
+@media (prefers-reduced-motion:no-preference) {
+  .method-scene .rig {animation:pass-field 2s ease-out}
+  .method-scene .drift {animation:field-smoke 3s ease-out}
+  .method-scene .shoot {animation:field-grow 2.2s ease-out; transform-origin:0 70px}
+  @keyframes pass-field {from {transform:translateX(-95px)}}
+  @keyframes field-smoke {from {opacity:0;transform:translate(-65px,8px)}}
+  @keyframes field-grow {from {transform:scaleY(.1)}}
+}
+@media (max-width:679px) and (orientation:portrait) {
+  .farm-pick:has(.farm-actions) {max-height: min(84dvh, 630px)}
+}
+
+.field-compare {pointer-events:auto; margin:auto; width:min(650px,95vw); max-height:94dvh; padding:clamp(12px,3vw,24px); border:1px solid #54616e; background:#10171e; color:#f6f7fa; border-radius:18px; font:1rem/1.45 system-ui,sans-serif; box-sizing:border-box}
+.field-compare::backdrop {background:#060b11d9}
+.field-compare header,.field-compare footer,.field-compare label {display:flex; gap:8px; justify-content:space-between; align-items:center; flex-wrap:wrap; margin-bottom:10px}
+.field-compare h2,.field-compare h3,.field-compare dd {font-weight:700;color:#ffc675;margin:0}
+.field-compare h2 {font-size:1.28rem}
+.field-compare h3 {font-size:1.04rem}
+.field-compare button,.field-compare select {border:1px solid #718192; background:#1c2631; color:white; padding:8px 12px; border-radius:10px; font:inherit; min-height:44px; max-width:100%; cursor:pointer}
+.field-compare input {accent-color:#efb459; width:100%;height:36px;margin:0}
+.method-split {position:relative; overflow:hidden; border-radius:10px}
+.method-split div,.method-split i {position:absolute; inset:0}
+.method-split i {width:3px; background:white}
+.method-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:10px 0;overflow-wrap:anywhere}
+.method-columns section {background:#1b242f; padding:clamp(8px,2vw,16px);border-radius:12px}
+.method-columns p,.method-columns dl {margin:8px 0 0}
+.method-columns dl div {display:flex; gap:4px; flex-wrap:wrap;justify-content:space-between}
+.field-compare footer button {flex:auto; font-weight:650}
+.field-compare footer button:last-child {background:#efb459;color:#111820}
+
+
+/* Keep the camera clear of the decision sheet and reserve the top row for status. */
+.farm-camera {
+  display:flex; flex-direction:column; gap:3px; position:absolute; pointer-events:auto; z-index:70;
+  top:calc(64px + env(safe-area-inset-top)); right:calc(8px + env(safe-area-inset-right));
+  background:#0e171fef; border:1px solid #627280; border-radius:14px; padding:3px;
+  box-shadow:0 4px 12px #0003; overflow:auto; max-height:calc(100dvh - 82px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+.farm-camera button {
+  cursor:pointer; display:grid; place-items:center; flex:none; padding:0; color:#f4f7fa;
+  width:44px; height:44px; border:none; border-radius:10px; background:#253341; touch-action:manipulation;
+}
+.farm-camera button:last-child {color:#ffcd80; background:#443621}
+.farm-hud [data-testid="dismiss-local-hint-button"] {min-width:44px !important; min-height:44px !important}
+.farm-pick [data-testid="director-local-hint"] {
+  position:static !important; max-width:none !important; background:#152d28 !important; border-color:#56806c !important;
+  padding:12px !important; gap:4px !important;
+}
+.farm-pick [data-testid="director-local-hint"] button {padding:0 !important}
+.farm-hud [data-testid="settings-toggle-button"] {justify-content:center; min-width:44px}
+.farm-hud [data-testid="top-hud-bar"] > div:first-child {scrollbar-width:none}
+.farm-hud :focus-visible, .farm-settings :focus-visible, .field-compare :focus-visible {
+  outline:3px solid #ffcf83; outline-offset:2px;
+}
+.farm-camera button:focus-visible {outline-offset:-3px}
+.farm-settings::backdrop,.farm-profile-editor::backdrop {background:transparent}
+.farm-settings > div:first-child {overscroll-behavior:contain; scroll-padding-top:90px; scrollbar-color:#647685 #10171e}
+.farm-settings-header {position:sticky; top:-1px; z-index:2; gap:10px; background:#10171e; box-shadow:0 -40px #10171e}
+.farm-settings-header > div {flex-wrap:wrap}
+.farm-settings :is(button, select, input[type=range], label:has(input)) {min-height:44px; touch-action:manipulation}
+.farm-settings :is(input[type=checkbox], input[type=range]) {cursor:pointer; flex-shrink:0}
+.farm-settings :is(select, button) {max-width:100%; overflow-wrap:anywhere}
+.farm-profile-editor {border:none; background:transparent; padding:0; overflow:visible}
+.farm-profile-editor [data-testid="your-farm-modal"] {box-sizing:border-box}
+.farm-profile-editor [data-testid="your-farm-modal"] > div {overscroll-behavior:contain}
+@media (max-width:679px) {
+  .farm-hud [data-testid="settings-toggle-button"] span {display:none}
+  .farm-hud [data-testid="top-hud-bar"] > div:first-child > div {padding-inline:5px !important}
+}
+@media (max-width:679px) and (orientation:portrait) {
+  .farm-hud[data-deciding=true] .farm-camera {flex-direction:row; right:8px; max-width:calc(100vw - 26px)}
+  .farm-pick {
+    max-height:min(72dvh, calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+  }
+  .farm-pick:has(.farm-actions) {max-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .farm-actions {grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:2px}
+  .farm-actions button {overflow-wrap:anywhere}
+}
+@media (max-height:500px) and (orientation:landscape) {
+  .farm-pick {right:calc(68px + env(safe-area-inset-right)); top:calc(62px + env(safe-area-inset-top)); max-height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+  .farm-settings-header {position:static; box-shadow:none}
+}
+@media (hover:hover) {
+  .farm-camera button:hover {background:#486075}
+  .farm-list button:hover {background:#293b47; border-color:#ffcd80}
+}
+@media (prefers-reduced-motion:no-preference) {
+  .farm-list button, .farm-camera button {transition:background-color .14s,border-color .14s}
+  .farm-settings > div:first-child {animation:open-farm-settings .16s ease-out}
+  @keyframes open-farm-settings {from {transform:translateX(24px);opacity:.45}}
+}
+
+.farm-notice:not(:empty) {
+  margin-top:12px; padding:10px 12px; color:#e8f8ef; background:#1b392f;
+  border-inline-start:3px solid #a6e8b8; border-radius:6px; font-size:.92rem;
+}

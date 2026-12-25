@@ -17,6 +17,6 @@ async def post_scenario_director(req: ScenarioDirectorRequest, request: Request)
     client_ip = get_secure_client_ip(request)
     if not check_rate_limit(client_ip, max_requests=20):
         # Graceful fallback to verified regional defaults if rate limit reached
-        return get_deterministic_offline_scenario(req.state, req.crop, req.acres, req.language)
+        return get_deterministic_offline_scenario(req.state, req.crop, req.acres, req.language, req.playerHistorySummary or "")
 
     return await direct_scenario(req)

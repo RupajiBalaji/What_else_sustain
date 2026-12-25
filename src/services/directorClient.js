@@ -1,3 +1,5 @@
+import { recommendation } from './offlineFarm.js'
+
 /**
  * Scenario Director API Client with in-memory caching, rate limiting, and regional offline fallback.
  * Section 7.2 of docs/MVP_MASTER_PLAN.md
@@ -5,9 +7,9 @@
 
 export const HINT_TEXTS = {
   hint_soil_moisture: {
-    en: 'Leaving mulch on the topsoil cuts moisture evaporation by 15-25%.',
-    te: 'నేలపై గడ్డి కప్పడం వల్ల తేమ ఆవిరి కావడం 15-25% తగ్గుతుంది.',
-    hi: 'मिट्टी पर पुआल की मल्चिंग से 15-25% नमी का वाष्पीकरण रुकता है।'
+    en: 'A layer of straw helps the soil hold moisture.',
+    te: 'గడ్డి పొర నేలలో తేమ నిలవడానికి సహాయపడుతుంది.',
+    hi: 'पराली की परत मिट्टी में नमी बनाए रखने में मदद करती है।'
   },
   hint_baling_income: {
     en: 'Biomass aggregation centers pay per bale, converting straw to revenue.',
@@ -15,9 +17,9 @@ export const HINT_TEXTS = {
     hi: 'बायोमास केंद्र प्रति गांठ भुगतान करते हैं, जिससे पराली आय में बदलती है।'
   },
   hint_decomposer_spray: {
-    en: 'Microbial bio-decomposer spray digests residue into compost within ~20 days.',
-    te: 'సూక్ష్మజీవుల బయో-డీకంపోజర్ స్ప్రే గడ్డిని ~20 రోజుల్లో ఎరువుగా మారుస్తుంది.',
-    hi: 'बायो-डिकंपोज़र स्प्रे अवशेषों को ~20 दिनों में खाद में बदल देता है।'
+    en: 'A decomposer spray helps microbes break down straw into compost.',
+    te: 'డీకంపోజర్ స్ప్రే గడ్డిని కంపోస్టుగా మార్చడంలో సూక్ష్మజీవులకు సహాయపడుతుంది.',
+    hi: 'डीकंपोज़र का छिड़काव सूक्ष्मजीवों को पराली से खाद बनाने में मदद करता है।'
   },
   hint_happy_seeder: {
     en: 'Happy Seeder sows directly through standing stubble without waiting for field burning.',
@@ -101,68 +103,62 @@ export const REGIONAL_DEFAULTS = {
   }
 }
 
-// In-memory cache keyed by `${state}-${crop}-${language}`
-const clientCache = new Map()
+// Share pending requests across React remounts. Only the server caches successes.
+const pending = new Map()
 
-export async function fetchScenarioDirector({ state = 'Punjab', crop = 'Paddy', acres = 5, language = 'en' }) {
-  const cacheKey = `${state}-${crop}-${language}`
-  if (clientCache.has(cacheKey)) {
-    return clientCache.get(cacheKey)
+export function recentChoices(history, season) {
+  if (!Array.isArray(history)) return []
+  return history.filter(entry => entry?.seasonIndex < season &&
+    ['burn', 'mulch', 'bale_sell', 'happy_seeder', 'compost'].includes(entry.choiceKey))
+    .slice(-3).map(entry => entry.choiceKey)
+}
+
+export function offlineScenario({ state = 'Punjab', crop, acres, language, playerHistorySummary = '' }) {
+  const region = Object.hasOwn(REGIONAL_DEFAULTS, state) ? state : 'Punjab'
+  const defaults = REGIONAL_DEFAULTS[region]
+  const tip = recommendation({ state: region, crop, acres, choices: playerHistorySummary.split(',') }, language)
+  return {
+    ...defaults,
+    introStory: region + ' · ' + tip.text,
+    featuredAlternatives: [tip.choice, ...defaults.featuredAlternatives.filter(option => option !== tip.choice)],
+    localHint: tip.hint
   }
+}
 
-  // Get regional fallback
-  const regional = REGIONAL_DEFAULTS[state] || REGIONAL_DEFAULTS.Punjab
-  const fallback = {
-    villageName: regional.villageName,
-    introStory: regional.introStory[language] || regional.introStory.en,
-    whyPeopleBurnHere: regional.whyPeopleBurnHere,
-    featuredAlternatives: regional.featuredAlternatives,
-    localHint: regional.localHint,
-    eventSuggestion: regional.eventSuggestion
+export function fetchScenarioDirector({
+  state = 'Punjab', crop = 'Paddy', acres = 5, language = 'en', season = 1, playerHistorySummary = ''
+}) {
+  const config = { state, crop, acres: Number(acres), language, season, playerHistorySummary }
+  const body = JSON.stringify(config)
+  if (!pending.has(body)) {
+    pending.set(body, requestScenario(config, body).finally(() => pending.delete(body)))
   }
+  return pending.get(body)
+}
 
+async function requestScenario(config, body) {
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), 6000)
   try {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), 6000)
-
     const res = await fetch('/api/director/scenario', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ state, crop, acres: Number(acres), language }),
-      signal: controller.signal
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body, signal: controller.signal
     })
-    clearTimeout(timer)
-
     if (res.ok) {
       const data = await res.json()
-      // Map 'bio_decomposer' to 'compost' for frontend consistency
-      const mappedAlternatives = (data.featuredAlternatives || fallback.featuredAlternatives).map((alt) =>
-        alt === 'bio_decomposer' ? 'compost' : alt
-      )
-
-      const result = {
-        data: {
-          villageName: data.villageName || fallback.villageName,
-          introStory: typeof data.introStory === 'object' ? data.introStory[language] || data.introStory.en : data.introStory || fallback.introStory,
-          whyPeopleBurnHere: data.whyPeopleBurnHere || fallback.whyPeopleBurnHere,
-          featuredAlternatives: mappedAlternatives,
-          localHint: data.localHint || fallback.localHint,
-          eventSuggestion: data.eventSuggestion || fallback.eventSuggestion
-        },
-        isOffline: false
+      const options = data.featuredAlternatives.map(alt => alt === 'bio_decomposer' ? 'compost' : alt)
+      if (data.source === 'gemini' && Object.hasOwn(HINT_TEXTS, data.localHint) &&
+          typeof data.introStory === 'string' && data.introStory.trim() &&
+          [...options].sort().join(',') === 'bale_sell,compost,happy_seeder,mulch') {
+        return { data: { ...data, featuredAlternatives: options }, isOffline: false }
       }
-
-      clientCache.set(cacheKey, result)
-      return result
+      if (data.source === 'offline' && data.introStory && options.length) {
+        return { data: { ...data, featuredAlternatives: options }, isOffline: true }
+      }
     }
-  } catch (err) {
-    // Network failure or abort -> fall back silently
+  } catch {
+    // Keep the decision playable even when the server is unavailable.
+  } finally {
+    clearTimeout(timer)
   }
-
-  const result = {
-    data: fallback,
-    isOffline: true
-  }
-  clientCache.set(cacheKey, result)
-  return result
+  return { data: offlineScenario(config), isOffline: true }
 }

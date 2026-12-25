@@ -1,3 +1,5 @@
+import { recommendation, nextSeasonQuestion } from '../services/offlineFarm.js'
+
 /**
  * Offline Knowledge Base for "Ask What Else" AI Advisor
  * Used when the network is unavailable or the Gemini API endpoint fails.
@@ -168,10 +170,11 @@ export const OFFLINE_KNOWLEDGE = [
   }
 ]
 
-export function getOfflineAnswer(query, lang = 'en') {
+export function getOfflineAnswer(query, lang = 'en', farm) {
+  if (farm && nextSeasonQuestion(query)) return recommendation(farm, lang).text
   const lower = query.toLowerCase()
 
-  for (const item of OFFLINE_KNOWLEDGE) {
+  for (const item of [...OFFLINE_KNOWLEDGE].reverse()) {
     if (item.keywords.some((kw) => lower.includes(kw.toLowerCase()))) {
       return item.answer[lang] || item.answer.en
     }

@@ -1,7 +1,8 @@
 import os
 from typing import Union, Optional, Dict, Any
 from fastapi import APIRouter, Depends, status, Response, Query, Request, HTTPException
-from pydantic import ValidationError
+from pydantic import BaseModel, Field, ValidationError
+from ..services.community import weekly_board
 from sqlalchemy.orm import Session
 from ..config.settings import settings
 from ..models.database import get_db
@@ -219,3 +220,12 @@ def get_owner_mistakes_overview(
     if not expected or token != expected:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Invalid owner overview token")
     return compute_mistakes_overview(db)
+
+
+class BoardRequest(BaseModel):
+    session_id: str = Field(min_length=1, max_length=128)
+
+
+@router.post("/community/week")
+def community_week(body: BoardRequest, db: Session = Depends(get_db)):
+    return weekly_board(db, body.session_id)

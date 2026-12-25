@@ -1,5 +1,5 @@
+import { runs, seederPose, discStart, trailLength } from '../world/residue'
 import React, { useRef } from 'react'
-import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import ModelWithFallback from '../assets/ModelLoader'
@@ -84,38 +84,7 @@ export default function HappySeederTractor() {
   useFrame(() => {
     if (!tractorRef.current || !isActive) return
 
-    const p = alternativeProgress
-    let x = 0.5
-    let z = 13.0
-    let rotY = -Math.PI / 2
-
-    if (p <= 0.35) {
-      const subP = p / 0.35
-      x = THREE.MathUtils.lerp(0.5, -6.5, subP)
-      z = 13.0
-      rotY = -Math.PI / 2
-    } else if (p <= 0.45) {
-      const subP = (p - 0.35) / 0.10
-      x = -6.5 - Math.sin(subP * Math.PI) * 0.6
-      z = THREE.MathUtils.lerp(13.0, 15.5, subP)
-      rotY = THREE.MathUtils.lerp(-Math.PI / 2, Math.PI / 2, subP)
-    } else if (p <= 0.78) {
-      const subP = (p - 0.45) / 0.33
-      x = THREE.MathUtils.lerp(-6.5, 0.5, subP)
-      z = 15.5
-      rotY = Math.PI / 2
-    } else if (p <= 0.84) {
-      const subP = (p - 0.78) / 0.06
-      x = 0.5 + Math.sin(subP * Math.PI) * 0.6
-      z = THREE.MathUtils.lerp(15.5, 17.5, subP)
-      rotY = THREE.MathUtils.lerp(Math.PI / 2, -Math.PI / 2, subP)
-    } else {
-      const subP = (p - 0.84) / 0.16
-      x = THREE.MathUtils.lerp(0.5, -5.5, subP)
-      z = 17.5
-      rotY = -Math.PI / 2
-    }
-
+    const { x, z, yaw: rotY } = seederPose(alternativeProgress)
     tractorRef.current.position.set(x, 0, z)
     tractorRef.current.rotation.y = rotY
     if (typeof window !== 'undefined') {
@@ -128,17 +97,19 @@ export default function HappySeederTractor() {
 
   return (
     <group name="HappySeederSystem">
-      {/* Seed lines & straw mulch strip left behind by the Happy Seeder */}
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-8, 0.03, 14]} receiveShadow={isHigh}>
-        <planeGeometry args={[Math.max(1, Math.min(28, alternativeProgress * 84)), 2.4]} />
-        <meshStandardMaterial color="#8D6E63" roughness={0.95} />
-      </mesh>
-      {alternativeProgress > 0.38 && (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[-9, 0.03, 20]} receiveShadow={isHigh}>
-          <planeGeometry args={[Math.max(1, Math.min(26, (alternativeProgress - 0.38) * 84)), 2.4]} />
-          <meshStandardMaterial color="#6D4C41" roughness={0.95} />
-        </mesh>
-      )}
+      {runs.map(run => {
+        const length = trailLength(run, alternativeProgress)
+        if (!length) return null
+        return <group key={run.z} name="SeedDrillTrail"
+          position={[discStart(run) + length / 2, .035, run.z]} scale={[Math.abs(length), 1, 1]}>
+          {[-.8, -.4, 0, .4, .8].map(offset => (
+            <mesh key={offset} position={[0, 0, offset]} rotation={[-Math.PI / 2, 0, 0]}>
+              <planeGeometry args={[1, .13]} />
+              <meshStandardMaterial color="#46301d" roughness={1} />
+            </mesh>
+          ))}
+        </group>
+      })}
       <group ref={tractorRef} name="HappySeederTractor">
       {/* 1. Working Tractor Body with Model Support */}
       <ModelWithFallback

@@ -4,7 +4,7 @@
  * for offline access and instant second-load performance.
  */
 
-const CACHE_NAME = 'wes-cache-v4'
+const CACHE_NAME = 'wes-cache-v5'
 const ASSET_PATTERNS_CACHE_FIRST = [
   /\/models\//,
   /\/draco\//,
@@ -20,7 +20,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
-        keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key))
+        keys.filter((key) => key.startsWith('wes-cache-') && key !== CACHE_NAME).map((key) => caches.delete(key))
       )
     }).then(() => self.clients.claim())
   )
@@ -30,7 +30,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url)
 
   // Do not intercept non-GET requests or backend simulation API calls
-  if (event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
+  if (url.origin !== self.location.origin || event.request.method !== 'GET' || url.pathname.startsWith('/api/')) {
     return
   }
 
@@ -53,7 +53,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   // 2. Heavy 3D models & binary assets: CACHE FIRST
-  const isCacheFirst = ASSET_PATTERNS_CACHE_FIRST.some((pattern) => pattern.test(url.pathname))
+  const isCacheFirst = /^\/assets\/.+-[\w-]{8}\.(js|css)$/.test(url.pathname) ||
+    ASSET_PATTERNS_CACHE_FIRST.some((pattern) => pattern.test(url.pathname))
 
   if (isCacheFirst) {
     event.respondWith(
@@ -75,7 +76,7 @@ self.addEventListener('fetch', (event) => {
       })
     )
   } else {
-    // 3. Stale-while-revalidate for hashed script & style assets
+    // 3. Revalidate other same-origin resources.
     event.respondWith(
       caches.match(event.request).then((cachedResponse) => {
         const fetchPromise = fetch(event.request).then((networkResponse) => {

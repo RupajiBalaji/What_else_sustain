@@ -1,3 +1,7 @@
+import { labelFor } from './labels'
+import { useLanguage } from '../../context/LanguageContext'
+import LanguagePicker from '../../components/LanguagePicker'
+import { checkLabels, checkText } from './checkText'
 import React, { useState, useEffect, useMemo } from 'react'
 import { motion } from 'framer-motion'
 import quizQuestions from '../../data/quiz.json'
@@ -19,7 +23,29 @@ export default function QuizModal({
   onComplete,
   onSkip
 }) {
+  const { language } = useLanguage()
+  const label = labelFor(language)
+  const labels = checkLabels[language]
+  const review = concept => {
+    const q = quizQuestions.find(item => item.concept === concept)
+    if (!q) return null
+    return <><strong>{checkText(q, language)}</strong> {checkText(q, language, q.options.find(o => o.isCorrect))}</>
+  }
   const [currentIndex, setCurrentIndex] = useState(0)
+  const dialog = React.useRef(null)
+  React.useLayoutEffect(() => {
+    if (!isOpen) return
+    const node = dialog.current
+    node.showModal()
+    return () => node.close()
+  }, [isOpen])
+  React.useLayoutEffect(() => {
+    if (isOpen) {
+      const title = dialog.current.querySelector('h3')
+      title?.focus({ preventScroll: true })
+      dialog.current.firstElementChild.scrollTop = 0
+    }
+  }, [isOpen, currentIndex, mode])
   const [selectedOptionId, setSelectedOptionId] = useState(null)
   const [answers, setAnswers] = useState({})
   const [startTime, setStartTime] = useState(() => Date.now())
@@ -49,6 +75,13 @@ export default function QuizModal({
     return quizQuestions
   }, [viewState, shuffledPostQuestions])
 
+  const hasBaseline = Boolean(storedData?.preCompleted && !storedData?.preSkipped &&
+    quizQuestions.every(q => storedData.preAnswers?.[q.id]))
+  const noBaseline = {
+    en: 'The first check was skipped. Only the final score is available.',
+    te: 'మొదటి ప్రశ్నలు దాటవేశారు. చివరి ఫలితం మాత్రమే అందుబాటులో ఉంది.',
+    hi: 'पहले सवाल छोड़ दिए गए थे। केवल अंतिम अंक उपलब्ध हैं।'
+  }[language]
   // Results View Calculation (must be called unconditionally before any early returns)
   const evaluation = useMemo(() => {
     if (viewState !== 'results') return null
@@ -87,6 +120,7 @@ export default function QuizModal({
     if (!isOpen || viewState === 'results') return
 
     const handleKeyDown = (e) => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.target.closest?.('select,input,textarea')) return
       const currentQ = questions[currentIndex]
       if (!currentQ) return
 
@@ -97,7 +131,7 @@ export default function QuizModal({
           sound.playTap()
           setSelectedOptionId(currentQ.options[idx].id)
         }
-      } else if (e.key === 'Enter' && selectedOptionId) {
+      } else if (e.key === 'Enter' && selectedOptionId && !e.target.closest?.('button')) {
         e.preventDefault()
         handleNextQuestion()
       }
@@ -140,7 +174,7 @@ export default function QuizModal({
           preAnswers: updatedAnswers,
           preScore: score,
           preDurationMs: durationMs,
-          preCompleted: true,
+          preCompleted: true, preSkipped: false, postCompleted: false, postSkipped: false,
           updatedAt: new Date().toISOString()
         }
         try {
@@ -160,18 +194,12 @@ export default function QuizModal({
         onComplete?.({ mode: 'pre', answers: updatedAnswers, durationMs, score })
       } else if (viewState === 'post') {
         const preAns = storedData?.preAnswers || {}
-        const evaluation = evaluateQuizComparison({
-          preAnswers: preAns,
-          postAnswers: updatedAnswers,
-          questions: quizQuestions
-        })
-
-        const analyticsPayload = buildQuizAnalyticsPayload({
+        const analyticsPayload = hasBaseline ? buildQuizAnalyticsPayload({
           sessionId,
           preSession: { answers: preAns, durationMs: storedData?.preDurationMs || 0 },
           postSession: { answers: updatedAnswers, durationMs },
           questions: quizQuestions
-        })
+        }) : {}
 
         const sessionPayload = {
           ...storedData,
@@ -179,7 +207,7 @@ export default function QuizModal({
           postAnswers: updatedAnswers,
           postScore: score,
           postDurationMs: durationMs,
-          postCompleted: true,
+          postCompleted: true, postSkipped: false,
           updatedAt: new Date().toISOString()
         }
         try {
@@ -211,7 +239,7 @@ export default function QuizModal({
       const sessionPayload = {
         ...storedData,
         sessionId,
-        preSkipped: true,
+        preSkipped: true, preCompleted: false, preAnswers: {}, postCompleted: false,
         updatedAt: new Date().toISOString()
       }
       try {
@@ -231,7 +259,7 @@ export default function QuizModal({
       const sessionPayload = {
         ...storedData,
         sessionId,
-        postSkipped: true,
+        postSkipped: true, postCompleted: false,
         updatedAt: new Date().toISOString()
       }
       try {
@@ -255,9 +283,10 @@ export default function QuizModal({
   if (!isOpen) return null
 
   return (
-    <div
+    <dialog ref={dialog} onCancel={e => e.preventDefault()} aria-label={labels[viewState === 'pre' ? 0 : 1]}
       data-testid="quiz-modal"
       style={{
+        width: '100%', height: '100dvh', maxWidth: 'none', maxHeight: 'none', margin: 0, border: 0, boxSizing: 'border-box',
         position: 'fixed',
         inset: 0,
         zIndex: 145,
@@ -283,7 +312,7 @@ export default function QuizModal({
           border: '1.5px solid rgba(255, 255, 255, 0.16)',
           boxShadow: '0 24px 64px rgba(0,0,0,0.6)',
           color: '#FFFFFF',
-          padding: '24px',
+          padding: 'clamp(14px, 3vw, 24px)', boxSizing: 'border-box',
           display: 'flex',
           flexDirection: 'column',
           gap: '16px',
@@ -296,19 +325,20 @@ export default function QuizModal({
           <div data-testid="quiz-results-card" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ borderBottom: '1px solid rgba(255, 255, 255, 0.12)', paddingBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <span style={{ fontSize: '1.6rem' }}>📊</span>
+
                 <div>
-                  <h2 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#A5D6A7', margin: 0 }}>
-                    Learning Impact Results
+                  <h2 style={{ fontSize: '1.25rem', fontWeight: 900, color: '#ffcd82', margin: 0 }}>
+                    {label('Learning Impact Results')}
                   </h2>
                   <div style={{ fontSize: '0.75rem', color: '#B0BEC5', marginTop: '2px' }}>
-                    Comparing identical 5 questions before vs after field exploration
+                    {hasBaseline ? label('Comparing identical 5 questions before vs after field exploration') : noBaseline}
                   </div>
                 </div>
               </div>
             </div>
 
-            {/* Score Comparison Box */}
+            {!hasBaseline && <strong data-testid="quiz-post-score">{label('Post-Check')} {evaluation.postScore} / {quizQuestions.length}</strong>}
+            {hasBaseline && <>
             <div
               style={{
                 backgroundColor: 'rgba(255, 255, 255, 0.04)',
@@ -317,29 +347,29 @@ export default function QuizModal({
                 padding: '16px',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-around',
+                justifyContent: 'space-around', flexWrap: 'wrap', gap: 8,
                 textAlign: 'center'
               }}
             >
               <div>
                 <div style={{ fontSize: '0.72rem', color: '#90A4AE', textTransform: 'uppercase', fontWeight: 800 }}>
-                  Pre-Check
+                  {label('Pre-Check')}
                 </div>
                 <div data-testid="quiz-pre-score" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#FFFFFF' }}>
-                  {evaluation.preScore} / 5
+                  {evaluation.preScore} / {quizQuestions.length}
                 </div>
               </div>
 
-              <div style={{ fontSize: '1.4rem', color: '#81C784', fontWeight: 900 }}>
+              <div style={{ fontSize: '1.4rem', color: '#ffcd82', fontWeight: 900 }}>
                 ➔
               </div>
 
               <div>
                 <div style={{ fontSize: '0.72rem', color: '#90A4AE', textTransform: 'uppercase', fontWeight: 800 }}>
-                  Post-Check
+                  {label('Post-Check')}
                 </div>
-                <div data-testid="quiz-post-score" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#A5D6A7' }}>
-                  {evaluation.postScore} / 5
+                <div data-testid="quiz-post-score" style={{ fontSize: '1.6rem', fontWeight: 900, color: '#ffcd82' }}>
+                  {evaluation.postScore} / {quizQuestions.length}
                 </div>
               </div>
 
@@ -347,15 +377,15 @@ export default function QuizModal({
                 data-testid="quiz-delta-score"
                 style={{
                   backgroundColor: evaluation.delta > 0 ? 'rgba(76, 175, 80, 0.2)' : 'rgba(255, 255, 255, 0.08)',
-                  border: `1px solid ${evaluation.delta > 0 ? '#81C784' : 'rgba(255,255,255,0.2)'}`,
+                  border: `1px solid ${evaluation.delta > 0 ? '#ffcd82' : 'rgba(255,255,255,0.2)'}`,
                   borderRadius: '10px',
                   padding: '6px 12px',
                   fontWeight: 900,
                   fontSize: '0.88rem',
-                  color: evaluation.delta > 0 ? '#A5D6A7' : '#B0BEC5'
+                  color: evaluation.delta > 0 ? '#ffcd82' : '#B0BEC5'
                 }}
               >
-                {evaluation.delta > 0 ? `+${evaluation.delta} Gain` : `${evaluation.delta} Gain`}
+                {label('Change')} {evaluation.delta > 0 ? '+' : ''}{evaluation.delta}
               </div>
             </div>
 
@@ -373,14 +403,16 @@ export default function QuizModal({
                 fontWeight: 600
               }}
             >
-              {evaluation.feedbackMessage}
+              {language === 'en' ? evaluation.feedbackMessage : language === 'te'
+                ? 'మీ సమాధానాలు చూసి మరో మార్గాన్ని ప్రయత్నించండి.'
+                : 'अपने जवाब देखिए और दूसरा तरीका आज़माइए।'}
             </div>
 
             {/* Concepts Learned (Learned through exploration) */}
             {evaluation.conceptsLearned.length > 0 && (
               <div data-testid="quiz-concepts-learned">
-                <div style={{ fontSize: '0.78rem', color: '#81C784', fontWeight: 800, textTransform: 'uppercase', marginBottom: '8px' }}>
-                  Learned Concepts ({evaluation.conceptsLearned.length}):
+                <div style={{ fontSize: '0.78rem', color: '#ffcd82', fontWeight: 800, textTransform: 'uppercase', marginBottom: '8px' }}>
+                  {label('Learned Concepts')} ({evaluation.conceptsLearned.length}):
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {evaluation.conceptsLearned.map((c) => (
@@ -391,12 +423,12 @@ export default function QuizModal({
                         border: '1px solid rgba(129, 199, 132, 0.25)',
                         borderRadius: '8px',
                         padding: '8px 12px',
-                        fontSize: '0.76rem',
+                        fontSize: '.94rem',
                         color: '#CFD8DC',
                         lineHeight: 1.4
                       }}
                     >
-                      <strong style={{ color: '#81C784' }}>✓ {c.concept.replace(/_/g, ' ')}:</strong> {c.explanation}
+                      {review(c.concept)}
                     </div>
                   ))}
                 </div>
@@ -407,7 +439,7 @@ export default function QuizModal({
             {evaluation.conceptsKnown.length > 0 && (
               <div data-testid="quiz-concepts-known">
                 <div style={{ fontSize: '0.78rem', color: '#90CAF9', fontWeight: 800, textTransform: 'uppercase', marginBottom: '8px' }}>
-                  Already Understood ({evaluation.conceptsKnown.length}):
+                  {label('Already Understood')} ({evaluation.conceptsKnown.length}):
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {evaluation.conceptsKnown.map((c) => (
@@ -418,12 +450,12 @@ export default function QuizModal({
                         border: '1px solid rgba(144, 202, 249, 0.25)',
                         borderRadius: '8px',
                         padding: '8px 12px',
-                        fontSize: '0.76rem',
+                        fontSize: '.94rem',
                         color: '#CFD8DC',
                         lineHeight: 1.4
                       }}
                     >
-                      <strong style={{ color: '#90CAF9' }}>★ {c.concept.replace(/_/g, ' ')}:</strong> {c.explanation}
+                      {review(c.concept)}
                     </div>
                   ))}
                 </div>
@@ -434,7 +466,7 @@ export default function QuizModal({
             {evaluation.conceptsConfused.length > 0 && (
               <div data-testid="quiz-concepts-confused">
                 <div style={{ fontSize: '0.78rem', color: '#FFB74D', fontWeight: 800, textTransform: 'uppercase', marginBottom: '8px' }}>
-                  Needs Further Exploration ({evaluation.conceptsConfused.length}):
+                  {label('Needs Further Exploration')} ({evaluation.conceptsConfused.length}):
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                   {evaluation.conceptsConfused.map((c) => (
@@ -445,18 +477,19 @@ export default function QuizModal({
                         border: '1px solid rgba(255, 183, 77, 0.25)',
                         borderRadius: '8px',
                         padding: '8px 12px',
-                        fontSize: '0.76rem',
+                        fontSize: '.94rem',
                         color: '#CFD8DC',
                         lineHeight: 1.4
                       }}
                     >
-                      <strong style={{ color: '#FFB74D' }}>• {c.concept.replace(/_/g, ' ')}:</strong> {c.explanation}
+                      {review(c.concept)}
                     </div>
                   ))}
                 </div>
               </div>
             )}
 
+            </>}
             {/* Action button to finish */}
             <button
               type="button"
@@ -465,8 +498,8 @@ export default function QuizModal({
               style={{
                 width: '100%',
                 minHeight: '48px',
-                backgroundColor: '#2E7D32',
-                color: '#FFFFFF',
+                backgroundColor: '#efb459',
+                color: '#10171e',
                 border: 'none',
                 borderRadius: '12px',
                 fontWeight: 800,
@@ -476,7 +509,7 @@ export default function QuizModal({
                 marginTop: '8px'
               }}
             >
-              Continue Farming ➔
+              {label('Continue Farming ➔')}
             </button>
           </div>
         )}
@@ -487,33 +520,20 @@ export default function QuizModal({
             {/* Top Bar with Mode and Progress */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid rgba(255, 255, 255, 0.12)', paddingBottom: '10px' }}>
               <div>
-                <span style={{ fontSize: '0.70rem', textTransform: 'uppercase', color: '#81C784', fontWeight: 900, letterSpacing: '0.04em' }}>
-                  {viewState === 'pre' ? '🌾 Knowledge Pre-Check' : '🌱 Knowledge Post-Check'}
+                <span style={{ fontSize: '.92rem', textTransform: 'uppercase', color: '#f5bd65', fontWeight: 900, letterSpacing: '0.04em' }}>
+                  {labels[viewState === 'pre' ? 0 : 1]}
                 </span>
-                <div style={{ fontSize: '0.78rem', color: '#90A4AE', marginTop: '1px' }}>
-                  Question {currentIndex + 1} of {questions.length}
+                <div style={{ fontSize: '.92rem', color: '#90A4AE', marginTop: '1px' }}>
+                  {language === 'en' ? 'Question ' + (currentIndex + 1) + ' of ' + questions.length : (currentIndex + 1) + ' / ' + questions.length}
                 </div>
               </div>
 
-              {/* Progress Indicator Dots */}
-              <div style={{ display: 'flex', gap: '5px' }}>
-                {questions.map((_, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      width: '8px',
-                      height: '8px',
-                      borderRadius: '50%',
-                      backgroundColor: idx === currentIndex ? '#81C784' : idx < currentIndex ? '#2E7D32' : 'rgba(255,255,255,0.2)'
-                    }}
-                  />
-                ))}
-              </div>
+              <LanguagePicker testId="quiz-language" />
             </div>
 
             {/* Question Text */}
-            <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.45, margin: '4px 0' }}>
-              {currentQ.question}
+            <h3 tabIndex={-1} style={{ fontSize: '1.05rem', fontWeight: 800, color: '#FFFFFF', lineHeight: 1.45, margin: '4px 0' }}>
+              {checkText(currentQ, language)}
             </h3>
 
             {/* Options List */}
@@ -522,7 +542,7 @@ export default function QuizModal({
                 const isSelected = selectedOptionId === opt.id
                 return (
                   <button
-                    key={opt.id}
+                    key={opt.id} aria-pressed={isSelected}
                     type="button"
                     data-testid={`quiz-option-${oIdx}`}
                     onClick={() => handleSelectOption(opt.id)}
@@ -530,12 +550,12 @@ export default function QuizModal({
                       width: '100%',
                       minHeight: '48px',
                       padding: '12px 14px',
-                      backgroundColor: isSelected ? 'rgba(46, 125, 50, 0.35)' : 'rgba(255, 255, 255, 0.05)',
-                      border: `1.5px solid ${isSelected ? '#81C784' : 'rgba(255, 255, 255, 0.12)'}`,
+                      backgroundColor: isSelected ? 'rgba(239,180,89,0.14)' : 'rgba(255, 255, 255, 0.05)',
+                      border: `1.5px solid ${isSelected ? '#f5bd65' : 'rgba(255, 255, 255, 0.12)'}`,
                       borderRadius: '12px',
                       color: isSelected ? '#FFFFFF' : '#CFD8DC',
                       textAlign: 'left',
-                      fontSize: '0.84rem',
+                      fontSize: '1rem',
                       lineHeight: 1.4,
                       fontWeight: isSelected ? 700 : 500,
                       cursor: 'pointer',
@@ -550,26 +570,26 @@ export default function QuizModal({
                         width: '24px',
                         height: '24px',
                         borderRadius: '50%',
-                        backgroundColor: isSelected ? '#81C784' : 'rgba(255, 255, 255, 0.1)',
+                        backgroundColor: isSelected ? '#f5bd65' : 'rgba(255, 255, 255, 0.1)',
                         color: isSelected ? '#16382B' : '#FFFFFF',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontSize: '0.75rem',
+                        fontSize: '.92rem',
                         fontWeight: 900,
                         flexShrink: 0
                       }}
                     >
                       {oIdx + 1}
                     </span>
-                    <span style={{ flex: 1 }}>{opt.text}</span>
+                    <span style={{ flex: 1 }}>{checkText(currentQ, language, opt)}</span>
                   </button>
                 )
               })}
             </div>
 
             {/* Controls: Next Question & Skip */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '8px', gap: '8px', flexWrap: 'wrap' }}>
               <button
                 type="button"
                 data-testid="skip-quiz-button"
@@ -578,13 +598,13 @@ export default function QuizModal({
                   background: 'none',
                   border: 'none',
                   color: '#90A4AE',
-                  fontSize: '0.75rem',
+                  fontSize: '.92rem',
                   textDecoration: 'underline',
                   cursor: 'pointer',
-                  padding: '6px'
+                  padding: '6px', minHeight: '44px'
                 }}
               >
-                Skip for now
+                {labels[2]}
               </button>
 
               <button
@@ -594,26 +614,26 @@ export default function QuizModal({
                 onClick={handleNextQuestion}
                 style={{
                   minHeight: '44px',
-                  padding: '0 24px',
-                  backgroundColor: selectedOptionId ? '#2E7D32' : 'rgba(255, 255, 255, 0.1)',
-                  color: selectedOptionId ? '#FFFFFF' : '#78909C',
+                  padding: '6px 14px',
+                  backgroundColor: selectedOptionId ? '#efb459' : 'rgba(255, 255, 255, 0.1)',
+                  color: selectedOptionId ? '#101820' : '#78909C',
                   border: 'none',
                   borderRadius: '10px',
                   fontWeight: 800,
-                  fontSize: '0.88rem',
+                  fontSize: '.92rem',
                   cursor: selectedOptionId ? 'pointer' : 'not-allowed',
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px'
                 }}
               >
-                <span>{currentIndex + 1 === questions.length ? (viewState === 'pre' ? 'Complete Pre-Check' : 'See Results') : 'Next'}</span>
+                <span>{currentIndex + 1 === questions.length ? (viewState === 'pre' ? labels[4] : labels[5]) : labels[3]}</span>
                 <span>➔</span>
               </button>
             </div>
           </div>
         )}
       </motion.div>
-    </div>
+    </dialog>
   )
 }

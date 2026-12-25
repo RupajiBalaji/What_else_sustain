@@ -1,3 +1,4 @@
+import { landingActivity } from '../../../src/components/intro/landingConfig.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { FINDER_STRINGS } from '../../../src/modules/finder/strings.js'
@@ -7,7 +8,7 @@ import {
   renderTextWithFigure,
   isMistakePlayable,
 } from '../../../src/modules/finder/helpers.js'
-import { getMistake, loadQuestions } from '../../../src/content/index.js'
+import { getMistake, loadQuestions, getMistakes, loadSim } from '../../../src/content/index.js'
 
 test('finder strings: en, te, hi have 100% key parity', () => {
   const enKeys = Object.keys(FINDER_STRINGS.en).sort()
@@ -55,8 +56,21 @@ test('renderTextWithFigure: formats {{fig}} with sourced/game_estimate/null basi
   assert.equal(none.basisText, null)
 })
 
-test('isMistakePlayable: true only for 3d or mini with existing sim', () => {
+test('isMistakePlayable: true only for 3d or mini with existing sim', async () => {
   assert.equal(isMistakePlayable(getMistake('farm_burning_crop_residue')), true)
-  assert.equal(isMistakePlayable(getMistake('kitchen_food_scraps_bin')), false)
+  assert.equal(getMistakes().length, 10)
+  for (const m of getMistakes()) {
+    assert.equal(isMistakePlayable(m), true, m.id)
+    assert.equal(landingActivity(m).available, true, m.id)
+    if (m.simulation.tier === 'mini') assert.equal((await loadSim(m.simulation.ref)).mistakeId, m.id)
+  }
+  for (const ref of ['missing_sim', 'constructor', '__proto__']) {
+    const missing = { simulation: { tier: 'mini', ref } }
+    assert.equal(landingActivity(missing).available, false)
+    assert.equal(landingActivity(missing).launchTarget, null)
+    assert.equal(isMistakePlayable(missing), false)
+    assert.equal(await loadSim(ref), null)
+  }
+  assert.equal(isMistakePlayable({simulation:{tier:'card', ref:'kitchen_food_scraps_bin'}}), false)
   assert.equal(isMistakePlayable({ simulation: { tier: 'mini', ref: 'missing_sim' } }), false)
 })

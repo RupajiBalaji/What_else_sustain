@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "power_standby" },
+  "simulation": { "tier": "mini", "ref": "power_standby" },
   "sdg": [],
   "editorialPriority": 2,
   "status": "draft"

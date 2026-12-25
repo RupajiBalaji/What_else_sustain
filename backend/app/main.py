@@ -1,9 +1,8 @@
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.middleware.gzip import GZipMiddleware
+from .assets import Bundles, NegotiatedGZip
 from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 
 from .config.settings import settings
 from sqlalchemy.exc import OperationalError, TimeoutError as PoolTimeout
@@ -43,6 +42,10 @@ async def add_security_headers(request: Request, call_next):
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
     response.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    elif response.headers.get("content-type", "").startswith("text/html") or request.url.path == "/sw.js":
+        response.headers["Cache-Control"] = "no-cache"
     return response
 
 # Check 6.2: Restrict CORS to trusted origins, forbid wildcard with credentials
@@ -53,10 +56,10 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=allowed_origins,
     allow_credentials=allow_creds,
-    allow_methods=["GET", "POST", "OPTIONS", "HEAD"],
+    allow_methods=["GET", "POST", "OPTIONS", "HEAD", "DELETE"],
     allow_headers=["*"],
 )
-app.add_middleware(GZipMiddleware, minimum_size=500)
+app.add_middleware(NegotiatedGZip, minimum_size=500)
 
 # API routes mounted with /api prefix
 app.include_router(health_router, prefix="/api")
@@ -74,12 +77,12 @@ if DIST_DIR.exists() and DIST_DIR.is_dir():
     # Mount assets folder if exists
     assets_dir = DIST_DIR / "assets"
     if assets_dir.exists():
-        app.mount("/assets", StaticFiles(directory=str(assets_dir)), name="assets")
+        app.mount("/assets", Bundles(directory=str(assets_dir)), name="assets")
 
     # SPA catch-all fallback with path traversal protection (Check 10.4)
     @app.api_route("/{full_path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def serve_spa(request: Request, full_path: str):
-        if full_path.startswith("api/"):
+        if full_path == "api" or full_path.startswith("api/") or (not is_dev and full_path in {"docs", "redoc", "openapi.json"}):
             return JSONResponse(status_code=404, content={"error": "Not found"})
 
         clean_path = full_path.strip("/")

@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
+import { createContext, useContext, useRef, useState, useEffect, useLayoutEffect, useCallback, useMemo } from 'react'
+import { useThree } from '@react-three/fiber'
 import { Html } from '@react-three/drei'
 import { useGame3D } from '../context/Game3DContext'
 
@@ -19,7 +20,6 @@ const OverlayManagerContext = createContext(null)
 
 export function OverlayManagerProvider({ children }) {
   const registryRef = useRef(new Map())
-  const [, setTick] = useState(0)
 
   const registerOverlay = useCallback((id, entry) => {
     registryRef.current.set(id, entry)
@@ -31,7 +31,12 @@ export function OverlayManagerProvider({ children }) {
 
   // Resolve collisions across all registered world overlays
   const resolveCollisions = useCallback(() => {
-    if (typeof window === 'undefined') return
+    if (typeof window === 'undefined' || document.hidden || !registryRef.current.size) return
+    // Batch all geometry reads before changing any transforms.
+    const entries = Array.from(registryRef.current.values(), entry => ({ entry, rect: entry.getRect() }))
+      .filter(item => item.rect)
+      .sort((a, b) => b.entry.priority - a.entry.priority)
+    if (!entries.length) return
     const winW = window.innerWidth
     const winH = window.innerHeight
     const isMobile = winW < 640
@@ -55,11 +60,6 @@ export function OverlayManagerProvider({ children }) {
     const safeLeft = hasLeftHud ? 325 : 16
     const safeRight = (isChoiceOpen && !isMobile) ? 375 : (isMobile ? 24 : 36)
 
-    // Convert to array and sort descending by priority
-    const entries = Array.from(registryRef.current.values())
-      .filter((e) => e && e.getRect && e.getRect())
-      .sort((a, b) => b.priority - a.priority)
-
     const placedBoxes = []
     let visibleCount = 0
 
@@ -72,6 +72,7 @@ export function OverlayManagerProvider({ children }) {
       '[data-testid="continue-to-report-button"]',
       '[data-testid="what-else-controls"]',
       '[data-testid="director-local-hint"]',
+      '[data-testid="camera-controls-cluster"]',
       '[data-testid="rupee-counter-hud"]'
     ]
     for (const sel of hudSelectors) {
@@ -135,8 +136,7 @@ export function OverlayManagerProvider({ children }) {
     }
 
     for (let i = 0; i < entries.length; i++) {
-      const entry = entries[i]
-      const rawRect = entry.getRect()
+      const { entry, rect: rawRect } = entries[i]
       if (!rawRect || rawRect.width === 0 || rawRect.height === 0) continue
 
       let offsetX = 0
@@ -305,20 +305,22 @@ export function OverlayManagerProvider({ children }) {
       }
       window.__wes_debug.resolveCollisions = resolveCollisions
     }
-    const interval = setInterval(() => {
-      resolveCollisions()
-    }, 40)
-    return () => clearInterval(interval)
+    const interval = setInterval(resolveCollisions, 40)
+    window.addEventListener('resize', resolveCollisions)
+    return () => {
+      clearInterval(interval)
+      window.removeEventListener('resize', resolveCollisions)
+      if (window.__wes_debug?.resolveCollisions === resolveCollisions) {
+        delete window.__wes_debug.resolveCollisions
+        delete window.__wes_debug.getVisibleOverlays
+      }
+    }
   }, [resolveCollisions])
 
+  const manager = useMemo(() => ({ registerOverlay, unregisterOverlay, resolveCollisions }),
+    [registerOverlay, unregisterOverlay, resolveCollisions])
   return (
-    <OverlayManagerContext.Provider
-      value={{
-        registerOverlay,
-        unregisterOverlay,
-        resolveCollisions
-      }}
-    >
+    <OverlayManagerContext.Provider value={manager}>
       {children}
     </OverlayManagerContext.Provider>
   )
@@ -351,8 +353,12 @@ export function ManagedOverlay({
   distanceFactor,
   visible = true
 }) {
-  const { isAnyModalOpen, showSeasonReport, showChoiceWheel, isChoicePanelOpen, isRewinding } = useGame3D()
+  const { isAnyModalOpen, showSeasonReport, showChoiceWheel, isChoicePanelOpen, isRewinding, activeAlternative } = useGame3D()
   const manager = useOverlayManager()
+  // The event target changes when Canvas connects. Keep the DOM root attached
+  // to the same host throughout mounting, camera cuts and overlay removal.
+  const canvas = useThree(state => state.gl.domElement)
+  const portal = useMemo(() => ({ current: canvas.parentNode }), [canvas])
 
   const [offset, setOffset] = useState({ x: 0, y: 0 })
   const offsetRef = useRef({ x: 0, y: 0 })
@@ -366,6 +372,7 @@ export function ManagedOverlay({
   }, [manager])
 
   const handleSetOffset = useCallback((newOffset) => {
+    if (offsetRef.current.x === newOffset.x && offsetRef.current.y === newOffset.y) return
     offsetRef.current = newOffset
     setOffset(newOffset)
   }, [])
@@ -417,15 +424,7 @@ export function ManagedOverlay({
     return () => {
       manager.unregisterOverlay(id)
     }
-  }, [manager, id, numericPriority])
-
-  // Update layout on resize / scroll
-  useEffect(() => {
-    if (!manager) return
-    const handleResize = () => manager.resolveCollisions()
-    window.addEventListener('resize', handleResize)
-    return () => window.removeEventListener('resize', handleResize)
-  }, [manager])
+  }, [manager, id, numericPriority, handleSetOffset])
 
   // Hide straw decision labels, soil cutaway plaque, village sign, and air station card while choice panel is open
   const isHiddenByChoicePanel = (showChoiceWheel || isChoicePanelOpen) && (
@@ -438,6 +437,8 @@ export function ManagedOverlay({
   )
 
   // Hide completely while ANY modal, season report, rewind effect, or ?hideUi=1 is active
+  if (activeAlternative && (id === 'village_sign' || id === 'village_air_station' || id === 'soil_cutaway_plaque' ||
+      id === 'farm_balance_tag' || id?.startsWith('straw_'))) return null
   if (isRewinding || isAnyModalOpen || showSeasonReport || !visible) {
     return null
   }
@@ -450,7 +451,7 @@ export function ManagedOverlay({
     if (id === 'village_sign') {
       return (
         <group position={position}>
-          <Html center={center} style={{ display: 'none', pointerEvents: 'none', visibility: 'hidden' }}>
+          <Html portal={portal} center={center} style={{ display: 'none', pointerEvents: 'none', visibility: 'hidden' }}>
             <div
               ref={setContainerRef}
               data-overlay-id={id}
@@ -482,6 +483,7 @@ export function ManagedOverlay({
   return (
     <group position={position}>
       <Html
+        portal={portal}
         center={center}
         distanceFactor={distanceFactor}
         zIndexRange={zIndexRange}

@@ -1,4 +1,9 @@
-import React, { useState } from 'react'
+import FarmDialog from '../../components/FarmDialog'
+import { farmText } from './farmText'
+import { useLanguage } from '../../context/LanguageContext'
+import { displayName } from '../../components/intro/entryText'
+import { labelFor } from './labels'
+import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { safeStorage } from '../../utils/safeStorage'
 
@@ -16,9 +21,11 @@ const CROPS = [
 ]
 
 export default function YourFarmModal({ initialProfile, onSave, onClose, isSettings = false }) {
+  const { language, t } = useLanguage()
+  const label = labelFor(language)
   const [state, setState] = useState(initialProfile?.state || 'Punjab')
-  const [crop, setCrop] = useState(initialProfile?.crop || 'paddy')
-  const [acres, setAcres] = useState(initialProfile?.acres || 5)
+  const [crop, setCrop] = useState(initialProfile?.crop?.toLowerCase().startsWith('wheat') ? 'wheat' : 'paddy')
+  const [acres, setAcres] = useState(Math.min(20, Number(initialProfile?.acres) || 5))
 
   const strawTons = (acres * 2.5).toFixed(1)
 
@@ -77,14 +84,14 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-          <h2 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#81C784', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>🚜</span>
-            <span>Your Farm Profile</span>
+          <h2 id="farm-profile-heading" style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#efb459', display: 'flex', alignItems: 'center', gap: '8px' }}>
+
+            <span>{label('Your Farm Profile')}</span>
           </h2>
           {isSettings && onClose && (
             <button
               type="button"
-              onClick={onClose}
+              aria-label={label("Close")} onClick={onClose}
               style={{
                 background: 'none',
                 border: 'none',
@@ -100,14 +107,14 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
         </div>
 
         <p style={{ margin: 0, fontSize: '0.84rem', color: '#90A4AE', lineHeight: 1.4 }}>
-          Personalise your farm region, crop type, and field scale. The simulation and AI director adapt local economics to your field.
+          {label('Choose a state, crop and field size.')}
         </p>
 
         {/* State Selector */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#CFD8DC' }}>State / Region</label>
+          <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#CFD8DC' }}>{label('State / Region')}</label>
           <select
-            data-testid="your-farm-state-select"
+            data-testid="your-farm-state-select" aria-label={label("State / Region")}
             value={state}
             onChange={(e) => setState(e.target.value)}
             style={{
@@ -124,7 +131,7 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
           >
             {STATES.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.label}
+                {displayName(s.id,language)}
               </option>
             ))}
           </select>
@@ -132,28 +139,28 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
 
         {/* Crop Selector */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#CFD8DC' }}>Harvested Crop</label>
+          <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#CFD8DC' }}>{label('Harvested Crop')}</label>
           <div style={{ display: 'flex', gap: '10px' }}>
             {CROPS.map((c) => (
               <button
                 key={c.id}
                 type="button"
-                data-testid={`crop-select-${c.id}`}
+                aria-pressed={crop === c.id} data-testid={`crop-select-${c.id}`}
                 onClick={() => setCrop(c.id)}
                 style={{
                   flex: 1,
                   padding: '9px 12px',
                   borderRadius: '8px',
-                  backgroundColor: crop === c.id ? '#2E7D32' : '#1C2630',
+                  backgroundColor: crop === c.id ? '#62461d' : '#1C2630',
                   color: '#FFFFFF',
-                  border: crop === c.id ? '1.5px solid #81C784' : '1px solid rgba(255, 255, 255, 0.15)',
+                  border: crop === c.id ? '1.5px solid #efb459' : '1px solid rgba(255, 255, 255, 0.15)',
                   fontSize: '0.86rem',
                   fontWeight: 700,
                   cursor: 'pointer',
                   transition: 'background-color 0.2s'
                 }}
               >
-                {c.label}
+                {displayName(c.label,language)}
               </button>
             ))}
           </div>
@@ -162,14 +169,14 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
         {/* Acres Stepper / Slider */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#CFD8DC' }}>Cultivated Area</label>
+            <label style={{ fontSize: '0.82rem', fontWeight: 700, color: '#CFD8DC' }}>{label('Cultivated Area')}</label>
             <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#FFB74D' }}>
-              {acres} Acres <span style={{ fontSize: '0.76rem', color: '#B0BEC5' }}>(~{strawTons} t straw)</span>
+              {acres} {t('modechoice.acresLabel')}
             </span>
           </div>
           <input
             type="range"
-            data-testid="your-farm-acres-slider"
+            data-testid="your-farm-acres-slider" aria-label={label("Cultivated Area")}
             min="1"
             max="20"
             step="1"
@@ -177,14 +184,14 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
             onChange={(e) => setAcres(Number(e.target.value))}
             style={{
               width: '100%',
-              accentColor: '#4CAF50',
+              accentColor: '#efb459',
               cursor: 'pointer'
             }}
           />
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.72rem', color: '#78909C' }}>
-            <span>1 Acre</span>
-            <span>10 Acres</span>
-            <span>20 Acres</span>
+            <span>1 {t('modechoice.acresLabel')}</span>
+            <span>10 {t('modechoice.acresLabel')}</span>
+            <span>20 {t('modechoice.acresLabel')}</span>
           </div>
         </div>
 
@@ -200,7 +207,7 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
             lineHeight: 1.35
           }}
         >
-          <span>🌱 Figures use the nearest sourced region and are labelled (Source: NPMCR / ICAR).</span>
+          <span>{farmText[language].model}</span>
         </div>
 
         {/* Actions */}
@@ -220,7 +227,7 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
               cursor: 'pointer'
             }}
           >
-            Use defaults
+            {label('Use defaults')}
           </button>
           <button
             type="button"
@@ -230,22 +237,29 @@ export default function YourFarmModal({ initialProfile, onSave, onClose, isSetti
               flex: 1,
               padding: '10px 16px',
               borderRadius: '8px',
-              backgroundColor: '#2E7D32',
-              color: '#FFFFFF',
-              border: '1.5px solid #4CAF50',
+              backgroundColor: '#efb459',
+              color: '#111820',
+              border: '1.5px solid #efb459',
               fontSize: '0.92rem',
               fontWeight: 800,
               cursor: 'pointer',
               boxShadow: '0 4px 12px rgba(46, 125, 50, 0.4)'
             }}
           >
-            {isSettings ? 'Save Profile' : 'Confirm Farm & Play'}
+            {label(isSettings ? 'Save Profile' : 'Confirm Farm & Play')}
           </button>
         </div>
       </div>
     </div>
   )
 
+  if (isSettings) {
+    return (
+      <FarmDialog className="farm-profile-editor" aria-labelledby="farm-profile-heading" onClose={onClose}>
+        {modalContent}
+      </FarmDialog>
+    )
+  }
   if (typeof document !== 'undefined') {
     return createPortal(modalContent, document.body)
   }

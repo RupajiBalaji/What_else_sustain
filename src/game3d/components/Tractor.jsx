@@ -2,12 +2,7 @@ import React from 'react'
 import { useGame3D } from '../context/Game3DContext'
 import ModelWithFallback from '../assets/ModelLoader'
 
-export const TRACTOR_COLLIDER = {
-  minX: 6.5,
-  maxX: 10.5,
-  minZ: 12.5,
-  maxZ: 16.5
-}
+export { TRACTOR as TRACTOR_COLLIDER } from '../world/farmObstacles'
 
 /**
  * Procedural Tractor Fallback

@@ -7,6 +7,9 @@
 export const QUALITY_TIERS = {
   low: {
     tier: 'low',
+    groundSegments: 48,
+    hillSegments: 32,
+    canalSegments: [6, 28],
     label: 'Low',
     shadows: false,
     shadowMapSize: 0,
@@ -30,6 +33,9 @@ export const QUALITY_TIERS = {
   },
   medium: {
     tier: 'medium',
+    groundSegments: 64,
+    hillSegments: 48,
+    canalSegments: [14, 82],
     label: 'Medium',
     shadows: false,
     shadowMapSize: 0,
@@ -53,9 +59,12 @@ export const QUALITY_TIERS = {
   },
   high: {
     tier: 'high',
+    groundSegments: 96,
+    hillSegments: 64,
+    canalSegments: [24, 128],
     label: 'High',
     shadows: true,
-    shadowMapSize: 512,
+    shadowMapSize: 1024,
     maxPixelRatio: 1.5,
     // Particle caps
     fireParticles: 76,

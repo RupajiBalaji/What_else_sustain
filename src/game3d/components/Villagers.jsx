@@ -1,18 +1,20 @@
-import React, { useRef, useState } from 'react'
+import { villageReaction } from '../config/seasonLife'
+import { nearPlume } from '../world/burnEffects'
+import { useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import { ManagedOverlay } from '../ui/OverlayManager'
-import ModelWithFallback from '../assets/ModelLoader'
+import { useCharacter } from '../assets/useCharacter'
 import { audioManager } from '../audio/AudioManager'
 
 const VILLAGERS_DATA = [
   { id: 'v1', assetId: 'villager_1', x: -6, z: 42, rot: 0.1, kurtaColor: '#FFCC80', dhotiColor: '#FFFFFF' },
-  { id: 'v2', assetId: 'villager_2', x: 2, z: 44, rot: -0.3, kurtaColor: '#90CAF9', dhotiColor: '#ECEFF1' },
-  { id: 'v3', assetId: 'villager_1', x: 12, z: 43, rot: 0.4, kurtaColor: '#A5D6A7', dhotiColor: '#FAFAFA' },
+  { id: 'v2', assetId: 'villager_2', x: -2, z: 39, rot: -0.3, kurtaColor: '#90CAF9', dhotiColor: '#ECEFF1' },
+  { id: 'v3', assetId: 'villager_1', x: 12, z: 40, rot: 0.4, kurtaColor: '#A5D6A7', dhotiColor: '#FAFAFA' },
   { id: 'v4', assetId: 'villager_2', x: -14, z: 48, rot: 0.2, kurtaColor: '#FFE082', dhotiColor: '#ECEFF1' },
-  { id: 'v5', assetId: 'villager_1', x: 7, z: 49, rot: -0.2, kurtaColor: '#CE93D8', dhotiColor: '#FFFFFF' },
-  { id: 'v6', assetId: 'villager_2', x: 18, z: 46, rot: 0.15, kurtaColor: '#EF9A9A', dhotiColor: '#FAFAFA' }
+  { id: 'v5', assetId: 'villager_1', x: 6, z: 43, rot: -0.2, kurtaColor: '#CE93D8', dhotiColor: '#FFFFFF' },
+  { id: 'v6', assetId: 'villager_2', x: 18, z: 40, rot: 0.15, kurtaColor: '#EF9A9A', dhotiColor: '#FAFAFA' }
 ]
 
 // Reusable static geometries for procedural villager fallback
@@ -122,26 +124,32 @@ function ProceduralVillager({ data, isCoughing, isWaving, isHigh }) {
   )
 }
 
-function SingleVillager({ data, isCoughing, showCoughChip, isWaving, showWaveChip, qualityConfig }) {
+function SingleVillager({ data, speaking, reducedMotion, isCoughing, showCoughChip, isWaving, showWaveChip, qualityConfig }) {
   const isHigh = qualityConfig.shadows
   const currentAnim = isCoughing ? 'cough' : isWaving ? 'wave' : 'idle'
 
+  const body = useRef(null)
+  const actor = useCharacter(data.assetId, isHigh)
+  const elapsed = useRef(0)
+  useFrame(({ camera }, dt) => {
+    if (body.current) {
+      const angle = speaking ? Math.atan2(-data.x, 12 - data.z) : data.rot
+      body.current.rotation.y = reducedMotion ? angle : THREE.MathUtils.damp(body.current.rotation.y, angle, 6, dt)
+    }
+    if (!actor) return
+    elapsed.current += dt
+    const distance = Math.hypot(camera.position.x - data.x, camera.position.z - data.z)
+    if (distance > 28 && elapsed.current < 1 / 12) return
+    actor.update(currentAnim, elapsed.current, 1 + data.x * .005)
+    elapsed.current = 0
+  })
+
   return (
-    <group position={[data.x, 0, data.z]} rotation={[0, data.rot, 0]}>
+    <group ref={body} name={"Resident-" + data.id} position={[data.x, 0, data.z]}>
       {/* 3D Villager Model with Procedural Fallback */}
-      <ModelWithFallback
-        assetId={data.assetId}
-        fallback={(props) => (
-          <ProceduralVillager
-            data={data}
-            isCoughing={isCoughing}
-            isWaving={isWaving}
-            isHigh={isHigh}
-            {...props}
-          />
-        )}
-        currentAnimation={currentAnim}
-      />
+      {actor
+        ? <primitive object={actor.scene} dispose={null} />
+        : <ProceduralVillager data={data} isCoughing={isCoughing} isWaving={isWaving} isHigh={isHigh} />}
 
       {/* World-space Cough speech bubble (at most 2 rotating inside safe area) */}
       {showCoughChip && (
@@ -209,69 +217,56 @@ function SingleVillager({ data, isCoughing, showCoughChip, isWaving, showWaveChi
 }
 
 export default function Villagers() {
-  const { burnState, burnProgress, activeAlternative, qualityConfig, persistentState, isWatchingVillage } = useGame3D()
-  const lastCoughAudioRef = useRef(0)
+  const { burnState, activeAlternative, qualityConfig, persistentState, selectedChoiceId,
+    farmConfig, crmSubsidyMode, reducedMotion, hasMadeChoice } = useGame3D()
+  const speaking = selectedChoiceId && !hasMadeChoice
+    ? villageReaction(persistentState, selectedChoiceId, farmConfig, crmSubsidyMode).speaker : -1
+  const lastCoughAudioRef = useRef(-Infinity)
+  const nextSample = useRef(0)
+  const lastMask = useRef(0)
+  const lastSeen = useRef(VILLAGERS_DATA.map(() => -Infinity))
+  const [mask, setMask] = useState(0)
+  const [rotation, setRotation] = useState(0)
+  const smoky = !activeAlternative && (burnState === 'burning' || burnState === 'consequence')
+  const wave = speaking < 0 && (Boolean(activeAlternative) || (persistentState?.villageHealth >= 78 && burnState === 'idle'))
 
-  const villageHealth = persistentState?.villageHealth ?? 75
-
-  // Coughing triggers strictly when the smoke plume reaches the village
-  // (burnProgress >= 0.22, during consequence, or during "Watch the village")
-  const isCoughing =
-    !activeAlternative &&
-    (isWatchingVillage ||
-      burnState === 'consequence' ||
-      (burnState === 'burning' && (burnProgress || 0) >= 0.22) ||
-      (villageHealth < 45 && burnState !== 'lighting' && burnState !== 'burning'))
-
-  const [coughRotationIndex, setCoughRotationIndex] = useState(0)
-  const [waveRotationIndex, setWaveRotationIndex] = useState(0)
-
-  // Waving triggers on sustainable choices OR high village health
-  const isWaving =
-    Boolean(activeAlternative) || (villageHealth >= 78 && burnState === 'idle')
-
-  // Play audio cough cue during the smoke plume arrival & rotate at most 1 cough/wave chip
-  useFrame(({ clock }) => {
-    const now = clock.getElapsedTime()
-    if (isCoughing) {
-      if (now - lastCoughAudioRef.current > 3.6) {
-        lastCoughAudioRef.current = now
-        audioManager.playCoughSound()
+  useFrame(({ clock, scene }) => {
+    const now = clock.elapsedTime
+    if (!smoky && lastMask.current === 0 && !wave) return
+    if (now < nextSample.current && (smoky || wave)) return
+    nextSample.current = now + .2
+    const smoke = smoky && scene.getObjectByName('VillagePlume')
+    let current = 0
+    for (let i = 0; i < VILLAGERS_DATA.length; i++) {
+      if (!smoky) lastSeen.current[i] = -Infinity
+      else if (smoke && nearPlume(VILLAGERS_DATA[i], smoke.instanceMatrix.array, smoke.count)) {
+        lastSeen.current[i] = now
       }
-      const rot = Math.floor(now / 2.4) % VILLAGERS_DATA.length
-      if (rot !== coughRotationIndex) {
-        setCoughRotationIndex(rot)
-      }
-    } else if (isWaving) {
-      const wRot = Math.floor(now / 2.6) % VILLAGERS_DATA.length
-      if (wRot !== waveRotationIndex) {
-        setWaveRotationIndex(wRot)
-      }
+      // Keep the gesture smooth between individual smoke particles.
+      if (now - lastSeen.current[i] < 1.3) current |= 1 << i
     }
+    if (current !== lastMask.current) {
+      lastMask.current = current
+      setMask(current)
+    }
+    if (current && now - lastCoughAudioRef.current > 3.6) {
+      lastCoughAudioRef.current = now
+      audioManager.playCoughSound()
+    }
+    const index = Math.floor(now / 2.5) % VILLAGERS_DATA.length
+    if ((current || wave) && index !== rotation) setRotation(index)
   })
 
+  const exposed = VILLAGERS_DATA.filter((_, i) => smoky && (mask & (1 << i)))
+  const speaker = exposed.length ? exposed[rotation % exposed.length] : null
   return (
     <group name="VillagersGroup">
-      {VILLAGERS_DATA.map((v, idx) => {
-        // Keep at most 1 cough chip active to guarantee max 2 world cards alongside village air station
-        const showChip = isCoughing && (
-          isWatchingVillage
-            ? (coughRotationIndex % 2 === 0 ? idx === 2 : idx === 5)
-            : idx === coughRotationIndex
-        )
-        const showWaveChip = isWaving && !isCoughing && idx === waveRotationIndex
-        return (
-          <SingleVillager
-            key={v.id}
-            data={v}
-            isCoughing={isCoughing}
-            showCoughChip={showChip}
-            isWaving={isWaving}
-            showWaveChip={showWaveChip}
-            qualityConfig={qualityConfig}
-          />
-        )
-      })}
+      {VILLAGERS_DATA.map((v, i) => (
+        <SingleVillager key={v.id} data={v} qualityConfig={qualityConfig}
+          isCoughing={smoky && Boolean(mask & (1 << i))} showCoughChip={v === speaker}
+          speaking={speaking === i} reducedMotion={reducedMotion}
+          isWaving={wave || (speaking === i && !reducedMotion)} showWaveChip={wave && i === rotation} />
+      ))}
     </group>
   )
 }

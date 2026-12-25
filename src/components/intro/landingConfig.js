@@ -1,7 +1,7 @@
 /**
  * Single source of truth for the Landing Page (derived from src/content/index.js in A3-4).
  */
-import { getMistakes, getSim } from '../../content/index.js'
+import { getMistakes, hasSim } from '../../content/index.js'
 
 export const PATHS = [
   {
@@ -42,9 +42,9 @@ export const AREAS = [
   { id: 'farm', labelKey: 'landing.areaFarm' },
 ]
 
-export const PLANNED_MISTAKES = getMistakes().map((m) => {
+export function landingActivity(m) {
   const tier = m.simulation?.tier
-  const available = tier === '3d' || (tier === 'mini' && Boolean(getSim(m.simulation?.ref)))
+  const available = tier === '3d' || (tier === 'mini' && Boolean(hasSim(m.simulation?.ref)))
   return {
     id: m.id,
     area: m.area,
@@ -53,7 +53,9 @@ export const PLANNED_MISTAKES = getMistakes().map((m) => {
     available,
     launchTarget: available ? m.simulation?.ref || null : null,
   }
-})
+}
+
+export const PLANNED_MISTAKES = getMistakes().map(landingActivity)
 
 export const HERO_SCREENSHOTS = [
   {

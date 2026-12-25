@@ -1,160 +1,110 @@
-import React, { useState } from 'react'
-import { clearUserProfile, getOrCreateSessionId } from '../utils/profileStorage'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { useLanguage } from '../context/LanguageContext'
+import { safeStorage } from '../utils/safeStorage'
+import { clearDrafts } from '../app/navigation'
+import './privacy.css'
+
+const notices = {
+  en: {
+    title: 'Privacy and session data',
+    profile: 'This browser saves your profile. Depending on your role, the server may receive your role, age group, place type, state, crop, farm size, class code and nickname. The form omits the nickname for players under 13.',
+    play: 'A session ID links your choices, rewinds and quiz results. Teachers can see class results. Google Gemini may receive advisor questions, farm settings, season and recent game choices. Leave personal details out of questions and nicknames.',
+    scope: 'Deletion requests removal of this session’s profile, events and quiz attempts on the server. It resets the profile, class code and farm setup here even when offline. Other saved game progress remains.',
+    remove: 'Delete session data', confirm: 'Confirm deletion and reset', close: 'Close',
+    busy: 'Deleting…', done: 'Server deletion confirmed.', local: 'Local profile reset.',
+    failed: 'Server deletion unconfirmed. Your session ID was kept for retry.',
+    missing: 'No session ID found. No server request sent.', blocked: 'Local reset could not be verified.', retry: 'Retry server deletion'
+  },
+  hi: {
+    title: 'गोपनीयता और सत्र का डेटा',
+    profile: 'प्रोफ़ाइल इस ब्राउज़र में रहती है। आपकी भूमिका के अनुसार भूमिका, आयु वर्ग, जगह का प्रकार, राज्य, फसल, खेत का आकार, कक्षा कोड और उपनाम सर्वर पर भेजे जा सकते हैं। 13 वर्ष से कम उम्र के लिए फ़ॉर्म उपनाम नहीं पूछता।',
+    play: 'सत्र आईडी आपके विकल्प, दोबारा प्रयास और प्रश्नों के नतीजे जोड़ती है। शिक्षक कक्षा के नतीजे देख सकते हैं। सलाहकार के सवाल सर्वर पर जा सकते हैं। सवाल या उपनाम में निजी जानकारी न दें। Google Gemini को सवाल, खेत की सेटिंग, मौसम और हाल के खेल के फैसले भेजे जा सकते हैं।',
+    scope: 'इस सत्र की प्रोफ़ाइल, गतिविधियाँ और प्रश्नों के प्रयास सर्वर से हटाने का अनुरोध जाएगा। ऑफ़लाइन भी इस ब्राउज़र की प्रोफ़ाइल, कक्षा कोड और खेत की सेटिंग हटेंगी। खेल की बाकी प्रगति रहेगी।',
+    remove: 'सत्र का डेटा हटाएँ', confirm: 'हटाने और रीसेट की पुष्टि करें', close: 'बंद करें',
+    busy: 'हटाया जा रहा है…', done: 'सर्वर ने हटाने की पुष्टि की।', local: 'स्थानीय प्रोफ़ाइल हट गई।',
+    failed: 'सर्वर से पुष्टि नहीं मिली। फिर कोशिश करने के लिए सत्र आईडी रखी गई है।',
+    missing: 'सत्र आईडी नहीं मिली। सर्वर को अनुरोध नहीं भेजा।', blocked: 'स्थानीय रीसेट की पुष्टि नहीं हुई।', retry: 'सर्वर पर फिर कोशिश करें'
+  },
+  te: {
+    title: 'గోప్యత మరియు సెషన్ వివరాలు',
+    profile: 'మీ ప్రొఫైల్ ఈ బ్రౌజర్‌లో ఉంటుంది. మీ పాత్రను బట్టి పాత్ర, వయసు వర్గం, ప్రాంతం రకం, రాష్ట్రం, పంట, పొలం విస్తీర్ణం, తరగతి కోడ్, మారుపేరు సర్వర్‌కు వెళ్లవచ్చు. 13 ఏళ్లలోపు వారికి ఫారంలో మారుపేరు అడగము.',
+    play: 'మీ ఎంపికలు, మళ్లీ చేసిన ప్రయత్నాలు, ప్రశ్నల ఫలితాలు సెషన్ ఐడీతో అనుసంధానమవుతాయి. ఉపాధ్యాయులు తరగతి ఫలితాలు చూడగలరు. సలహాదారుకు అడిగే ప్రశ్నలు సర్వర్‌కు వెళ్లవచ్చు. ప్రశ్నల్లో, మారుపేరులో వ్యక్తిగత వివరాలు ఇవ్వకండి. ప్రశ్నలు, పొలం సెట్టింగ్‌లు, సీజన్, ఆటలో ఇటీవలి నిర్ణయాలు Google Geminiకి పంపవచ్చు.',
+    scope: 'ఈ సెషన్ ప్రొఫైల్, కార్యకలాపాలు, ప్రశ్నల ప్రయత్నాలను తొలగించమని సర్వర్‌కు అభ్యర్థన వెళ్తుంది. ఆఫ్‌లైన్‌లో కూడా ఈ బ్రౌజర్‌లో ప్రొఫైల్, తరగతి కోడ్, పొలం సెట్టింగులు తొలగుతాయి. ఆటలో మిగతా పురోగతి ఉంటుంది.',
+    remove: 'సెషన్ డేటా తొలగించండి', confirm: 'తొలగింపు, రీసెట్ నిర్ధారించండి', close: 'మూసివేయండి',
+    busy: 'తొలగిస్తున్నాం…', done: 'తొలగింపును సర్వర్ నిర్ధారించింది.', local: 'స్థానిక ప్రొఫైల్ తొలగింది.',
+    failed: 'సర్వర్ నిర్ధారణ రాలేదు. మళ్లీ ప్రయత్నించడానికి సెషన్ ఐడీ ఉంచాం.',
+    missing: 'సెషన్ ఐడీ లేదు. సర్వర్‌కు అభ్యర్థన పంపలేదు.', blocked: 'స్థానిక రీసెట్ నిర్ధారణ కాలేదు.', retry: 'సర్వర్‌లో మళ్లీ ప్రయత్నించండి'
+  }
+}
 
 export function PrivacyModal({ onClose }) {
-  const [deleted, setDeleted] = useState(false)
-  const [deleting, setDeleting] = useState(false)
+  const { language } = useLanguage()
+  const copy = notices[language]
+  const dialog = useRef(null)
+  const [status, setStatus] = useState('remove')
+  const [reset, setReset] = useState(null)
+  useLayoutEffect(() => {
+    const el = dialog.current
+    el.showModal()
+    return () => el.close()
+  }, [])
 
-  const handleDeleteMyData = async () => {
-    setDeleting(true)
-    const sid = getOrCreateSessionId()
-    try {
-      await fetch(`/api/sessions/${encodeURIComponent(sid)}`, { method: 'DELETE' })
-    } catch {
-      // Safe offline fallback
-    }
-    try {
-      clearUserProfile()
-      localStorage.removeItem('wes_session_id')
-      localStorage.removeItem('wes_student_class_code')
-      localStorage.removeItem('wes_farm_config')
-    } catch {
-      // Safe fallback
-    }
-    setDeleting(false)
-    setDeleted(true)
+  const close = () => {
+    if (status === 'busy') return
+    if (reset) window.location.replace('/')
+    else onClose()
   }
+
+  async function remove() {
+    if (status === 'remove') return setStatus('confirm')
+    setStatus('busy')
+    const sid = safeStorage.getItem('wes_session_id')
+    let result = 'missing'
+    if (sid) {
+      result = 'failed'
+      const controller = new AbortController()
+      const timer = setTimeout(() => controller.abort(), 10000)
+      try {
+        const response = await fetch('/api/sessions/' + encodeURIComponent(sid), {
+          method: 'DELETE', signal: controller.signal
+        })
+        if (response.ok && (await response.json()).status === 'deleted') result = 'done'
+      } catch {
+        // Keep the ID available if offline or the server response was incomplete.
+      } finally {
+        clearTimeout(timer)
+      }
+    }
+    const keys = ['wes_user_profile', 'wes_student_class_code', 'wes_farm_config']
+    if (result === 'done') keys.push('wes_session_id')
+    keys.forEach(key => safeStorage.removeItem(key))
+    clearDrafts()
+    try {
+      setReset(keys.every(key => localStorage.getItem(key) === null) ? 'local' : 'blocked')
+    } catch {
+      setReset('blocked')
+    }
+    setStatus(result)
+  }
+
   return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.75)',
-        backdropFilter: 'blur(8px)',
-        zIndex: 1000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-        fontFamily: 'system-ui, -apple-system, sans-serif'
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: '16px',
-          maxWidth: '520px',
-          width: '100%',
-          maxHeight: '85vh',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.4)',
-          overflow: 'hidden'
-        }}
-      >
-        <div
-          style={{
-            padding: '16px 20px',
-            backgroundColor: '#16382B',
-            color: '#FFFFFF',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 900, fontSize: '1.05rem' }}>
-            <span>🔒</span>
-            <span>Privacy & Student Transparency</span>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Close"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#FFFFFF',
-              fontSize: '1.2rem',
-              cursor: 'pointer'
-            }}
-          >
-            ✕
+    <dialog className="wes-privacy" ref={dialog} aria-labelledby="privacy-title"
+      onCancel={e => { e.preventDefault(); close() }}>
+      <h2 id="privacy-title">{copy.title}</h2>
+      <p>{copy.profile}</p>
+      <p>{copy.play}</p>
+      <p>{copy.scope}</p>
+      <div role="status">{reset && <strong>{copy[reset]} {copy[status]}</strong>}</div>
+      <footer>
+        <button type="button" disabled={status === 'busy'} onClick={close}>{copy.close}</button>
+        {!['done','missing'].includes(status) && (
+          <button type="button" data-testid="privacy-delete-data-button" disabled={status === 'busy'} onClick={remove}>
+            {copy[status === 'failed' ? 'retry' : status]}
           </button>
-        </div>
-
-        <div style={{ padding: '20px', overflowY: 'auto', fontSize: '0.85rem', color: '#3E2723', lineHeight: 1.5 }}>
-          <h4 style={{ margin: '0 0 6px 0', color: '#2E7D32', fontSize: '0.95rem' }}>
-            1. Zero Personal Data Collected
-          </h4>
-          <p style={{ margin: '0 0 14px 0' }}>
-            <strong>What Else Sustain</strong> is an educational simulation. We do not collect names, email addresses, phone numbers, IP addresses, or permanent device identifiers.
-          </p>
-
-          <h4 style={{ margin: '0 0 6px 0', color: '#2E7D32', fontSize: '0.95rem' }}>
-            2. What Is Collected
-          </h4>
-          <p style={{ margin: '0 0 14px 0' }}>
-            We store only anonymous session fields: your selected role (Farmer, Student, or Citizen), age band, optional state/crop/acres or place type, optional class code, a one-way hashed nickname (never stored or sent for Under-13 users), gameplay events (choices, rewinds, comparisons, season completion), and pre/post quiz scores linked to a random session ID (<code>wes_...</code>).
-          </p>
-
-          <h4 style={{ margin: '0 0 6px 0', color: '#2E7D32', fontSize: '0.95rem' }}>
-            3. Minors & Student Protection (COPPA & DPDP Act)
-          </h4>
-          <p style={{ margin: '0 0 14px 0' }}>
-            Because students under 18 play this game, we adhere strictly to child data protection guidelines (COPPA and India’s DPDP Act). No advertising pixels, tracking cookies, or profiling tools are installed or loaded.
-          </p>
-
-          <h4 style={{ margin: '0 0 6px 0', color: '#2E7D32', fontSize: '0.95rem' }}>
-            4. AI Model Usage
-          </h4>
-          <p style={{ margin: '0 0 14px 0' }}>
-            When asking sustainability questions in the AI Advisor, prompts are processed anonymously through server-side APIs without user account attachment.
-          </p>
-
-          <h4 style={{ margin: '0 0 6px 0', color: '#2E7D32', fontSize: '0.95rem' }}>
-            5. Contact & Questions
-          </h4>
-          <p style={{ margin: 0 }}>
-            Questions regarding simulation data or classroom use can be directed to the repository administrator via GitHub.
-          </p>
-        </div>
-
-        <div style={{ padding: '12px 20px', backgroundColor: '#F5F5F5', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            data-testid="privacy-delete-data-button"
-            onClick={handleDeleteMyData}
-            disabled={deleting || deleted}
-            style={{
-              padding: '8px 14px',
-              backgroundColor: deleted ? '#E8F5E9' : '#FFFFFF',
-              color: deleted ? '#2E7D32' : '#B71C1C',
-              border: `1px solid ${deleted ? '#81C784' : '#E57373'}`,
-              borderRadius: '8px',
-              fontWeight: 700,
-              fontSize: '0.82rem',
-              cursor: deleted ? 'default' : 'pointer'
-            }}
-          >
-            {deleted ? 'Session data deleted' : deleting ? 'Deleting...' : 'Delete my data'}
-          </button>
-          <button
-            onClick={onClose}
-            style={{
-              padding: '8px 18px',
-              backgroundColor: '#2E7D32',
-              color: '#FFFFFF',
-              border: 'none',
-              borderRadius: '8px',
-              fontWeight: 800,
-              fontSize: '0.85rem',
-              cursor: 'pointer'
-            }}
-          >
-            I Understand
-          </button>
-        </div>
-      </div>
-    </div>
+        )}
+      </footer>
+    </dialog>
   )
 }
+
 export default PrivacyModal

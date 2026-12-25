@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "waste_burning_leaves_garbage" },
+  "simulation": { "tier": "mini", "ref": "waste_burning_leaves_garbage" },
   "sdg": [],
   "editorialPriority": 1,
   "status": "draft"

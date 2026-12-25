@@ -2,12 +2,7 @@ import React from 'react'
 import { useGame3D } from '../context/Game3DContext'
 import ModelWithFallback from '../assets/ModelLoader'
 
-export const FARMHOUSE_COLLIDER = {
-  minX: 12.5,
-  maxX: 23.5,
-  minZ: -16.5,
-  maxZ: -7.5
-}
+export { FARMHOUSE as FARMHOUSE_COLLIDER } from '../world/farmObstacles'
 
 /**
  * Procedural Farmhouse Fallback

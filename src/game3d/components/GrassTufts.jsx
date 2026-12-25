@@ -1,4 +1,4 @@
-import React, { useMemo, useLayoutEffect, useRef } from 'react'
+import React, { useMemo, useEffect, useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
@@ -153,7 +153,7 @@ const GRASS_PATCH_GEO = new THREE.CircleGeometry(1, 7)
 GRASS_PATCH_GEO.dispose = () => {}
 
 export default function GrassTufts() {
-  const { qualityConfig, isFieldBurnt, windState } = useGame3D()
+  const { qualityConfig, isFieldBurnt, windState, playerPositionRef, reducedMotion } = useGame3D()
   const tuftsRef = useRef(null)
   const patchRef = useRef(null)
   const shaderRef = useRef(null)
@@ -171,11 +171,13 @@ export default function GrassTufts() {
     })
 
     mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uFarmer = { value: new THREE.Vector2(1000, 1000) }
       shader.uniforms.uWindTime = { value: 0 }
       shader.uniforms.uWindDir = { value: new THREE.Vector2(0.5, 0.8) }
       shader.uniforms.uWindSpeed = { value: 3.8 }
 
       shader.vertexShader = `
+        uniform vec2 uFarmer;
         uniform float uWindTime;
         uniform vec2 uWindDir;
         uniform float uWindSpeed;
@@ -188,8 +190,18 @@ export default function GrassTufts() {
         vec4 wPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
         float wave = sin((wPos.x * uWindDir.x + wPos.z * uWindDir.y) * 0.5 - uWindTime * (uWindSpeed * 0.9 + 1.4));
         float h = max(0.0, position.y);
-        transformed.x += uWindDir.x * wave * h * 0.18;
-        transformed.z += uWindDir.y * wave * h * 0.18;
+        vec2 breeze = vec2(dot(uWindDir, normalize(instanceMatrix[0].xz)),
+                           dot(uWindDir, normalize(instanceMatrix[2].xz)));
+        transformed.xz += breeze * wave * h * 0.18;
+        // Keep roots anchored. Convert horizontal displacement to tuft-local axes.
+        vec2 away = instanceMatrix[3].xz - uFarmer;
+        float dist = length(away);
+        float pressure = 1.0 - smoothstep(0.12, 0.92, dist);
+        vec2 direction = away / max(0.001, dist);
+        vec2 localDir = vec2(dot(direction, normalize(instanceMatrix[0].xz)),
+                             dot(direction, normalize(instanceMatrix[2].xz)));
+        transformed.xz += localDir * (pressure * h * 0.78);
+        transformed.y -= pressure * h * 0.64;
         `
       )
       shaderRef.current = shader
@@ -197,6 +209,8 @@ export default function GrassTufts() {
 
     return mat
   }, [isFieldBurnt])
+
+  useEffect(() => () => tuftMaterial.dispose(), [tuftMaterial])
 
   useLayoutEffect(() => {
     if (!tuftsRef.current) return
@@ -227,7 +241,11 @@ export default function GrassTufts() {
   // Update wind uniforms in useFrame
   useFrame(({ clock }) => {
     if (shaderRef.current) {
-      shaderRef.current.uniforms.uWindTime.value = clock.getElapsedTime()
+      const farmer = playerPositionRef.current
+      const center = shaderRef.current.uniforms.uFarmer.value
+      if (farmer && !reducedMotion) center.set(farmer.x, farmer.z)
+      else center.set(1000, 1000)
+      shaderRef.current.uniforms.uWindTime.value = reducedMotion ? 0 : clock.elapsedTime
       const windRad = ((windState?.directionDeg ?? 75) * Math.PI) / 180
       shaderRef.current.uniforms.uWindDir.value.set(Math.sin(windRad), Math.cos(windRad))
       shaderRef.current.uniforms.uWindSpeed.value = windState?.speedMs ?? 3.8
@@ -244,7 +262,16 @@ export default function GrassTufts() {
         receiveShadow={false}
       >
         <meshStandardMaterial
-          color={isFieldBurnt ? '#4E5B28' : '#43A047'}
+          color={isFieldBurnt ? '#625732' : '#819239'}
+          transparent opacity={.42} depthWrite={false}
+          onBeforeCompile={shader => {
+            shader.vertexShader = 'varying float coverage;\n' + shader.vertexShader.replace(
+              '#include <begin_vertex>', '#include <begin_vertex>\n coverage = 1. - length(position.xy);'
+            )
+            shader.fragmentShader = 'varying float coverage;\n' + shader.fragmentShader.replace(
+              '#include <color_fragment>', '#include <color_fragment>\n diffuseColor.a *= coverage;'
+            )
+          }}
           roughness={0.95}
         />
       </instancedMesh>

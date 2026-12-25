@@ -1,162 +1,56 @@
-import React from 'react'
-import { motion } from 'framer-motion'
+import { CloudRain, Sun, Wind, Haze, SunMedium } from 'lucide-react'
+import { useLanguage } from '../../context/LanguageContext'
 import { useGame3D } from '../context/Game3DContext'
-import { sound } from '../../game/soundManager'
+import { eventResponse, previewResponse, villageReaction } from '../config/seasonLife'
+import { lifeText } from './lifeText'
+import './season-life.css'
 
-/**
- * Non-blocking Seasonal Event Card.
- * Rendered after the season report as a dismissible card with a Close button.
- * Never blocks the full screen or interrupts the decision/burn sequence.
- */
-export default function SeasonalEventModal({ event, onResolve }) {
-  const { persistentState, seasonPhase, burnState } = useGame3D()
+const symbols = { rain: CloudRain, gale: Wind, heat: Sun, haze: Haze, clear: SunMedium }
 
-  // Guard: Never show during sowing, growing, harvest, decision, or active burn
-  if (!event || seasonPhase === 'sowing' || seasonPhase === 'growing' || seasonPhase === 'harvest' || seasonPhase === 'decision' || burnState !== 'idle') {
-    return null
-  }
+export function VillageVoice({ method }) {
+  const { conditions, persistentState, farmConfig, crmSubsidyMode } = useGame3D()
+  const { language } = useLanguage()
+  const copy = lifeText[language]
+  const talk = villageReaction(persistentState, method, farmConfig, crmSubsidyMode)
+  const Icon = symbols[conditions.sky]
+  return <aside className="village-voice" data-testid="village-voice" data-line={talk.line}>
+    <strong>{copy.people[talk.speaker]}</strong>
+    <span><Icon size={16} aria-hidden="true"/> {copy.sky[conditions.sky]}</span>
+    <p>{copy[talk.line]}{talk.shortfall ? ' ₹' + talk.shortfall.toLocaleString('en-IN') : ''}</p>
+  </aside>
+}
 
-  const handleSelect = (option) => {
-    sound.initAudio()
-    sound.playCoin()
-    onResolve(option)
-  }
+function impact(changes, copy) {
+  return changes.map(([field, amount]) => copy.stats[field] + ' ' + (amount > 0 ? '+' : '−') +
+    (field === 'money' ? '₹' : '') + Math.abs(amount).toLocaleString('en-IN')).join(' · ') || copy.same
+}
 
-  const handleClose = () => {
-    sound.initAudio()
-    sound.playTap()
-    onResolve(null)
-  }
-
-  const optionAEffect = typeof event.optionA?.effectText === 'function'
-    ? event.optionA.effectText(persistentState)
-    : event.optionA?.effectText
-
-  const optionBEffect = typeof event.optionB?.effectText === 'function'
-    ? event.optionB.effectText(persistentState)
-    : event.optionB?.effectText
-
-  return (
-    <motion.div
-      data-testid="seasonal-event-card"
-      initial={{ y: 40, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      exit={{ y: 40, opacity: 0 }}
-      style={{
-        position: 'fixed',
-        right: '16px',
-        bottom: 'calc(16px + env(safe-area-inset-bottom, 0px))',
-        maxWidth: '380px',
-        width: 'calc(100vw - 32px)',
-        zIndex: 85,
-        backgroundColor: '#FFFFFF',
-        borderRadius: '20px',
-        border: '3px solid #2E7D32',
-        boxShadow: '0 12px 32px rgba(0,0,0,0.35)',
-        overflow: 'hidden',
-        pointerEvents: 'auto',
-        fontFamily: 'system-ui, -apple-system, sans-serif'
-      }}
-    >
-      {/* Header Ribbon with Close Button */}
-      <div
-        style={{
-          backgroundColor: '#1B5E20',
-          color: '#FFFFFF',
-          padding: '10px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '8px'
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <span style={{ fontSize: '1.4rem' }}>{event.icon}</span>
-          <div>
-            <div style={{ fontSize: '0.66rem', textTransform: 'uppercase', letterSpacing: '0.04em', color: '#A5D6A7', fontWeight: 900 }}>
-              Village Report Note
-            </div>
-            <h4 style={{ margin: 0, fontSize: '0.98rem', fontWeight: 900 }}>
-              {event.title}
-            </h4>
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={handleClose}
-          data-testid="close-seasonal-event-btn"
-          style={{
-            background: 'rgba(255, 255, 255, 0.2)',
-            border: 'none',
-            color: '#FFFFFF',
-            fontSize: '1rem',
-            width: '28px',
-            height: '28px',
-            borderRadius: '50%',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontWeight: 900
-          }}
-          title="Dismiss card"
-          aria-label="Close seasonal event"
-        >
-          ✕
+// Embedded in the report so leaving the season never requires a second decision.
+export default function SeasonalEventCard() {
+  const { conditions, answerVillage, persistentState } = useGame3D()
+  const { language } = useLanguage()
+  const copy = lifeText[language]
+  const { event, sky } = conditions
+  const Icon = symbols[sky]
+  const response = eventResponse(persistentState)
+  const [question, a, b] = copy[event.visualCue]
+  return <section className="village-news" data-testid="seasonal-event-card" data-event={event.id}>
+    <strong><Icon size={19} aria-hidden="true"/> {copy.heading} · {copy.sky[sky]}</strong>
+    {response ? <div role="status" data-testid="season-response" tabIndex={-1}>
+      <p>{copy.done} · {response.key === 'optionA' ? a : b}</p>
+      <b>{impact(response.changes, copy)}</b>
+    </div> : <>
+      <p>{question}</p>
+      <small>{copy.estimate}</small>
+      {['optionA','optionB'].map((key, i) => {
+        const preview = previewResponse(persistentState, key)
+        return <button type="button" key={key} disabled={!preview.affordable}
+          data-testid={'season-' + key} onClick={() => answerVillage(key)}>
+          {i ? b : a}
+          <small>{preview.affordable ? impact(preview.changes, copy) :
+            copy.unavailable + ' · ₹' + preview.cost}</small>
         </button>
-      </div>
-
-      {/* Description */}
-      <div style={{ padding: '12px 14px 8px 14px', fontSize: '0.82rem', color: '#37474F', lineHeight: 1.4, fontWeight: 600 }}>
-        {event.desc}
-      </div>
-
-      {/* Options */}
-      <div style={{ padding: '0 14px 14px 14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-        <button
-          type="button"
-          onClick={() => handleSelect(event.optionA)}
-          style={{
-            padding: '8px 12px',
-            borderRadius: '10px',
-            border: '1.5px solid #81C784',
-            backgroundColor: '#F1F8E9',
-            textAlign: 'left',
-            cursor: 'pointer'
-          }}
-        >
-          <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#1B5E20' }}>
-            🅰️ {event.optionA.label}
-          </div>
-          {optionAEffect && (
-            <div style={{ fontSize: '0.72rem', color: '#33691E', fontWeight: 700 }}>
-              {optionAEffect}
-            </div>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => handleSelect(event.optionB)}
-          style={{
-            padding: '8px 12px',
-            borderRadius: '10px',
-            border: '1.5px solid #B0BEC5',
-            backgroundColor: '#ECEFF1',
-            textAlign: 'left',
-            cursor: 'pointer'
-          }}
-        >
-          <div style={{ fontWeight: 800, fontSize: '0.84rem', color: '#37474F' }}>
-            🅱️ {event.optionB.label}
-          </div>
-          {optionBEffect && (
-            <div style={{ fontSize: '0.72rem', color: '#546E7A', fontWeight: 700 }}>
-              {optionBEffect}
-            </div>
-          )}
-        </button>
-      </div>
-    </motion.div>
-  )
+      })}
+    </>}
+  </section>
 }

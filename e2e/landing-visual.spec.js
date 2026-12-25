@@ -203,11 +203,12 @@ test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests
     const homemaker = page.locator('[data-testid="landing-path-homemaker"]')
     await expect(homemaker).not.toHaveAttribute('aria-disabled', 'true')
 
-    const soonMistake = page.locator('[data-testid="landing-mistake-kitchen_food_scraps_bin"]')
-    await expect(soonMistake).toHaveAttribute('aria-disabled', 'true')
-    await soonMistake.click({ force: true })
-    await expect(page.locator('[data-testid="profile-gate"]')).toHaveCount(0)
-
+    const activities = page.locator('button[data-testid^="landing-mistake-"]')
+    await expect(activities).toHaveCount(10)
+    for (const card of await activities.all()) {
+      await expect(card).toBeEnabled()
+      await expect(card).toContainText('Playable now')
+    }
     // L2-5(c): Computed mistake heading counts match actual rendered cards & playable badges
     const countsCheck = await page.evaluate(() => {
       const summaryText = document.querySelector('[data-testid="landing-learn-summary"]')?.textContent || ''
@@ -226,7 +227,7 @@ test.describe('L1 Landing Page Visual, Accessibility, Budget & Interaction Tests
     })
     expect(countsCheck.headingPlanned, `Bad summary: ${countsCheck.summaryText}`).toBe(countsCheck.totalCards)
     expect(countsCheck.headingPlayable, `Bad summary: ${countsCheck.summaryText}`).toBe(countsCheck.playableCards)
-    expect(countsCheck.playableCards).toBe(1)
+    expect(countsCheck.playableCards).toBe(10)
     await expect(page.locator('[data-testid="landing-mistake-farm_straw_alternatives"]')).toHaveCount(0)
     await expect(page.locator('[data-testid="landing-mistake-farm_pump_timing"]')).toHaveCount(0)
 

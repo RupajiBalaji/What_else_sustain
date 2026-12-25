@@ -1,168 +1,47 @@
-import React, { useMemo, useLayoutEffect, useRef } from 'react'
+import React, { useMemo, useEffect, useLayoutEffect, useRef } from 'react'
 import * as THREE from 'three'
-import { useGLTF } from '@react-three/drei'
 import { useGame3D } from '../context/Game3DContext'
-import { useModelAvailability, applyKenneyTextures } from '../assets/ModelLoader'
+import { houseSize } from '../world/landscape'
+import { createVillageHome } from '../world/villageHome'
 import { VILLAGE_HOUSES_LAYOUT, VILLAGE_COLLIDERS_LAYOUT } from '../world/layout'
 
-// 10 Village Houses in the distance along the north edge with 3 distinct architectural variants
-// Sourced directly from src/game3d/world/layout.js as the single source of truth
 export const VILLAGE_HOUSES_DATA = VILLAGE_HOUSES_LAYOUT
 export const VILLAGE_COLLIDERS = VILLAGE_COLLIDERS_LAYOUT
 
-/**
- * GLTF-based Village Houses using Kenney models textured with colormap.png
- */
-function GLTFVillageHouses({ isHigh }) {
-  const gltf1 = useGLTF('/models/house_1.glb', '/draco/')
-  const gltf2 = useGLTF('/models/house_2.glb', '/draco/')
-  const gltf3 = useGLTF('/models/house_3.glb', '/draco/')
-
-  const scene1 = useMemo(() => applyKenneyTextures(gltf1.scene.clone(true)), [gltf1.scene])
-  const scene2 = useMemo(() => applyKenneyTextures(gltf2.scene.clone(true)), [gltf2.scene])
-  const scene3 = useMemo(() => applyKenneyTextures(gltf3.scene.clone(true)), [gltf3.scene])
-
-  return (
-    <group name="GLTFVillageHousesGroup">
-      {VILLAGE_HOUSES_DATA.map((h) => {
-        const scene = h.variant === 1 ? scene1 : h.variant === 2 ? scene2 : scene3
-        return (
-          <primitive
-            key={h.id}
-            object={scene.clone(true)}
-            position={[h.x, 0, h.z]}
-            scale={[h.s * 1.35, h.s * 1.05, h.s * 1.35]}
-            rotation={[0, h.rot, 0]}
-          />
-        )
-      })}
-    </group>
-  )
-}
-
-/**
- * Procedural Fallback Village Houses (if .glb files are missing)
- */
-function ProceduralVillageHouses({ isHigh }) {
-  const wallRef1 = useRef(null)
-  const roofRef1 = useRef(null)
-  const wallRef2 = useRef(null)
-  const roofRef2 = useRef(null)
-  const wallRef3 = useRef(null)
-  const roofRef3 = useRef(null)
-
-  const housesV1 = useMemo(() => VILLAGE_HOUSES_DATA.filter((h) => h.variant === 1), [])
-  const housesV2 = useMemo(() => VILLAGE_HOUSES_DATA.filter((h) => h.variant === 2), [])
-  const housesV3 = useMemo(() => VILLAGE_HOUSES_DATA.filter((h) => h.variant === 3), [])
-
+function HouseBatch({ variant, quality }) {
+  const batch = useRef(null)
+  const detailed = quality.tier !== 'low'
+  const geometry = useMemo(() => createVillageHome(variant, detailed), [variant, detailed])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  const houses = useMemo(() => VILLAGE_HOUSES_DATA.filter(h => h.variant === variant), [variant])
   useLayoutEffect(() => {
+    const size = geometry.boundingBox.getSize(new THREE.Vector3())
     const dummy = new THREE.Object3D()
-
-    // Variant 1
-    if (wallRef1.current && roofRef1.current) {
-      housesV1.forEach((h, i) => {
-        dummy.position.set(h.x, 1.8 * h.s * 0.7, h.z)
-        dummy.scale.set(h.s * 1.3, h.s * 1.2, h.s * 1.3)
-        dummy.rotation.set(0, h.rot, 0)
-        dummy.updateMatrix()
-        wallRef1.current.setMatrixAt(i, dummy.matrix)
-
-        dummy.position.set(h.x, 3.8 * h.s * 0.7, h.z)
-        dummy.scale.set(h.s * 1.3, h.s * 1.2, h.s * 1.3)
-        dummy.rotation.set(0, h.rot + Math.PI / 4, 0)
-        dummy.updateMatrix()
-        roofRef1.current.setMatrixAt(i, dummy.matrix)
-      })
-      wallRef1.current.instanceMatrix.needsUpdate = true
-      roofRef1.current.instanceMatrix.needsUpdate = true
-    }
-
-    // Variant 2
-    if (wallRef2.current && roofRef2.current) {
-      housesV2.forEach((h, i) => {
-        dummy.position.set(h.x, 1.9 * h.s * 0.7, h.z)
-        dummy.scale.set(h.s * 1.3, h.s * 1.2, h.s * 1.3)
-        dummy.rotation.set(0, h.rot, 0)
-        dummy.updateMatrix()
-        wallRef2.current.setMatrixAt(i, dummy.matrix)
-
-        dummy.position.set(h.x, 3.8 * h.s * 0.7, h.z)
-        dummy.scale.set(h.s * 1.3, h.s * 1.2, h.s * 1.3)
-        dummy.rotation.set(0, h.rot, 0)
-        dummy.updateMatrix()
-        roofRef2.current.setMatrixAt(i, dummy.matrix)
-      })
-      wallRef2.current.instanceMatrix.needsUpdate = true
-      roofRef2.current.instanceMatrix.needsUpdate = true
-    }
-
-    // Variant 3
-    if (wallRef3.current && roofRef3.current) {
-      housesV3.forEach((h, i) => {
-        dummy.position.set(h.x, 1.7 * h.s * 0.7, h.z)
-        dummy.scale.set(h.s * 1.3, h.s * 1.2, h.s * 1.3)
-        dummy.rotation.set(0, h.rot, 0)
-        dummy.updateMatrix()
-        wallRef3.current.setMatrixAt(i, dummy.matrix)
-
-        dummy.position.set(h.x, 3.6 * h.s * 0.7, h.z)
-        dummy.scale.set(h.s * 1.3, h.s * 1.2, h.s * 1.3)
-        dummy.rotation.set(0, h.rot + Math.PI / 4, 0)
-        dummy.updateMatrix()
-        roofRef3.current.setMatrixAt(i, dummy.matrix)
-      })
-      wallRef3.current.instanceMatrix.needsUpdate = true
-      roofRef3.current.instanceMatrix.needsUpdate = true
-    }
-  }, [housesV1, housesV2, housesV3])
+    houses.forEach((h, i) => {
+      dummy.position.set(h.x, 0, h.z)
+      dummy.rotation.y = h.rot
+      dummy.scale.fromArray(houseSize(h)).divide(size)
+      dummy.updateMatrix()
+      batch.current.setMatrixAt(i, dummy.matrix)
+    })
+    batch.current.instanceMatrix.needsUpdate = true
+    batch.current.computeBoundingSphere()
+  }, [geometry, houses])
 
   return (
-    <group name="ProceduralVillageHousesGroup">
-      {/* Variant 1 */}
-      <instancedMesh ref={wallRef1} args={[undefined, undefined, housesV1.length]} castShadow={isHigh} receiveShadow={isHigh}>
-        <boxGeometry args={[4.8, 3.0, 3.8]} />
-        <meshStandardMaterial color="#D7CCC8" roughness={0.88} />
-      </instancedMesh>
-      <instancedMesh ref={roofRef1} args={[undefined, undefined, housesV1.length]} castShadow={isHigh} receiveShadow={isHigh}>
-        <coneGeometry args={[3.6, 1.8, 4]} />
-        <meshStandardMaterial color="#C05A3E" roughness={0.78} />
-      </instancedMesh>
-
-      {/* Variant 2 */}
-      <instancedMesh ref={wallRef2} args={[undefined, undefined, housesV2.length]} castShadow={isHigh} receiveShadow={isHigh}>
-        <boxGeometry args={[5.2, 3.2, 4.2]} />
-        <meshStandardMaterial color="#D4C5B9" roughness={0.88} />
-      </instancedMesh>
-      <instancedMesh ref={roofRef2} args={[undefined, undefined, housesV2.length]} castShadow={isHigh} receiveShadow={isHigh}>
-        <boxGeometry args={[5.4, 0.35, 4.4]} />
-        <meshStandardMaterial color="#A04028" roughness={0.8} />
-      </instancedMesh>
-
-      {/* Variant 3 */}
-      <instancedMesh ref={wallRef3} args={[undefined, undefined, housesV3.length]} castShadow={isHigh} receiveShadow={isHigh}>
-        <boxGeometry args={[4.4, 2.8, 3.6]} />
-        <meshStandardMaterial color="#BCAAA4" roughness={0.88} />
-      </instancedMesh>
-      <instancedMesh ref={roofRef3} args={[undefined, undefined, housesV3.length]} castShadow={isHigh} receiveShadow={isHigh}>
-        <coneGeometry args={[3.8, 1.4, 4]} />
-        <meshStandardMaterial color="#BF573F" roughness={0.8} />
-      </instancedMesh>
-    </group>
+    <instancedMesh ref={batch} name="VillageHomes" args={[undefined, undefined, houses.length]}
+      castShadow={quality.shadows} receiveShadow={quality.shadows}>
+      <primitive object={geometry} attach="geometry" />
+      <meshStandardMaterial vertexColors roughness={.91} />
+    </instancedMesh>
   )
 }
 
 export default function VillageHousesInstanced() {
   const { qualityConfig } = useGame3D()
-  const isHigh = qualityConfig.shadows
-  const hasHouseModels = useModelAvailability('/models/house_1.glb')
-
-  if (hasHouseModels) {
-    return (
-      <React.Suspense fallback={<ProceduralVillageHouses isHigh={isHigh} />}>
-        <GLTFVillageHouses isHigh={isHigh} />
-      </React.Suspense>
-    )
-  }
-
-  return <ProceduralVillageHouses isHigh={isHigh} />
+  return (
+    <group name="VillageCourtyards">
+      {[1, 2, 3].map(variant => <HouseBatch key={variant} variant={variant} quality={qualityConfig} />)}
+    </group>
+  )
 }

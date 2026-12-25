@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react'
 import { rankFindings } from '../../core/ranking.js'
-import { getMistakes, loadQuestions } from '../../content/index.js'
+import { getMistakes, getQuestions, loadQuestions } from '../../content/index.js'
 import { getStrings } from './strings'
 import {
   pickLang,
@@ -22,13 +22,13 @@ function BackChevron() {
 export default function FindMyMistakes({
   role = 'citizen',
   language = 'en',
-  onSeeIt,
-  onBack,
+  onSeeIt, draft, onStep,
+  onBack, navigation,
   onEvent,
 }) {
   const str = getStrings(language)
   const allMistakes = useMemo(() => getMistakes(), [])
-  const [allQuestions, setAllQuestions] = useState([])
+  const [allQuestions, setAllQuestions] = useState(getQuestions)
   const questions = useMemo(() => getQuestionsForRole(role, allQuestions), [role, allQuestions])
 
   useEffect(() => {
@@ -41,9 +41,17 @@ export default function FindMyMistakes({
     }
   }, [])
 
-  const [stepIndex, setStepIndex] = useState(0)
-  const [answers, setAnswers] = useState({})
-  const [phase, setPhase] = useState('questions') // 'questions' | 'results' | 'browse'
+  const [stepIndex, setStepIndex] = useState(draft?.stepIndex ?? 0)
+  const [answers, setAnswers] = useState(draft?.answers ?? {})
+  const [phase, setPhase] = useState(draft?.phase ?? 'questions') // 'questions' | 'results' | 'browse'
+  useEffect(() => {
+    if (draft) Object.assign(draft, { stepIndex, answers, phase })
+  }, [stepIndex, answers, phase, draft])
+  const advance = (nextAnswers, index, nextPhase = 'questions') => {
+    if (onStep) return onStep({ answers: nextAnswers, stepIndex: index, phase: nextPhase })
+    setStepIndex(index)
+    setPhase(nextPhase)
+  }
   const startedRef = useRef(false)
 
   useEffect(() => {
@@ -70,7 +78,7 @@ export default function FindMyMistakes({
     const likelyIds = computed.filter((f) => f.level === 'likely').map((f) => f.mistakeId)
     const possibleIds = computed.filter((f) => f.level === 'possible').map((f) => f.mistakeId)
     onEvent?.('finder_completed', { likelyIds, possibleIds })
-    setPhase('results')
+    advance(nextAnswers, stepIndex, 'results')
   }
 
   const handleToggleOption = (optId) => {
@@ -89,7 +97,7 @@ export default function FindMyMistakes({
       const nextAnswers = { ...answers, [qId]: optId }
       setAnswers(nextAnswers)
       if (stepIndex + 1 < questions.length) {
-        setStepIndex(stepIndex + 1)
+        advance(nextAnswers, stepIndex + 1)
       } else {
         finishQuestions(nextAnswers)
       }
@@ -98,7 +106,7 @@ export default function FindMyMistakes({
 
   const handleNext = () => {
     if (stepIndex + 1 < questions.length) {
-      setStepIndex(stepIndex + 1)
+      advance(answers, stepIndex + 1)
     } else {
       finishQuestions(answers)
     }
@@ -110,13 +118,14 @@ export default function FindMyMistakes({
     delete nextAnswers[currentQuestion.id]
     setAnswers(nextAnswers)
     if (stepIndex + 1 < questions.length) {
-      setStepIndex(stepIndex + 1)
+      advance(nextAnswers, stepIndex + 1)
     } else {
       finishQuestions(nextAnswers)
     }
   }
 
   const handleQuestionBack = () => {
+    if (onStep) return onBack()
     if (phase === 'results' || phase === 'browse') {
       onBack?.()
       return
@@ -134,7 +143,8 @@ export default function FindMyMistakes({
       <div className="f-root" data-testid="finder-browse-page">
         <div className="f-container">
           <div className="f-topbar">
-            <button type="button" className="f-btn f-btn-secondary" onClick={() => setPhase('results')}>
+          {navigation}
+            <button type="button" className="f-btn f-btn-secondary" onClick={handleQuestionBack}>
               <BackChevron />
               <span>{str.back}</span>
             </button>
@@ -165,6 +175,7 @@ export default function FindMyMistakes({
       <div className="f-root" data-testid="finder-results-page">
         <div className="f-container">
           <div className="f-topbar">
+          {navigation}
             <button
               type="button"
               data-testid="finder-results-back"
@@ -179,9 +190,7 @@ export default function FindMyMistakes({
               data-testid="finder-retake-button"
               className="f-btn f-btn-secondary"
               onClick={() => {
-                setAnswers({})
-                setStepIndex(0)
-                setPhase('questions')
+                advance({}, 0)
               }}
             >
               {str.retake}
@@ -204,7 +213,7 @@ export default function FindMyMistakes({
                   type="button"
                   data-testid="finder-browse-all-button"
                   className="f-btn f-btn-primary"
-                  onClick={() => setPhase('browse')}
+                  onClick={() => advance(answers, stepIndex, 'browse')}
                 >
                   {str.browseAll}
                 </button>
@@ -277,6 +286,7 @@ export default function FindMyMistakes({
     <div className="f-root" data-testid="finder-question-page">
       <div className="f-container" style={{ maxWidth: '760px' }}>
         <div className="f-topbar">
+          {navigation}
           <button
             type="button"
             data-testid="finder-question-back"

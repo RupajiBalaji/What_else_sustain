@@ -1,0 +1,74 @@
+{
+  "next": [
+    "next season",
+    "recent choices",
+    "వచ్చే సీజన్",
+    "తదుపరి",
+    "अगले मौसम",
+    "अगली फसल",
+    "अगले सीजन"
+  ],
+  "reason": {
+    "burn": {
+      "en": "You burned straw in consecutive seasons. Covering the soil instead can prevent another smoky harvest.",
+      "te": "వరుస సీజన్లలో గడ్డిని కాల్చారు. ఈసారి నేలపై గడ్డిని పరచి పొగను నివారించండి.",
+      "hi": "आपने लगातार पराली जलाई। इस बार मिट्टी पर पराली बिछाकर धुएँ से बचें।"
+    },
+    "wheat": {
+      "en": "After wheat harvest, compare ways to keep the straw on the soil.",
+      "te": "గోధుమ కోత తర్వాత గడ్డిని నేలపై ఉంచే పద్ధతులను పోల్చండి.",
+      "hi": "गेहूँ की कटाई के बाद भूसे को मिट्टी पर रखने के तरीके देखें।"
+    },
+    "small": {
+      "en": "For a small plot, compare using straw on site with hiring equipment.",
+      "te": "చిన్న పొలంలో యంత్రం అద్దెకు తీసుకునే ముందు గడ్డిని అక్కడే వాడే మార్గం చూడండి.",
+      "hi": "छोटे खेत में मशीन किराए पर लेने से पहले पराली को खेत में ही इस्तेमाल करने पर विचार करें।"
+    },
+    "new": {
+      "en": "Compare a method you haven’t tried recently.",
+      "te": "ఇటీవల ప్రయత్నించని పద్ధతిని పోల్చి చూడండి.",
+      "hi": "ऐसा तरीका आज़माएँ जिसे आपने हाल में नहीं चुना।"
+    },
+    "regional": {
+      "en": "Consider this option for your region.",
+      "te": "మీ ప్రాంతానికి ఈ పద్ధతిని పరిశీలించండి.",
+      "hi": "अपने क्षेत्र के लिए इस विकल्प पर विचार करें।"
+    }
+  },
+  "action": {
+    "mulch": {
+      "en": "Mulch the field. Spread chopped straw over the soil to help it retain moisture.",
+      "te": "మల్చింగ్ చేయండి. నేలలో తేమ నిలవడానికి గడ్డిని చిన్న ముక్కలుగా చేసి పరచండి.",
+      "hi": "मल्चिंग करें। नमी बनाए रखने के लिए कटी पराली मिट्टी पर फैलाएँ।"
+    },
+    "happy_seeder": {
+      "en": "If planting wheat after rice, check whether a Happy Seeder is available to sow through the stubble.",
+      "te": "వరి తర్వాత గోధుమ వేస్తే, కొయ్యకాళ్ల మధ్య విత్తడానికి హ్యాపీ సీడర్ అందుబాటులో ఉందో చూడండి.",
+      "hi": "धान के बाद गेहूँ बोने के लिए हैप्पी सीडर की उपलब्धता जाँचें।"
+    },
+    "compost": {
+      "en": "Compare composting with removing the straw. Allow time for the residue to decompose.",
+      "te": "గడ్డిని తరలించడానికి బదులు కంపోస్ట్ చేయడం పరిశీలించండి. గడ్డి కుళ్లడానికి సమయం పడుతుంది.",
+      "hi": "पराली हटाने की जगह खाद बनाने पर विचार करें। पराली गलने में समय लगेगा।"
+    },
+    "bale_sell": {
+      "en": "Before baling straw, confirm a buyer and compare the offer with transport and baling costs.",
+      "te": "గడ్డి కట్టలు కట్టే ముందు కొనుగోలుదారుని నిర్ధారించి ధరను రవాణా, కట్టల ఖర్చులతో పోల్చండి.",
+      "hi": "गट्ठर बनाने से पहले खरीदार तय करें और दाम की तुलना ढुलाई और गट्ठर बनाने के खर्च से करें।"
+    }
+  },
+  "regions": {
+    "Punjab": "happy_seeder",
+    "Haryana": "happy_seeder",
+    "UP": "bale_sell",
+    "Uttar Pradesh": "bale_sell",
+    "Telangana": "mulch",
+    "Andhra Pradesh": "mulch"
+  },
+  "hints": {
+    "mulch": "hint_soil_moisture",
+    "happy_seeder": "hint_happy_seeder",
+    "compost": "hint_decomposer_spray",
+    "bale_sell": "hint_baling_income"
+  }
+}

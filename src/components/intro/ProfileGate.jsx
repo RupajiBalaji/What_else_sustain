@@ -1,3 +1,5 @@
+import LanguagePicker from '../LanguagePicker'
+import { entryText, displayName, formMessage } from './entryText'
 import React, { useState } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import {
@@ -13,26 +15,13 @@ import {
 
 const VALID_INITIAL_ROLES = new Set(['farmer', 'student', 'citizen', 'homemaker'])
 
-function resolveInitialRole(propRole) {
-  if (VALID_INITIAL_ROLES.has(propRole)) return propRole
-  try {
-    const pending = sessionStorage.getItem('wes_pending_role')
-    if (VALID_INITIAL_ROLES.has(pending)) {
-      sessionStorage.removeItem('wes_pending_role')
-      return pending
-    }
-  } catch {
-    // Ignore storage error
-  }
-  return null
-}
-
-export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPrivacy }) {
-  const { language, setLanguage, t } = useLanguage()
-  const [resolvedInitial] = useState(() => resolveInitialRole(initialRole))
+export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, onComplete, onOpenPrivacy }) {
+  const { language, t } = useLanguage()
+  const copy = entryText[language]
+  const [resolvedInitial] = useState(() => VALID_INITIAL_ROLES.has(initialRole) ? initialRole : null)
   const [step, setStep] = useState(() => (resolvedInitial ? 2 : 1))
   const [role, setRole] = useState(() => resolvedInitial)
-  const [form, setForm] = useState({
+  const [form, setForm] = useState(() => draft?.form ?? {
     state: 'Andhra Pradesh',
     crop: 'Paddy (Rice)',
     acres: 5,
@@ -42,6 +31,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
     nickname: 'Guest',
     consentAccepted: false
   })
+  React.useEffect(() => { if (draft) draft.form = form }, [draft, form])
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
 
@@ -50,7 +40,8 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
   const handleSelectRole = (chosenRole) => {
     setRole(chosenRole)
     setErrors({})
-    setStep(2)
+    if (onSelectRole) onSelectRole(chosenRole)
+    else setStep(2)
     logSessionEvent('role_selected', { role: chosenRole })
   }
 
@@ -68,6 +59,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
       language
     })
     if (!saved) {
+      setSubmitting(false)
       setErrors({ submit: 'Could not save your profile. Please check your entries and try again.' })
       return
     }
@@ -102,7 +94,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
 
   const inputStyle = {
     width: '100%',
-    padding: '10px 12px',
+    padding: '10px 12px', minHeight: '44px',
     borderRadius: '8px',
     border: '1px solid rgba(255, 255, 255, 0.18)',
     backgroundColor: '#0E1216',
@@ -136,18 +128,18 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
       }}
     >
       <div style={{ width: '100%', maxWidth: '820px' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '18px' }}>
           <button
             type="button"
             data-testid="profile-back-button"
-            onClick={() => (step === 2 ? setStep(1) : onBack())}
+            onClick={() => (step === 2 && !onSelectRole ? setStep(1) : onBack())}
             style={{
               backgroundColor: 'transparent',
               color: '#D1D5DB',
               border: '1px solid rgba(255,255,255,0.2)',
               borderRadius: '8px',
               padding: '8px 14px',
-              fontSize: '0.88rem',
+              fontSize: '1rem', minHeight: '44px',
               fontWeight: 600,
               cursor: 'pointer'
             }}
@@ -157,6 +149,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
           <div style={{ fontSize: '0.82rem', color: '#9CA3AF', fontWeight: 600 }}>
             {step === 1 ? '1 / 2' : '2 / 2'}
           </div>
+          <LanguagePicker id="profile-language" testId="profile-language-select" />
         </div>
 
         {step === 1 ? (
@@ -172,13 +165,13 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
               {t('profile.whoAreYouTitle')}
             </h1>
             <p style={{ margin: '0 0 24px 0', color: '#9CA3AF', fontSize: '0.98rem' }}>
-              {t('profile.whoAreYouSub')}
+              {copy.role}
             </p>
 
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))',
                 gap: '16px'
               }}
             >
@@ -197,19 +190,19 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                     backgroundColor: '#161C22',
                     border: '1px solid rgba(255, 255, 255, 0.14)',
                     borderRadius: '12px',
-                    padding: '24px 20px',
+                    padding: '16px 18px',
                     textAlign: 'left',
                     cursor: 'pointer',
                     display: 'flex',
                     flexDirection: 'column',
-                    gap: '10px',
+                    gap: '5px',
                     color: '#F3F4F6'
                   }}
                 >
                   <div style={{ fontSize: '1.2rem', fontWeight: 800, color: '#E09F3E' }}>
                     {item.title}
                   </div>
-                  <div style={{ fontSize: '0.92rem', color: '#D1D5DB', lineHeight: 1.5 }}>
+                  <div style={{ fontSize: '1rem', color: '#D1D5DB', lineHeight: 1.5 }}>
                     {item.desc}
                   </div>
                 </button>
@@ -252,7 +245,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                     style={inputStyle}
                   >
                     {VALID_FARMER_STATES.map((st) => (
-                      <option key={st} value={st}>{st}</option>
+                      <option key={st} value={st}>{displayName(st, language)}</option>
                     ))}
                   </select>
                 </div>
@@ -268,7 +261,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                       style={inputStyle}
                     >
                       {VALID_FARMER_CROPS.map((c) => (
-                        <option key={c} value={c}>{c}</option>
+                        <option key={c} value={c}>{displayName(c, language)}</option>
                       ))}
                     </select>
                   </div>
@@ -285,7 +278,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                       onChange={(e) => setForm((p) => ({ ...p, acres: e.target.value }))}
                       style={inputStyle}
                     />
-                    {errors.acres && <div style={{ color: '#F87171', fontSize: '0.8rem', marginTop: '4px' }}>{errors.acres}</div>}
+                    {errors.acres && <div role="alert" style={{ color: '#F87171', fontSize: '0.8rem', marginTop: '4px' }}>{formMessage(errors, 'acres', language)}</div>}
                   </div>
                 </div>
               </>
@@ -303,7 +296,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                 >
                   {VALID_AGE_BANDS.map((band) => (
                     <option key={band} value={band}>
-                      {band === 'under_13' ? 'Under 13' : band === '13_17' ? '13-17' : band === '18_24' ? '18-24' : '25+'}
+                      {band === 'under_13' ? displayName('Under 13', language) : band === '13_17' ? '13-17' : band === '18_24' ? '18-24' : '25+'}
                     </option>
                   ))}
                 </select>
@@ -326,7 +319,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                   data-testid="profile-class-code-input"
                   type="text"
                   maxLength={8}
-                  placeholder="Optional (e.g. ECO101)"
+                  placeholder="ECO101"
                   value={form.classCode}
                   onChange={(e) => setForm((p) => ({ ...p, classCode: e.target.value.toUpperCase() }))}
                   style={inputStyle}
@@ -345,7 +338,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                   style={inputStyle}
                 >
                   {VALID_PLACE_TYPES.map((pt) => (
-                    <option key={pt} value={pt}>{pt}</option>
+                    <option key={pt} value={pt}>{displayName(pt, language)}</option>
                   ))}
                 </select>
               </div>
@@ -364,27 +357,14 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                   onChange={(e) => setForm((p) => ({ ...p, nickname: e.target.value }))}
                   style={inputStyle}
                 />
-                {errors.nickname && <div style={{ color: '#F87171', fontSize: '0.8rem', marginTop: '4px' }}>{errors.nickname}</div>}
+                {errors.nickname && <div role="alert" style={{ color: '#F87171', fontSize: '0.8rem', marginTop: '4px' }}>{formMessage(errors, 'nickname', language)}</div>}
               </div>
             )}
 
-            <div>
-              <label htmlFor="profile-language" style={labelStyle}>{t('profile.languageLabel')}</label>
-              <select
-                id="profile-language"
-                data-testid="profile-language-select"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-                style={inputStyle}
-              >
-                <option value="en">English</option>
-                <option value="te">తెలుగు (Telugu)</option>
-                <option value="hi">हिन्दी (Hindi)</option>
-              </select>
-            </div>
+
 
             <div>
-              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', fontSize: '0.86rem', color: '#D1D5DB', lineHeight: 1.45 }}>
+              <label style={{ display: 'flex', alignItems: 'flex-start', gap: '10px', cursor: 'pointer', fontSize: '1rem', color: '#D1D5DB', lineHeight: 1.45 }}>
                 <input
                   type="checkbox"
                   data-testid="profile-consent-checkbox"
@@ -404,14 +384,14 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                       textDecoration: 'underline',
                       cursor: 'pointer',
                       padding: 0,
-                      fontSize: '0.86rem'
+                      fontSize: '1rem'
                     }}
                   >
                     {t('intro.privacyLink')}
                   </button>
                 </span>
               </label>
-              {errors.consent && <div style={{ color: '#F87171', fontSize: '0.8rem', marginTop: '4px' }}>{errors.consent}</div>}
+              {errors.consent && <div role="alert" style={{ color: '#F87171', fontSize: '0.8rem', marginTop: '4px' }}>{formMessage(errors, 'consent', language)}</div>}
             </div>
 
             {(errors.submit || errors.role) && (
@@ -420,7 +400,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                 data-testid="profile-submit-error"
                 style={{ color: '#F87171', fontSize: '0.85rem', fontWeight: 700 }}
               >
-                {errors.submit || errors.role}
+                {formMessage(errors, errors.submit ? 'submit' : 'role', language)}
               </div>
             )}
 
@@ -440,7 +420,7 @@ export default function ProfileGate({ initialRole, onBack, onComplete, onOpenPri
                 marginTop: '6px'
               }}
             >
-              {submitting ? '...' : t('profile.startSimulation')}
+              {submitting ? '...' : copy.start}
             </button>
           </form>
         )}

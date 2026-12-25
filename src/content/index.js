@@ -76,7 +76,7 @@ const SIM_LOADERS = {
  * Dynamically loads a MiniSimSpec by ref and caches it.
  */
 export async function loadSim(ref) {
-  if (!ref || !SIM_LOADERS[ref]) return null
+  if (!hasSim(ref)) return null
   if (cachedSims.has(ref)) return cachedSims.get(ref)
   try {
     const mod = await SIM_LOADERS[ref]()
@@ -92,7 +92,7 @@ export async function loadSim(ref) {
  * Returns true if a MiniSimSpec loader exists for ref.
  */
 export function hasSim(ref) {
-  return Boolean(ref && (cachedSims.has(ref) || SIM_LOADERS[ref]))
+  return Boolean(ref && (cachedSims.has(ref) || Object.hasOwn(SIM_LOADERS, ref)))
 }
 
 /**

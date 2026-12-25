@@ -20,11 +20,11 @@ export const ASSET_MANIFEST = {
     triangleBudget: 6000,
     castShadow: true,
     receiveShadow: true,
-    animations: ['idle', 'walk', 'torch_light', 'climb', 'wave', 'bend', 'spray']
+    animations: ['idle', 'walk', 'run', 'torch_light', 'watch', 'wave', 'bend', 'spray']
   },
   villager_1: {
     id: 'villager_1',
-    modelUrl: '/models/villager_1.glb',
+    modelUrl: '/models/elder.glb',
     name: 'Villager Variant A (Elder/Farmer)',
     scale: 1.0, // ~1.8m tall villager
     positionOffset: [0, 0, 0],
@@ -36,9 +36,9 @@ export const ASSET_MANIFEST = {
   },
   villager_2: {
     id: 'villager_2',
-    modelUrl: '/models/villager_2.glb',
+    modelUrl: '/models/resident.glb',
     name: 'Villager Variant B (Youth/Resident)',
-    scale: 0.95, // ~1.7m tall villager
+    scale: 1.0, // Model authored in metres
     positionOffset: [0, 0, 0],
     rotationOffset: [0, 0, 0],
     triangleBudget: 4500,

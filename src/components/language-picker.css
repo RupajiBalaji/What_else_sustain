@@ -1,0 +1,17 @@
+.wes-language { position: relative; display: inline-flex; align-items: center; flex: none; }
+.wes-language svg { position: absolute; left: 10px; color: #efb459; pointer-events: none; }
+.wes-language select {
+  box-sizing: border-box; min-height: 44px; min-width: 118px; max-width: 100%;
+  border: 1px solid #647080; border-radius: 10px; background: #141b24;
+  padding: 5px 4px 5px 34px; cursor: pointer; color: #fff; font: 600 1rem/1.5 system-ui, sans-serif;
+}
+.wes-language select:focus-visible, [data-testid="profile-gate"] :focus-visible,
+[data-testid="quiz-modal"] :focus-visible, .farm-pick :focus-visible {
+  outline: 3px solid #ffc467; outline-offset: 2px;
+}
+
+.wes-links {display:flex; gap:8px; align-items:center; flex-wrap:wrap}
+.wes-links button {font:600 .96rem/1.4 system-ui,sans-serif; min-height:44px; border:1px solid #54616e; border-radius:10px; padding:8px 13px; color:#f4f6f9; background:#151c24; cursor:pointer}
+.wes-links button:hover,.wes-links button:focus-visible {outline:2px solid #efb459; outline-offset:2px}
+.f-root .f-topbar,.ms-root .ms-topbar {display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.f-root .wes-links,.ms-root .wes-links {order:2}

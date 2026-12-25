@@ -7,7 +7,7 @@ const MIST_PARTICLE_COUNT = 80
 const _mistDummy = new THREE.Object3D()
 
 export default function CompostSprayEffect() {
-  const { activeAlternative, pileTourRef } = useGame3D()
+  const { activeAlternative, pileTourRef, reducedMotion, qualityConfig } = useGame3D()
   const mistMeshRef = useRef(null)
 
   const isActive = activeAlternative === 'compost'
@@ -35,7 +35,9 @@ export default function CompostSprayEffect() {
     const isSpraying = Boolean(!effectsDisabled && tour?.active && tour?.isSpraying && currentPile)
     const origin = tour?.sprayOrigin || tour?.handPos
 
-    for (let i = 0; i < MIST_PARTICLE_COUNT; i++) {
+    const limit = reducedMotion ? 12 : qualityConfig.tier === 'low' ? 36 : MIST_PARTICLE_COUNT
+    mistMeshRef.current.count = limit
+    for (let i = 0; i < limit; i++) {
       const p = mistParticles[i]
       p.life += delta
 
@@ -55,7 +57,7 @@ export default function CompostSprayEffect() {
           const invT = 1 / p.maxLife
 
           p.vx = (targetX - p.x) * invT
-          p.vy = (targetY - p.y) * invT
+          p.vy = (targetY - p.y) * invT + 4.9 * p.maxLife
           p.vz = (targetZ - p.z) * invT
           p.life = 0
           p.active = true
@@ -65,11 +67,13 @@ export default function CompostSprayEffect() {
       }
 
       if (p.active) {
-        p.x += p.vx * delta
-        p.y += p.vy * delta
-        p.z += p.vz * delta
+        const dt = Math.min(delta, p.life)
+        p.x += p.vx * dt
+        p.y += p.vy * dt - 4.9 * dt * dt
+        p.vy -= 9.8 * dt
+        p.z += p.vz * dt
         const prog = Math.min(1, p.life / p.maxLife)
-        const scale = 0.22 + prog * 0.28
+        const scale = .085 + .1 * Math.sin(Math.PI * prog)
         _mistDummy.position.set(p.x, p.y, p.z)
         _mistDummy.scale.set(scale, scale, scale)
       } else {
@@ -106,9 +110,9 @@ export default function CompostSprayEffect() {
       >
         <sphereGeometry args={[0.3, 6, 6]} />
         <meshBasicMaterial
-          color="#26F0FF"
+          color="#b2e4f1"
           transparent
-          opacity={0.9}
+          opacity={0.68}
           depthWrite={false}
         />
       </instancedMesh>

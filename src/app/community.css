@@ -1,0 +1,15 @@
+.wes-community p { margin: 6px 0; }
+.wes-community article > button { margin-top: 10px; }
+.wes-community article > section { border-top: 1px solid #40514b; margin-top: 16px; }
+.wes-community section button { margin-top: 10px; }
+.wes-community button:disabled { opacity: .65; }
+.wes-community .team-score {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px;
+  margin-bottom: 5px;
+  background: #233730;
+  border-radius: 10px;
+}
+.wes-community b, .wes-community a { color: #ffda91; }
+.wes-community a { display: block; padding: 12px; text-align: center; }

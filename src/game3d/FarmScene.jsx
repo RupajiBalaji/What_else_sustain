@@ -1,3 +1,5 @@
+import { useLanguage } from '../context/LanguageContext'
+import { labelFor } from './components/labels'
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
 import * as THREE from 'three'
 import { Canvas, useThree } from '@react-three/fiber'
@@ -22,6 +24,7 @@ import Villagers from './components/Villagers'
 import BirdsFlying from './components/BirdsFlying'
 import SeedlingsInstanced from './components/SeedlingsInstanced'
 import HappySeederTractor from './components/HappySeederTractor'
+import { createBales } from './world/farmObstacles'
 import StrawBalerAndTruck from './components/StrawBalerAndTruck'
 import MulchSoilEffect from './components/MulchSoilEffect'
 import CompostSprayEffect from './components/CompostSprayEffect'
@@ -33,7 +36,6 @@ import ConsequenceCallouts from './components/ConsequenceCallouts'
 import InWorldStatusProps from './components/InWorldStatusProps'
 import CinematicCamera from './components/CinematicCamera'
 import DemoDirector3D from './components/DemoDirector3D'
-import PerformanceGovernor from './perf/PerformanceGovernor'
 import MemoryStatsOverlay, { MemoryStatsSampler, recordComponentRender } from './perf/MemoryStatsOverlay'
 import { OverlayManagerProvider } from './ui/OverlayManager'
 
@@ -56,7 +58,7 @@ function ShaderPrewarmer() {
       position={[0, -100, 0]}
       geometry={PREWARM_PLANE_GEO}
       material={SHARED_FLAME_MATERIAL}
-      frustumCulled={false}
+      visible={false}
       dispose={null}
     />
   )
@@ -67,13 +69,14 @@ const AIR_SENSOR_POS = [-8.5, 0, 38.0]
 const SOIL_CUTAWAY_POS = [-4.0, 0, 8.2]
 const SOIL_CUTAWAY_ROT = [0, 0.25, 0]
 
-function SceneContent() {
+function SceneContent({ hasStarted }) {
   const { activeAlternative } = useGame3D()
+  const baling = activeAlternative === 'bale_sell'
+  const bales = useMemo(() => baling ? createBales() : [], [baling])
 
   return (
     <OverlayManagerProvider>
       <ShaderPrewarmer />
-      <PerformanceGovernor />
       <MemoryStatsSampler />
       <WorldEnvironment />
       <BirdsFlying />
@@ -88,7 +91,7 @@ function SceneContent() {
       {activeAlternative !== 'happy_seeder' && <Tractor />}
       <HappySeederTractor />
       <SeedlingsInstanced />
-      <StrawBalerAndTruck />
+      <StrawBalerAndTruck bales={bales} />
       <MulchSoilEffect />
       <CompostSprayEffect />
       <TreesInstanced />
@@ -98,17 +101,28 @@ function SceneContent() {
       <SoilCutawayCrossSection position={SOIL_CUTAWAY_POS} rotation={SOIL_CUTAWAY_ROT} />
       <InWorldStatusProps />
       <WindFlag />
-      <FarmerPlayer initialPosition={FARMER_START} />
+      <FarmerPlayer bales={bales} initialPosition={FARMER_START} />
       {/* Render camera after FarmerPlayer to guarantee camera reads post-movement player position in same frame */}
       <CinematicCamera />
       <FireSmokeSystem />
-      <FpsMonitor />
+      <FpsMonitor hasStarted={hasStarted} />
     </OverlayManagerProvider>
   )
 }
 
-function FarmSceneInner({ onSwitchToLite }) {
+function GraphicsRecovery({ onFallback }) {
+  const canvas = useThree(state => state.gl.domElement)
+  useEffect(() => {
+    const lost = () => onFallback?.('WebGL context lost')
+    canvas.addEventListener('webglcontextlost', lost)
+    return () => canvas.removeEventListener('webglcontextlost', lost)
+  }, [canvas, onFallback])
+  return null
+}
+
+function FarmSceneInner({ onSwitchToLite, onFallbackToLite }) {
   recordComponentRender('FarmScene')
+  const { language } = useLanguage()
   const { qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData, setSceneStarted } = useGame3D()
   const [isDemoMode, setIsDemoMode] = useState(() => {
     if (typeof window === 'undefined') return false
@@ -127,7 +141,13 @@ function FarmSceneInner({ onSwitchToLite }) {
     setSceneStarted?.(hasStarted)
   }, [hasStarted, setSceneStarted])
 
-  // Dynamic pixel ratio based on quality tier cap * dynamic resolution scale (phones <= 1.5, low <= 1.0)
+  // On mobile, cap the drawing-buffer area even in landscape and tablet split view.
+  const [viewport, setViewport] = useState(() => window.innerWidth * window.innerHeight)
+  useEffect(() => {
+    const resize = () => setViewport(window.innerWidth * window.innerHeight)
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [])
   const dpr = useMemo(() => {
     if (typeof window === 'undefined') return 1.0
     const nativeDpr = window.devicePixelRatio || 1
@@ -137,8 +157,10 @@ function FarmSceneInner({ onSwitchToLite }) {
       : isPhone
         ? Math.min(qualityConfig.maxPixelRatio || 1.25, 1.5)
         : (qualityConfig.maxPixelRatio || 1.25)
-    return Math.min(nativeDpr, maxCap) * (dprScale || 1.0)
-  }, [qualityConfig, dprScale])
+    const pixelBudget = qualityConfig.tier === 'low' ? 640000 : 1152000
+    const areaCap = isPhone ? Math.sqrt(pixelBudget / Math.max(viewport, 1)) : Infinity
+    return Math.min(nativeDpr, maxCap, areaCap) * dprScale
+  }, [qualityConfig, dprScale, viewport])
 
   useEffect(() => {
     // Hide page scrollbars while in 3D world mode
@@ -178,21 +200,24 @@ function FarmSceneInner({ onSwitchToLite }) {
         }}
         style={{ width: '100%', height: '100%', display: 'block' }}
       >
-        <SceneContent />
+        <GraphicsRecovery onFallback={onFallbackToLite} />
+        <SceneContent hasStarted={hasStarted} />
       </Canvas>
 
       {/* Flyover Skip Banner */}
       {hasStarted && isFlyoverActive && (
-        <div
+        <button type="button"
           data-testid="skip-flyover-button"
           onClick={skipFlyover}
           style={{
             position: 'absolute',
-            top: 'calc(18px + env(safe-area-inset-top, 0px))',
-            right: 'calc(18px + env(safe-area-inset-right, 0px))',
-            backgroundColor: 'rgba(22, 56, 43, 0.88)',
+            top: 'calc(64px + env(safe-area-inset-top, 0px))',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            minHeight: '44px',
+            backgroundColor: '#19201f',
             color: '#FFFFFF',
-            border: '2px solid #81C784',
+            border: '1px solid #edb35e',
             borderRadius: '9999px',
             padding: '8px 18px',
             fontSize: '0.85rem',
@@ -206,9 +231,8 @@ function FarmSceneInner({ onSwitchToLite }) {
             userSelect: 'none'
           }}
         >
-          <span>⏭️</span>
-          <span>Skip Intro (Space / Tap)</span>
-        </div>
+          {labelFor(language)('Skip intro')}
+        </button>
       )}
 
       {/* Clean Subtle Cinematic Vignette (Zero yellow wash) */}
@@ -267,24 +291,21 @@ function FarmSceneInner({ onSwitchToLite }) {
 }
 
 export default function FarmScene({ onSwitchToLite, onFallbackToLite }) {
-  const [webglSupported, setWebglSupported] = useState(true)
-
+  // Probe only on entering the farm. Three.js requires WebGL 2.
+  const [webglSupported, setWebglSupported] = useState(false)
   useEffect(() => {
+    let gl
     try {
-      const canvas = document.createElement('canvas')
-      const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl')
-      if (!gl) {
-        setWebglSupported(false)
-        if (onFallbackToLite) {
-          onFallbackToLite('WebGL not supported on this browser/device.')
-        }
-      }
+      gl = document.createElement('canvas').getContext('webgl2')
     } catch {
-      setWebglSupported(false)
-      if (onFallbackToLite) {
-        onFallbackToLite('WebGL initialization error.')
-      }
+      // Some browsers throw when graphics acceleration is disabled.
     }
+    if (!gl) {
+      onFallbackToLite?.('WebGL 2 unavailable')
+      return
+    }
+    gl.getExtension('WEBGL_lose_context')?.loseContext()
+    setWebglSupported(true)
   }, [onFallbackToLite])
 
   if (!webglSupported) {
@@ -293,7 +314,7 @@ export default function FarmScene({ onSwitchToLite, onFallbackToLite }) {
 
   return (
     <Game3DProvider onFallbackToLite={onFallbackToLite}>
-      <FarmSceneInner onSwitchToLite={onSwitchToLite} />
+      <FarmSceneInner onSwitchToLite={onSwitchToLite} onFallbackToLite={onFallbackToLite} />
     </Game3DProvider>
   )
 }

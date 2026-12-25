@@ -3,14 +3,19 @@ import { useLanguage } from '../context/LanguageContext'
 import { getOfflineAnswer } from '../data/aiOfflineKnowledge'
 import { askAdvisorApi } from '../utils/api'
 
-export default function AskAdvisorPanel({ onClose }) {
+export default function AskAdvisorPanel({ onClose, farm }) {
   const { t, lang } = useLanguage()
+  const offlineNote = { en: 'Offline guidance', te: 'ఆఫ్‌లైన్ సలహా', hi: 'ऑफ़लाइन सुझाव' }[lang]
   const [query, setQuery] = useState('')
   const [loading, setLoading] = useState(false)
   const [messages, setMessages] = useState([
     {
       role: 'assistant',
-      text: 'Hello! I am your "What Else Sustain" AI Advisor. Ask any practical question about managing crop straw, home plastic waste, or eco-friendly alternatives.',
+      text: {
+        en: 'Ask about crop residue, household waste or affordable alternatives. Leave personal details out of your question.',
+        te: 'పంట అవశేషాలు, ఇంటి వ్యర్థాలు లేదా తక్కువ ఖర్చుతో చేసే పనుల గురించి అడగండి. వ్యక్తిగత వివరాలు ఇవ్వకండి.',
+        hi: 'फसल अवशेष, घरेलू कचरे या कम खर्च वाले विकल्पों के बारे में पूछें। निजी जानकारी न दें।'
+      }[lang],
       source: 'system'
     }
   ])
@@ -31,11 +36,16 @@ export default function AskAdvisorPanel({ onClose }) {
   }, [messages, loading])
 
   // Sample prompt chips
-  const samplePrompts = [
-    'I have 5 acres of paddy straw, what can I do?',
-    'How can I reuse old plastic bottles at home?',
-    'Best low-cost organic kitchen composting method?'
-  ]
+  const samplePrompts = {
+    en: ['How can I manage straw without burning?', 'How can I reuse plastic bottles?', 'How can I compost kitchen scraps?'],
+    te: ['గడ్డిని కాల్చకుండా ఏం చేయాలి?', 'ప్లాస్టిక్ సీసాలను మళ్లీ ఎలా వాడాలి?', 'వంటింటి వ్యర్థాలతో కంపోస్ట్ ఎలా చేయాలి?'],
+    hi: ['पराली जलाए बिना क्या करूँ?', 'प्लास्टिक की बोतलें फिर कैसे इस्तेमाल करूँ?', 'रसोई के कचरे से खाद कैसे बनाऊँ?']
+  }[lang]
+  if (farm) samplePrompts.unshift({
+    en: 'What should I try next season given my recent straw choices?',
+    te: 'గడ్డి విషయంలో నా గత నిర్ణయాలను బట్టి వచ్చే సీజన్‌లో ఏం చేయాలి?',
+    hi: 'पराली के बारे में मेरे पिछले फैसलों को देखते हुए अगले मौसम में क्या करूँ?'
+  }[lang])
 
   const handleAsk = async (textToAsk) => {
     const question = (textToAsk || query).trim()
@@ -49,43 +59,19 @@ export default function AskAdvisorPanel({ onClose }) {
 
     try {
       // Call backend FastAPI endpoint via resilient api.js wrapper (timeout: 6s)
-      const data = await askAdvisorApi(question, lang)
+      const data = await askAdvisorApi(question, lang, farm)
 
-      if (data.answer && data.source === 'gemini') {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', text: data.answer, source: 'gemini' }
-        ])
-      } else {
-        // Fallback triggered gracefully
-        const offlineText = getOfflineAnswer(question, lang)
-        const noteText = data.message || (lang === 'te'
-          ? 'ఆఫ్‌లైన్ నాలెడ్జ్ బేస్ నుండి ధృవీకరించిన సమాధానం'
-          : 'Verified answer from Offline Knowledge Base')
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'assistant',
-            text: offlineText,
-            source: 'offline',
-            note: `🛡️ ${noteText}`
-          }
-        ])
-      }
+      const live = data.answer && data.source === 'gemini'
+      setMessages(prev => [...prev, {
+        role: 'assistant',
+        text: data.answer || getOfflineAnswer(question, lang, farm),
+        source: live ? 'gemini' : 'offline',
+        note: live ? 'Gemini' : offlineNote
+      }])
     } catch {
-      // Network failure or offline browser
-      const offlineText = getOfflineAnswer(question, lang)
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: 'assistant',
-          text: offlineText,
-          source: 'offline',
-          note: lang === 'te'
-            ? '🛡️ ఆఫ్‌లైన్ మోడ్ (నెట్‌వర్క్ లేనప్పుడు కూడా అందుబాటులో ఉంది)'
-            : '🛡️ Offline Mode (Active without internet)'
-        }
-      ])
+      setMessages(prev => [...prev, {
+        role: 'assistant', text: getOfflineAnswer(question, lang, farm), source: 'offline', note: offlineNote
+      }])
     } finally {
       setLoading(false)
     }
@@ -106,7 +92,7 @@ export default function AskAdvisorPanel({ onClose }) {
 
     try {
       const recognition = new SpeechRecognition()
-      recognition.lang = 'en-US'
+      recognition.lang = { en: 'en-IN', te: 'te-IN', hi: 'hi-IN' }[lang]
       recognition.interimResults = false
       recognition.maxAlternatives = 1
 

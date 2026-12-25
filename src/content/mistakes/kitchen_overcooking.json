@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "kitchen_overcooking" },
+  "simulation": { "tier": "mini", "ref": "kitchen_overcooking" },
   "sdg": [],
   "editorialPriority": 2,
   "status": "draft"

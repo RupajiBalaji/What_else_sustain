@@ -13,8 +13,8 @@ All external 3D models must be placed in the `/public/models/` directory:
 | Asset ID | Expected File Name | Fallback Component | Target World Scale | Orientation / Forward Axis | Triangle Budget |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **`farmer`** | `farmer.glb` | Procedural Farmer | `1.0` (height ~1.75m) | $+Z$ is forward (faces $+Z$) | $\le$ 6,000 |
-| **`villager_1`** | `villager_1.glb` | Procedural Villager A | `1.0` (height ~1.72m) | $+Z$ is forward | $\le$ 4,500 |
-| **`villager_2`** | `villager_2.glb` | Procedural Villager B | `0.95` (height ~1.65m) | $+Z$ is forward | $\le$ 4,500 |
+| **`villager_1`** | `elder.glb` | Procedural Villager A | `1.0` (height ~1.72m) | $+Z$ is forward | $\le$ 4,500 |
+| **`villager_2`** | `resident.glb` | Procedural Villager B | `1.0` (height ~1.74m) | $+Z$ is forward | $\le$ 4,500 |
 | **`tractor`** | `tractor.glb` | Procedural Tractor | `1.0` (~3.5m length, 2.2m height) | $+Z$ is forward | $\le$ 7,500 |
 | **`harvester`** | `harvester.glb` | Procedural Harvester | `1.0` (~4.5m length, 3.2m height) | $+Z$ is forward | $\le$ 8,000 |
 | **`baler`** | `baler.glb` | Procedural Baler | `1.0` (~3.0m length, 2.0m height) | $+Z$ is forward | $\le$ 6,500 |
@@ -94,8 +94,16 @@ This guarantees 100% offline operation without connecting to external Google CDN
 
 ## 5. Animations
 
-If animations are embedded in character `.glb` models:
-- **Farmer**: name clips `idle`, `walk`, `torch_light`, `climb`, `wave`, `bend`, `spray`.
-- **Villager**: name clips `idle`, `walk`, `cough`, `wave`.
+Run `node scripts/build_characters.mjs` to regenerate the three original GLBs.
+The geometry uses vertex colours, a 15-bone skeleton and metre units.
+`useCharacter.js` shares geometry and materials while cloning each skeleton and
+playing its clips with a separate mixer. The procedural actors remain available
+while loading or when the asset request fails.
 
-`ModelLoader.jsx` uses `@react-three/drei`'s `useAnimations`. If animation clips are present in the model, they automatically cross-fade and play; if not present, the system defaults to smooth procedural limb swaying.
+- Farmer clips include `idle`, `walk`, `run`, `torch_light`, `watch`, `wave`, `bend` and `spray`.
+- Villagers use `idle`, `cough` and `wave`. The six actors have independent animation clocks.
+- Hold either Shift key or the touch Sprint button while moving to run.
+  Release to walk. Automated pile tours use their own movement speed.
+
+Run `node --test tests/unit/characters.test.js` to check the actual exported
+files, clip motion, triangle counts and controls.

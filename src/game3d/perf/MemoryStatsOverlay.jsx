@@ -56,23 +56,30 @@ function refreshRenderRates() {
 
 /**
  * MemoryStatsSampler
- * R3F component mounted inside <Canvas> that samples gl.info metrics every 5 frames.
+ * Cap diagnostics work at ten samples per second, even on high-refresh displays.
  */
 export function MemoryStatsSampler() {
   const { gl, scene } = useThree()
-  const frameCountRef = React.useRef(0)
+  const lastSample = React.useRef(-Infinity)
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       if (!window.__wes_debug) window.__wes_debug = {}
       window.__wes_debug.scene = scene
       window.__wes_debug.gl = gl
+      return () => {
+        if (window.__wes_debug?.gl === gl) {
+          delete window.__wes_debug.scene
+          delete window.__wes_debug.gl
+        }
+      }
     }
   }, [scene, gl])
 
   useFrame(() => {
-    frameCountRef.current++
-    if (frameCountRef.current % 5 === 0 || (typeof window !== 'undefined' && !window.__WES_RENDER_STATS__)) {
+    const now = performance.now()
+    if (now - lastSample.current >= 100) {
+      lastSample.current = now
       renderStatsRef.calls = gl.info.render.calls
       renderStatsRef.triangles = gl.info.render.triangles
       renderStatsRef.geometries = gl.info.memory.geometries

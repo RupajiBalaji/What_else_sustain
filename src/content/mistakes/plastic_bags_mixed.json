@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "plastic_bags_mixed" },
+  "simulation": { "tier": "mini", "ref": "plastic_bags_mixed" },
   "sdg": [],
   "editorialPriority": 2,
   "status": "draft"

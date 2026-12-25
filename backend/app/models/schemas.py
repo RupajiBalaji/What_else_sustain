@@ -11,7 +11,16 @@ class HealthResponse(BaseModel):
 
 
 # --- Advisor ---
+class FarmContext(BaseModel):
+    state: str = Field(max_length=40)
+    crop: str = Field(max_length=20)
+    acres: float = Field(ge=1, le=20)
+    season: int = Field(default=1, ge=1)
+    choices: List[str] = Field(default_factory=list, max_length=3)
+
+
 class AdvisorRequest(BaseModel):
+    farm: Optional[FarmContext] = None
     prompt: Any = None
     lang: str = "en"
 
@@ -30,7 +39,7 @@ class ScenarioDirectorRequest(BaseModel):
     acres: float = Field(default=5.0, ge=1.0, le=20.0, description="Acres cultivated (1-20)")
     season: int = Field(default=1, ge=1, description="Current season index")
     language: str = Field(default="en", description="Language code (en, te, hi)")
-    playerHistorySummary: Optional[str] = None
+    playerHistorySummary: Optional[str] = Field(default=None, max_length=100)
 
 
 class ScenarioDirectorResponse(BaseModel):

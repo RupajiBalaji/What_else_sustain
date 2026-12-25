@@ -96,7 +96,7 @@
       }
     }
   ],
-  "simulation": { "tier": "card", "ref": "kitchen_food_scraps_bin" },
+  "simulation": { "tier": "mini", "ref": "kitchen_food_scraps_bin" },
   "sdg": [],
   "editorialPriority": 1,
   "status": "draft"

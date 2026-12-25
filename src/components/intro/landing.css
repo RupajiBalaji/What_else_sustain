@@ -268,131 +268,133 @@
   }
 }
 
-/* Hero Section */
+/* The opening scene and navigation share the same horizon. */
+.harvest-home {
+  --l1-bg: #0a1414;
+  --l1-surface: #111f1f;
+  --l1-text-muted: #becac7;
+  --l1-amber: #ffc16a;
+  --l1-amber-hover: #ffd18f;
+  --l1-shadow: none;
+  background: var(--l1-bg);
+}
+.harvest-home .l1-container { max-width: 1360px; padding-inline: clamp(20px, 6vw, 92px); }
+.harvest-home .l1-header {
+  position: fixed;
+  inset-inline: 0;
+  top: 12px;
+  height: 0;
+  border: 0;
+  background: transparent;
+}
+.harvest-home .l1-header-inner { position: relative; isolation: isolate; min-height: 70px; }
+.harvest-home .l1-header-inner::before {
+  content: "";
+  position: absolute;
+  inset: 0 clamp(8px, 4.3vw, 65px);
+  border: 1px solid #fff2;
+  border-radius: 24px;
+  background: #081313cb;
+  backdrop-filter: blur(18px);
+  z-index: -1;
+}
+.harvest-home .l1-wordmark { letter-spacing: -.03em; font-size: 1.1rem; }
+.harvest-home .l1-wordmark svg { color: var(--l1-amber); width: 28px; height: 28px; }
+.harvest-home .l1-nav-links a { color: #f2f4f0; font-weight: 500; }
+.harvest-home .l1-nav-links a:hover { color: var(--l1-amber); }
+.harvest-home .l1-btn, .field-controls button { border-radius: 999px; }
+.harvest-home .wes-language select { background: #0e1a1bad; border-color: #fff4; border-radius: 24px; }
+.harvest-home .wes-language option { background: var(--l1-surface); }
+.harvest-home .l1-header-cta { min-height: 44px; }
+.harvest-home .l1-mobile-menu { margin: 5px 12px; border-radius: 16px; box-shadow: 0 16px 48px #0007; }
 .l1-hero {
   position: relative;
+  isolation: isolate;
   overflow: hidden;
-  border-bottom: 1px solid var(--l1-border);
-  padding-block: clamp(24px, 4vw, 56px);
+  min-height: 100svh;
+  display: flex;
+  align-items: center;
+  padding-block: 124px 110px;
 }
-
-.l1-hero-bg {
+.l1-hero-bg, .l1-hero-scrim, .harvest-sky {
   position: absolute;
   inset: 0;
+  pointer-events: none;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  opacity: 0.24;
-  pointer-events: none;
+  z-index: -1;
 }
-
+.l1-hero-bg { object-fit: cover; object-position: 71% center; }
 .l1-hero-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(11, 14, 18, 0.72) 0%, rgba(11, 14, 18, 0.88) 70%, var(--l1-bg) 100%);
-  pointer-events: none;
+  background: linear-gradient(90deg, #041717d9, #0417189e 32%, transparent 64%),
+    linear-gradient(0deg, var(--l1-bg), #07171540 19%, transparent 46%);
 }
-
-.l1-hero-grid {
-  position: relative;
-  z-index: 2;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: var(--l1-sp-4);
-  align-items: center;
-}
-
-@media (min-width: 960px) {
-  .l1-hero-grid {
-    grid-template-columns: 1.08fr 0.92fr;
-    gap: var(--l1-sp-6);
-  }
-}
-
-.l1-eyebrow {
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--l1-amber);
-  margin: 0 0 var(--l1-sp-1) 0;
-}
-
+.harvest-sky svg { position: absolute; color: #432918; width: 10%; left: 51%; top: 23%; }
 .l1-h1 {
-  margin: 0 0 var(--l1-sp-2) 0;
-  font-size: clamp(1.85rem, 4.1vw, 3.25rem);
-  line-height: 1.1;
-  font-weight: 800;
-  letter-spacing: -0.025em;
-  color: #ffffff;
-  text-wrap: balance;
-}
-
-.l1-h1-line {
-  display: block;
-}
-
-.l1-h1-accent {
-  color: var(--l1-amber);
-}
-
-.l1-subline {
-  margin: 0 0 var(--l1-sp-3) 0;
-  font-size: clamp(0.98rem, 1.5vw, 1.12rem);
-  color: var(--l1-text-muted);
-  max-width: 56ch;
-}
-
-.l1-hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-}
-
-/* Hero Composed 3-Screenshot Stack */
-.l1-shot-stack {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-
-@media (min-width: 960px) {
-  .l1-shot-stack {
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .l1-shot-card:first-child {
-    grid-column: 1 / -1;
-  }
-}
-
-.l1-shot-card {
+  font: 500 clamp(3rem, 5.65vw, 5.7rem)/1.02 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.052em;
+  color: #fffcf4;
   margin: 0;
-  background-color: var(--l1-surface);
-  border: 1px solid var(--l1-border);
-  border-radius: var(--l1-radius-sm);
-  overflow: hidden;
-  box-shadow: var(--l1-shadow);
+  text-shadow: 0 2px 25px #03111055;
 }
-
-.l1-shot-card img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 16 / 9;
-  object-fit: cover;
+.l1-h1-line { display: block; }
+.l1-h1-accent { color: var(--l1-amber); font-style: italic; }
+.harvest-home:not(:lang(en)) .l1-h1 { font: 700 clamp(2rem, 3.55vw, 4rem)/1.35 system-ui, sans-serif; max-width: 56%; }
+.l1-subline {
+  font-size: clamp(1rem, 1.35vw, 1.25rem);
+  line-height: 1.55;
+  color: #e0eae7;
+  max-width: min(42ch, 46vw);
+  margin: 24px 0 30px;
+  text-wrap: pretty;
 }
-
-.l1-shot-card figcaption {
-  padding: 6px 10px;
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--l1-text-muted);
-  border-top: 1px solid var(--l1-border);
+.l1-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.harvest-home .l1-hero-actions .l1-btn { min-height: 54px; gap: 12px; padding-inline: 24px; }
+.harvest-home .l1-btn-secondary { background: #09171692; border-color: #ffffff70; }
+.harvest-home .l1-btn-secondary:hover { background: #1c302e; }
+.harvest-down {
+  position: absolute;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 3px;
+  color: #f4f4ed;
+  font-size: .94rem;
+  font-weight: 600;
+  text-decoration: none;
+  padding: 6px;
 }
-
-/* Sections */
+.harvest-down svg { color: var(--l1-amber); }
+@media (max-aspect-ratio: 6/5), (max-width: 760px) {
+  .l1-hero { align-items: flex-end; padding-block: clamp(230px, 43svh, 510px) 96px; }
+  .l1-hero-bg, .harvest-sky { height: 63%; object-position: 78% center; }
+  .l1-hero-scrim { background: linear-gradient(transparent 25%, #09141455 36%, var(--l1-bg) 62%); }
+  .harvest-sky svg { left: 25%; top: 37%; width: 19%; }
+  .l1-h1 { font-size: clamp(2.25rem, 9.2vw, 4.4rem); }
+  .harvest-home:not(:lang(en)) .l1-h1 { max-width: 100%; font-size: clamp(1.62rem, 6vw, 3rem); }
+  .l1-subline { max-width: 42ch; margin-block: 16px 20px; }
+}
+@media (max-width: 540px) {
+  .harvest-home .l1-container { padding-inline: 20px; }
+  .harvest-home .l1-header { top: 6px; }
+  .harvest-home .l1-header-inner { min-height: 60px; }
+  .harvest-home .l1-header-inner::before { inset-inline: 6px; border-radius: 18px; }
+  .harvest-home .l1-wordmark { font-size: .96rem; }
+  .l1-hero { padding-block: clamp(212px, 39svh, 400px) 83px; }
+  .l1-hero-actions { gap: 10px; }
+  .harvest-home .l1-hero-actions .l1-btn { min-height: 48px; width: 100%; }
+  .harvest-down { bottom: 8px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:has(.harvest-home) { scroll-behavior: smooth; }
+  .harvest-sky svg { animation: flock 4.8s ease-out both; }
+  .l1-hero-grid { animation: arrival .75s ease-out both; }
+  @keyframes flock { from { transform: translate(-50%, 30%); opacity: 0; } }
+  @keyframes arrival { from { transform: translateY(15px); opacity: .25; } }
+}
 .l1-section {
   padding-block: clamp(32px, 5vw, 64px);
   border-bottom: 1px solid var(--l1-border);
@@ -721,4 +723,119 @@ button.l1-mistake-card:hover {
   button.l1-mistake-card:hover {
     transform: none !important;
   }
+}
+
+/* Keep navigation and the next action readable as labels grow across languages. */
+.l1-root { --l1-green: #f4bb66; --l1-green-bg: #e09f3e12; --l1-green-border: #e09f3e66; }
+.l1-root .l1-btn { min-height: 48px; font-size: 1rem; line-height: 1.45; white-space: normal; }
+.l1-root .l1-card-text, .l1-root .l2-hint, .l1-root .l2-subline,
+.l1-root .l2-change-btn, .l1-root .l2-farm-chip { font-size: 1rem; line-height: 1.55; }
+.l1-root .l1-badge { font-size: .875rem; white-space: normal; }
+.l1-root .l2-role-pill, .l1-root .l2-card-header, .l1-root .l2-farm-chip { flex-wrap: wrap; border-radius: 12px; }
+.l1-header-inner { flex-wrap: wrap; padding-block: 8px; }
+.l1-root .l1-hero-actions .l1-btn { flex-wrap: wrap; gap: 4px; }
+.l1-root section[id], .l1-root :focus { scroll-margin-top: 90px; }
+:is(:lang(te), :lang(hi)) .l1-h1 { line-height: 1.36; letter-spacing: normal; }
+@media (max-width: 1080px) {
+  .l1-header .l1-header-cta { display: none; }
+}
+@media (max-width: 540px) {
+  .l1-container { padding-inline: 16px; }
+  .l1-header-inner { gap: 6px; }
+  .l1-header-inner .l1-wordmark { flex: 1; min-width: 92px; white-space: normal; line-height: 1.15; }
+  .l1-header-inner .l1-wordmark svg { display: none; }
+  .l1-hero-actions { gap: 10px; }
+  .l1-hero-actions .l1-btn { width: 100%; }
+  .l1-hero-grid { gap: 22px; }
+  .l1-root .l2-header-bar { gap: 12px; }
+  .l1-root .l2-card { padding: 16px; }
+}
+
+.harvest-home .l1-section, .field-preview { padding-block: clamp(44px, 6vw, 90px); }
+.harvest-home .l1-section-head { margin-bottom: 32px; }
+.harvest-home .l1-h2 { font-size: clamp(1.8rem, 3vw, 3rem); line-height: 1.18; letter-spacing: -.045em; font-weight: 600; }
+.harvest-home:not(:lang(en)) .l1-h2 { line-height: 1.4; letter-spacing: normal; }
+.harvest-home .l1-section-desc { font-size: 1.08rem; }
+.field-preview {
+  display: grid;
+  gap: clamp(26px, 5vw, 72px);
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  border-bottom: 1px solid var(--l1-border);
+}
+.field-preview img { width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 22px; }
+.field-preview p { font-size: 1.15rem; line-height: 1.5; color: #e0eae7; }
+.field-preview small { display: block; color: var(--l1-text-muted); margin-top: 16px; font-size: .9rem; }
+.field-controls { display: flex; gap: 10px; flex-wrap: wrap; }
+.field-controls button {
+  padding: 10px 20px;
+  font: 600 1rem/1.4 system-ui, sans-serif;
+  min-height: 48px;
+  border: 1px solid #839390;
+  color: white;
+  background: var(--l1-surface);
+  cursor: pointer;
+}
+.field-controls button[aria-pressed=true], .field-controls button:hover { color: #ffc873; border-color: var(--l1-amber); }
+.harvest-home .l1-area-heading { color: var(--l1-amber); }
+.harvest-home .l1-mistakes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.harvest-home .l1-mistake-card { padding: 24px; gap: 14px; }
+.harvest-home .l1-card-top { flex-wrap: wrap; }
+.harvest-home .l1-card-top > .l1-h3 { flex: 1 1 200px; }
+.harvest-home .l1-badge-playable { font-size: .8rem; background: none; border: none; padding-inline: 0; font-weight: 500; }
+.harvest-home .l1-path-btn .l1-card-top { margin-bottom: 16px; color: var(--l1-text-muted); }
+.harvest-home .l1-path-btn .l1-h3 { font-size: 1.35rem; }
+.harvest-home .l1-icon-box { width: 48px; height: 48px; border-radius: 50%; }
+.harvest-home .l1-icon-box svg { width: 26px; height: 26px; }
+.harvest-home .l1-path-btn:hover .l1-card-top { color: var(--l1-amber); }
+@media (max-width: 760px) {
+  .field-preview, .harvest-home .l1-mistakes-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .field-preview img { animation: field-reveal .45s ease-out; }
+  @keyframes field-reveal { from { opacity: .35; } }
+}
+
+.harvest-home .illustrated-activity {
+  display: grid;
+  grid-template-columns: clamp(86px, 8vw, 135px) 1fr;
+  grid-template-rows: auto 1fr;
+  gap: 6px 20px;
+  padding: 18px;
+}
+.activity-art {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  aspect-ratio: 1;
+  width: 100%;
+  grid-row: span 2;
+  align-self: center;
+  background: #24332e;
+}
+.activity-art img {
+  position: absolute;
+  max-width: none;
+  width: 200%;
+  height: 500%;
+  transform-origin: center;
+}
+.illustrated-activity .l1-card-top { gap: 4px; }
+.illustrated-activity .l1-badge-playable { line-height: 1.25; }
+@media (max-width: 1050px) {
+  .harvest-home .illustrated-activity { grid-template-columns: 76px 1fr; gap: 12px; }
+  .illustrated-activity .l1-card-text { grid-column: 1 / -1; }
+  .activity-art { grid-row: span 1; }
+}
+@media (min-width: 620px) and (max-height: 500px) {
+  .harvest-home .l1-header { top: 5px; }
+  .harvest-home .l1-header-inner { min-height: 56px; padding-block: 6px; }
+  .l1-hero { padding-block: 82px 72px; align-items: center; }
+  .l1-hero-bg, .harvest-sky { height: 100%; object-position: 71% center; }
+  .l1-hero-scrim { background: linear-gradient(90deg, #041717ee, #04171894 45%, transparent 70%), linear-gradient(0deg, var(--l1-bg), transparent 25%); }
+  .l1-h1 { font-size: 2.32rem; }
+  .harvest-home:not(:lang(en)) .l1-h1 { font-size: 1.65rem; max-width: 62%; }
+  .l1-subline { margin-block: 10px 15px; max-width: 55vw; }
+  .harvest-home .l1-hero-actions .l1-btn { min-height: 44px; padding: 8px 16px; }
+  .harvest-down { bottom: 5px; }
 }

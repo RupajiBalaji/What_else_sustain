@@ -1,4 +1,7 @@
-import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import FieldPreview from './FieldPreview'
+import LanguagePicker from '../LanguagePicker'
+import { entryText } from './entryText'
+import React, { useState, useEffect, useMemo } from 'react'
 import scenariosData from '../../data/scenarios.json'
 import { useLanguage } from '../../context/LanguageContext'
 import { logSessionEvent } from '../../utils/profileStorage'
@@ -12,6 +15,26 @@ import {
 } from './landingConfig'
 import { SproutMarkIcon, PathRoleIcon, MenuIcon } from './LandingIcons'
 import './landing.css'
+
+// The two-column illustration sheet is ordered by subject, independently of the Hub.
+const tiles = [
+  'kitchen_food_scraps_bin', 'kitchen_overcooking',
+  'plastic_bags_mixed', 'plastic_single_use_bottles',
+  'water_running_taps', 'power_standby',
+  'waste_mixed_wet_dry', 'waste_burning_leaves_garbage',
+  'waste_ewaste_bin', 'farm_burning_crop_residue'
+]
+
+function ActivityArt({ id }) {
+  const index = tiles.indexOf(id)
+  if (index < 0) return null
+  return (
+    <span className="activity-art" aria-hidden="true">
+      <img src="/intro/activities.webp" alt="" loading="lazy" decoding="async"
+        style={{ left: -(index % 2) * 100 + '%', top: -Math.floor(index / 2) * 100 + '%' }} />
+    </span>
+  )
+}
 
 function findFirstVerifiedStat(node) {
   if (!node || typeof node !== 'object') return null
@@ -31,37 +54,20 @@ function extractVerifiedBurnStat(scenarios) {
   return findFirstVerifiedStat(farm)
 }
 
-function setPendingRole(roleId) {
-  try {
-    if (roleId) {
-      sessionStorage.setItem('wes_pending_role', roleId)
-    } else {
-      sessionStorage.removeItem('wes_pending_role')
-    }
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 export default function IntroPage({
   existingProfile,
   onEnter,
+  onActivity,
   onContinueExisting,
   onResetProfile,
   onWatchDemo,
   onOpenPrivacy,
 }) {
-  const { language, setLanguage, t } = useLanguage()
+  const { language, t } = useLanguage()
+  const copy = entryText[language]
+  const tryChoice = { en: 'Try a choice', te: 'ఒక ఎంపిక ప్రయత్నించండి', hi: 'एक विकल्प आज़माएँ' }[language]
   const [backendReady, setBackendReady] = useState(true)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
-  const prefetchedRef = useRef(false)
-
-  const prefetch3D = useCallback(() => {
-    if (prefetchedRef.current) return
-    prefetchedRef.current = true
-    import('../../game3d/FarmScene').catch(() => {})
-  }, [])
-
   const verifiedStat = useMemo(() => extractVerifiedBurnStat(scenariosData), [])
   const mistakeCounts = useMemo(() => getMistakeCounts(), [])
 
@@ -84,9 +90,6 @@ export default function IntroPage({
     const timer = setTimeout(() => {
       if (!cancelled) setBackendReady(false)
     }, 350)
-    const prefetchTimer = setTimeout(() => {
-      if (!cancelled) prefetch3D()
-    }, 3000)
 
     fetch('/api/health', { signal: controller.signal })
       .then((res) => {
@@ -100,13 +103,11 @@ export default function IntroPage({
     return () => {
       cancelled = true
       clearTimeout(timer)
-      clearTimeout(prefetchTimer)
       controller.abort()
     }
-  }, [language, prefetch3D])
+  }, [language])
 
   const handlePrimaryAction = () => {
-    setPendingRole(null)
     if (existingProfile) {
       onContinueExisting()
     } else {
@@ -116,23 +117,15 @@ export default function IntroPage({
 
   const handleChoosePath = (pathItem) => {
     if (!pathItem.available) return
-    setPendingRole(pathItem.id)
-    onEnter()
+    onEnter(pathItem.id)
   }
 
-  const handlePlayableMistake = (item) => {
-    if (!item.available) return
-    setPendingRole(null)
-    if (existingProfile) {
-      onContinueExisting()
-    } else {
-      onEnter()
-    }
+  const handlePlayableMistake = item => {
+    if (item.available) onActivity(item.id)
   }
 
   const handleClassroomEntry = () => {
-    setPendingRole('student')
-    onEnter()
+    onEnter('student')
   }
 
   const howItWorksSteps = [
@@ -161,48 +154,32 @@ export default function IntroPage({
     .replace('{playable}', String(mistakeCounts.playableNow))
 
   return (
-    <div data-testid="intro-page" className="l1-root">
+    <div data-testid="intro-page" className="l1-root harvest-home">
       <a href="#l1-main" className="l1-skip-link">
         {t('landing.skipToMain')}
       </a>
 
       {/* (a) Slim Sticky Header */}
-      <header className="l1-header">
+      <header className="l1-header" onKeyDown={e => { if (e.key === "Escape" && mobileMenuOpen) { setMobileMenuOpen(false); e.currentTarget.querySelector(".l1-menu-toggle").focus() } }}>
         <div className="l1-container l1-header-inner">
           <a href="#l1-main" className="l1-wordmark">
             <SproutMarkIcon />
             <span>What Else Sustain</span>
           </a>
 
-          <nav className="l1-nav-links" aria-label="Primary">
+          <nav className="l1-nav-links" aria-label={copy.menu}>
             <a href="#how-it-works">{t('landing.navHow')}</a>
             <a href="#paths">{t('landing.navPaths')}</a>
             <a href="#what-you-will-learn">{t('landing.navLearn')}</a>
           </nav>
 
           <div className="l1-header-actions">
-            <label htmlFor="l1-header-lang" className="l1-skip-link">
-              Language
-            </label>
-            <select
-              id="l1-header-lang"
-              aria-label="Language"
-              data-testid="intro-lang-select"
-              className="l1-lang-select"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-            >
-              <option value="en">EN</option>
-              <option value="te">తెలుగు</option>
-              <option value="hi">हिन्दी</option>
-            </select>
+            <LanguagePicker id="l1-header-lang" testId="intro-lang-select" />
 
             <button
               type="button"
               className="l1-btn l1-btn-primary l1-header-cta"
               onClick={handlePrimaryAction}
-              onMouseEnter={prefetch3D}
-              onFocus={prefetch3D}
             >
               {existingProfile ? t('intro.continuePlain') : t('intro.enter')}
             </button>
@@ -211,7 +188,7 @@ export default function IntroPage({
               type="button"
               className="l1-menu-toggle"
               aria-expanded={mobileMenuOpen}
-              aria-label="Toggle navigation menu"
+              aria-label={copy.menu}
               onClick={() => setMobileMenuOpen((v) => !v)}
             >
               <MenuIcon open={mobileMenuOpen} />
@@ -220,7 +197,7 @@ export default function IntroPage({
         </div>
 
         {mobileMenuOpen && (
-          <nav className="l1-mobile-menu" aria-label="Mobile">
+          <nav className="l1-mobile-menu" aria-label={copy.menu}>
             <a href="#how-it-works" onClick={() => setMobileMenuOpen(false)}>
               {t('landing.navHow')}
             </a>
@@ -234,29 +211,39 @@ export default function IntroPage({
         )}
       </header>
 
-      <main id="l1-main">
+      <main id="l1-main" tabIndex={-1}>
         {/* (b) Hero */}
         <section className="l1-hero" aria-labelledby="intro-tagline-heading">
           <img
-            src="/intro/hero.webp"
-            alt={t('landing.altHero')}
-            width="1280"
-            height="720"
+            src="/intro/harvest.webp"
+            srcSet="/intro/harvest-small.webp 1080w, /intro/harvest.webp 1942w"
+            sizes="(max-width: 680px) 100vw, 155vw"
+            alt=""
+            width="1942"
+            height="809"
             fetchPriority="high"
             decoding="async"
             className="l1-hero-bg"
           />
+          <div className="harvest-sky" aria-hidden="true">
+            <svg viewBox="0 0 160 54" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+              <path d="M8 30q10 -3 16 4q5 -9 16 -9" />
+              <path d="M54 12q7 0 12 6q5 -7 13 -8" />
+              <path d="M92 34q6 -2 10 3q3 -6 10 -6" />
+              <path d="M131 20q4 -1 8 2q1 -4 7 -5" />
+            </svg>
+          </div>
           <div aria-hidden="true" className="l1-hero-scrim" />
 
           <div className="l1-container l1-hero-grid">
             <div>
-              <p className="l1-eyebrow">What Else Sustain</p>
+
               <h1 id="intro-tagline-heading" data-testid="intro-tagline" className="l1-h1">
                 <span className="l1-h1-line">{t('landing.heroLine1')} </span>
                 <span className="l1-h1-line">{t('landing.heroLine2')} </span>
                 <span className="l1-h1-line l1-h1-accent">{t('landing.heroLine3')}</span>
               </h1>
-              <p className="l1-subline">{t('intro.purpose')}</p>
+              <p className="l1-subline">{copy.welcome}</p>
 
               <div className="l1-hero-actions">
                 {existingProfile ? (
@@ -266,8 +253,6 @@ export default function IntroPage({
                       data-testid="intro-continue-button"
                       className="l1-btn l1-btn-primary"
                       onClick={onContinueExisting}
-                      onMouseEnter={prefetch3D}
-                      onFocus={prefetch3D}
                     >
                       {continueLabel}
                     </button>
@@ -275,10 +260,7 @@ export default function IntroPage({
                       type="button"
                       data-testid="intro-not-you-button"
                       className="l1-btn l1-btn-quiet"
-                      onClick={() => {
-                        setPendingRole(null)
-                        onResetProfile()
-                      }}
+                      onClick={onResetProfile}
                     >
                       {t('intro.notYou')}
                     </button>
@@ -288,14 +270,10 @@ export default function IntroPage({
                     type="button"
                     data-testid="intro-enter-button"
                     className="l1-btn l1-btn-primary"
-                    onClick={() => {
-                      setPendingRole(null)
-                      onEnter()
-                    }}
-                    onMouseEnter={prefetch3D}
-                    onFocus={prefetch3D}
+                    onClick={() => onEnter()}
                   >
                     <span>{t('intro.startPlaying')}</span>
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
                     {!backendReady && (
                       <span data-testid="intro-warming-label" style={{ fontSize: '0.8rem', opacity: 0.85 }}>
                         ({t('intro.warmingUp')})
@@ -310,30 +288,22 @@ export default function IntroPage({
                   className="l1-btn l1-btn-secondary"
                   onClick={onWatchDemo}
                 >
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3 21 12 6 21Z" /></svg>
                   {t('intro.watchDemo')}
                 </button>
               </div>
             </div>
 
-            <div className="l1-shot-stack">
-              {HERO_SCREENSHOTS.map((shot) => (
-                <figure key={shot.id} className="l1-shot-card">
-                  <img
-                    src={shot.src}
-                    srcSet={shot.srcSet}
-                    sizes="(min-width: 960px) 260px, 32vw"
-                    alt={t(shot.altKey)}
-                    width="640"
-                    height="360"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                  <figcaption>{t(shot.captionKey)}</figcaption>
-                </figure>
-              ))}
-            </div>
           </div>
+          <a href="#field-choice" className="harvest-down">
+            {tryChoice}
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 9l7 7 7-7" /></svg>
+          </a>
         </section>
+
+        <div className="l1-container">
+          <FieldPreview />
+        </div>
 
         {/* (c) Choose Your Path */}
         <section id="paths" className="l1-section" aria-labelledby="paths-heading">
@@ -359,9 +329,9 @@ export default function IntroPage({
                     <span className="l1-icon-box">
                       <PathRoleIcon roleId={p.id} />
                     </span>
-                    <span className={`l1-badge ${p.available ? 'l1-badge-playable' : 'l1-badge-soon'}`}>
-                      {p.available ? t('landing.playableNow') : t('intro.comingSoon')}
-                    </span>
+                    {p.available ? (
+                      <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12" /></svg>
+                    ) : <span className="l1-badge l1-badge-soon">{t('intro.comingSoon')}</span>}
                   </div>
                   <h3 className="l1-h3">{t(p.labelKey)}</h3>
                   <p className="l1-card-text">{t(p.descKey)}</p>
@@ -399,9 +369,10 @@ export default function IntroPage({
                             key={item.id}
                             type="button"
                             data-testid={`landing-mistake-${item.id}`}
-                            className="l1-mistake-card"
+                            className="l1-mistake-card illustrated-activity"
                             onClick={() => handlePlayableMistake(item)}
                           >
+                            <ActivityArt id={item.id} />
                             <div className="l1-card-top">
                               <span className="l1-h3">{itemTitle}</span>
                               <span className="l1-badge l1-badge-playable">{t('landing.playableNow')}</span>
@@ -517,20 +488,7 @@ export default function IntroPage({
               >
                 {t('intro.privacyLink')}
               </button>
-              <label htmlFor="l1-footer-lang" className="l1-skip-link">
-                Language
-              </label>
-              <select
-                id="l1-footer-lang"
-                aria-label="Footer language"
-                className="l1-lang-select"
-                value={language}
-                onChange={(e) => setLanguage(e.target.value)}
-              >
-                <option value="en">EN</option>
-                <option value="te">తెలుగు</option>
-                <option value="hi">हिन्दी</option>
-              </select>
+              <LanguagePicker id="l1-footer-lang" />
             </div>
           </div>
 

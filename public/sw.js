@@ -4,7 +4,7 @@
  * for offline access and instant second-load performance.
  */
 
-const CACHE_NAME = 'wes-cache-v5'
+const CACHE_NAME = 'wes-cache-v6'
 const ASSET_PATTERNS_CACHE_FIRST = [
   /\/models\//,
   /\/draco\//,

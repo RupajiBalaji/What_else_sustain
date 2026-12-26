@@ -21,7 +21,7 @@ export default function FieldPreview() {
   const { language, t } = useLanguage()
   const [result, choose] = useState(0)
   const words = copy[language]
-  const shot = HERO_SCREENSHOTS[result]
+  const shot = HERO_SCREENSHOTS[result === 1 ? 0 : 2]
   return <section id="field-choice" className="field-preview" aria-label={words[0]}>
     <img loading="lazy" key={result} src={result ? shot.src : '/intro/hero.webp'} alt={result ? t(shot.altKey) : ''} />
     <div>

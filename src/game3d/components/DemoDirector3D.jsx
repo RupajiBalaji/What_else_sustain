@@ -1,147 +1,108 @@
-import React, { useState, useEffect, useRef } from 'react'
-import { useGame3D } from '../context/Game3DContext'
+import { useEffect, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { Game3DContext, useGame3D } from '../context/Game3DContext'
+import { useLanguage } from '../../context/LanguageContext'
+import { demoFrame, demoShot, duration, starts } from '../world/demo'
+import './demo.css'
 
-export default function DemoDirector3D({ enabled = false, onStopDemo }) {
-  const {
-    startHarvestSequence,
-    jumpToDecisionPhase,
-    startBurnSequence,
-    watchVillage,
-    triggerRewind,
-    startAlternative,
-    proceedToSeasonReport,
-    setSeasonPhase
-  } = useGame3D()
+const copy = {
+  en: ['Pause','Resume','Replay','Play yourself','Home','Demo progress',
+    'Rice harvest · The combine cuts the last row.',
+    'Straw remains · What should the farmer do?',
+    'Burning · The straw catches fire and releases smoke.',
+    'Downwind · Smoke reaches homes in the village.',
+    'Rewind · Same field, same straw. Try a different choice.',
+    'Happy Seeder · The tractor sows wheat through the straw.',
+    'No fire · Straw covers the soil and helps it retain moisture.'],
+  hi: ['रोकें','जारी रखें','फिर देखें','खुद खेलें','होम','डेमो की प्रगति',
+    'धान की कटाई · मशीन आखिरी कतार काटती है।',
+    'पराली बची है · किसान अब क्या करे?',
+    'आग · पराली जलने से धुआँ निकलता है।',
+    'हवा के साथ धुआँ गाँव के घरों तक पहुँचता है।',
+    'वापस चलें · वही खेत, वही पराली। दूसरा तरीका आज़माएँ।',
+    'हैप्पी सीडर · ट्रैक्टर पराली के बीच गेहूँ बोता है।',
+    'बिना आग · पराली मिट्टी ढकती है और नमी बनाए रखती है।'],
+  te: ['ఆపు','కొనసాగించు','మళ్లీ చూడు','మీరే ఆడండి','హోమ్','డెమో పురోగతి',
+    'వరి కోత · యంత్రం చివరి వరుసను కోస్తోంది.',
+    'గడ్డి మిగిలింది · రైతు ఏం చేయాలి?',
+    'మంటలు · గడ్డి కాలితే పొగ వస్తుంది.',
+    'గాలితో పొగ ఊరిలోని ఇళ్లకు చేరుతుంది.',
+    'వెనక్కి వెళ్దాం · అదే పొలం, అదే గడ్డి. మరో మార్గం చూద్దాం.',
+    'హ్యాపీ సీడర్ · ట్రాక్టర్ గడ్డి మధ్యే గోధుమ విత్తుతుంది.',
+    'మంటలు లేవు · గడ్డి నేలను కప్పి తేమను నిలుపుతుంది.'],
+}
 
-  const [active, setActive] = useState(enabled)
+export function DemoCamera() {
+  const frame = useGame3D()
+  const first = useRef(true)
+  useFrame(({ camera }) => {
+    const [position, target] = demoShot(frame)
+    camera.position.set(...position)
+    camera.lookAt(...target)
+    if (first.current) {
+      first.current = false
+      frame.onDemoReady(true)
+    }
+  })
+  return null
+}
+
+export default function DemoDirector3D({ children, onPlay, onExit }) {
+  const game = useGame3D()
+  const { language } = useLanguage()
+  const words = copy[language]
+  const [ready, setReady] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [hidden, setHidden] = useState(document.hidden)
   const [elapsed, setElapsed] = useState(0)
-  const startTimeRef = useRef(null)
-  const timersRef = useRef([])
-  const onStopDemoRef = useRef(onStopDemo)
-  onStopDemoRef.current = onStopDemo
+  const offset = useRef(0)
+  const finished = elapsed >= duration
+  const running = ready && !paused && !hidden && !finished
 
   useEffect(() => {
-    if (!enabled) {
-      setActive(false)
-      return
+    const visibility = () => setHidden(document.hidden)
+    document.addEventListener('visibilitychange', visibility)
+    return () => document.removeEventListener('visibilitychange', visibility)
+  }, [])
+
+  // Only playback boundaries own the clock. Context updates cannot restart it.
+  useEffect(() => {
+    if (!running) return
+    const origin = performance.now() - offset.current
+    const tick = () => {
+      offset.current = Math.min(duration, performance.now() - origin)
+      setElapsed(offset.current)
     }
+    const timer = setInterval(tick, 50)
+    return () => clearInterval(timer)
+  }, [running])
 
-    setActive(true)
-    startTimeRef.current = Date.now()
-
-    const interval = setInterval(() => {
-      if (startTimeRef.current) {
-        setElapsed((Date.now() - startTimeRef.current) / 1000)
-      }
-    }, 500)
-
-    // Schedule 90-second scripted flow
-    // 0s: start in sowing
-    setSeasonPhase('sowing')
-
-    // 8s: harvest
-    const t1 = setTimeout(() => {
-      startHarvestSequence?.()
-    }, 8000)
-
-    // 16s: straw decision (burn)
-    const t2 = setTimeout(() => {
-      jumpToDecisionPhase?.()
-      setTimeout(() => {
-        startBurnSequence?.()
-      }, 400)
-    }, 16000)
-
-    // 36s: consequence + watch village
-    const t3 = setTimeout(() => {
-      watchVillage?.()
-    }, 36000)
-
-    // 56s: rewind
-    const t4 = setTimeout(() => {
-      triggerRewind?.()
-    }, 56000)
-
-    // 68s: sustainable choice (Happy Seeder)
-    const t5 = setTimeout(() => {
-      startAlternative?.('happy_seeder')
-    }, 68000)
-
-    // 90s: season report
-    const t6 = setTimeout(() => {
-      proceedToSeasonReport?.()
-      setActive(false)
-      onStopDemoRef.current?.()
-    }, 90000)
-
-    timersRef.current = [t1, t2, t3, t4, t5, t6]
-
-    return () => {
-      clearInterval(interval)
-      timersRef.current.forEach((t) => clearTimeout(t))
-      timersRef.current = []
-    }
-  }, [
-    enabled,
-    startHarvestSequence,
-    jumpToDecisionPhase,
-    startBurnSequence,
-    watchVillage,
-    triggerRewind,
-    startAlternative,
-    proceedToSeasonReport,
-    setSeasonPhase
-  ])
-
-  const handleTakeControl = () => {
-    timersRef.current.forEach((t) => clearTimeout(t))
-    timersRef.current = []
-    setActive(false)
-    onStopDemoRef.current?.()
+  function seek(ms) {
+    setPaused(true)
+    offset.current = ms
+    setElapsed(ms)
   }
 
-  if (!active) return null
-
-  return (
-    <div
-      data-testid="demo-mode-pill"
-      onClick={handleTakeControl}
-      style={{
-        position: 'fixed',
-        top: 'calc(14px + env(safe-area-inset-top, 0px))',
-        left: '50%',
-        transform: 'translateX(-50%)',
-        zIndex: 120,
-        backgroundColor: 'rgba(20, 26, 32, 0.94)',
-        color: '#FFFFFF',
-        border: '1.5px solid #81C784',
-        borderRadius: '9999px',
-        padding: '8px 20px',
-        fontSize: '0.84rem',
-        fontWeight: 800,
-        cursor: 'pointer',
-        boxShadow: '0 8px 24px rgba(0, 0, 0, 0.45)',
-        display: 'flex',
-        alignItems: 'center',
-        gap: '10px',
-        userSelect: 'none',
-        pointerEvents: 'auto'
-      }}
-    >
-      <span style={{ fontSize: '1rem' }}>🎬</span>
-      <span>Demo mode (tap to take control)</span>
-      <span
-        style={{
-          backgroundColor: 'rgba(129, 199, 132, 0.2)',
-          color: '#A5D6A7',
-          padding: '2px 8px',
-          borderRadius: '9999px',
-          fontSize: '0.74rem',
-          fontWeight: 900
-        }}
-      >
-        {Math.min(90, Math.floor(elapsed))}s / 90s
-      </span>
+  const frame = demoFrame(elapsed)
+  return <Game3DContext.Provider value={{ ...game, ...frame, onDemoReady: setReady }}>
+    {children}
+    <div className="farm-demo" data-testid="demo-mode-pill" data-chapter={frame.chapter}>
+      <div className="demo-story" aria-live="polite">
+        <b>{frame.chapter + 1}/{starts.length}</b> {words[6 + frame.chapter]}
+      </div>
+      <div className="demo-clock">
+        <input aria-label={words[5]} type="range" min="0" max={duration} step="100"
+          value={elapsed} onChange={event => seek(Number(event.target.value))} />
+        <span data-testid="demo-time">{Math.floor(elapsed / 1000)}s / 60s</span>
+      </div>
+      <div className="demo-actions">
+        <button type="button" data-testid="demo-pause" disabled={!ready} onClick={() => {
+          if (finished) { seek(0); setPaused(false) }
+          else setPaused(!paused)
+        }}>{words[finished ? 2 : paused ? 1 : 0]}</button>
+        <button type="button" onClick={onExit}>{words[4]}</button>
+        <button type="button" data-testid="demo-play" onClick={onPlay}>{words[3]} →</button>
+      </div>
     </div>
-  )
+  </Game3DContext.Provider>
 }

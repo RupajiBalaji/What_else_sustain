@@ -26,7 +26,7 @@ import { useLanguage } from '../../context/LanguageContext'
 import { fetchScenarioDirector, offlineScenario, recentChoices } from '../../services/directorClient'
 import { formatSignedRupees } from '../../utils/formatCurrency'
 
-const Game3DContext = createContext(null)
+export const Game3DContext = createContext(null)
 
 export function Game3DProvider({ children, onFallbackToLite }) {
   const game = useGame()

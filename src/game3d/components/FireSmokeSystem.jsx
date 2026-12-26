@@ -96,7 +96,7 @@ export default function FireSmokeSystem() {
     burnState,
     windState,
     ignitedPiles,
-    ignitedAtMapRef,
+    demoTime, ignitedAtMapRef,
     reducedMotion,
     qualityConfig
   } = useGame3D()
@@ -125,7 +125,7 @@ export default function FireSmokeSystem() {
 
   useFrame(({ camera }) => {
     const disabled = Boolean(window.__wes_debug?.disableTourEffects)
-    const now = Date.now()
+    const now = demoTime ?? Date.now()
     const starts = ignitedAtMapRef.current
     const motion = reducedMotion ? 0 : 1
     const fire = fireMeshRef.current

@@ -328,6 +328,10 @@ function MainContent() {
       <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', overflow: 'hidden' }}>
         <Suspense fallback={<LoadingFallback />}>
           <FarmScene
+            key={page.key}
+            demo={location.pathname === '/demo' || ['1','true'].includes(new URLSearchParams(location.search).get('demo'))}
+            onPlay={() => go('/farm/quick')}
+            onExitDemo={home}
             onSwitchToLite={handleSwitchToLite}
             onFallbackToLite={handleFallbackToLite}
           />

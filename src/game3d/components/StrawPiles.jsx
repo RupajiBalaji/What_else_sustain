@@ -98,11 +98,11 @@ export const SHARED_FLAME_MATERIAL = new THREE.ShaderMaterial({
  * strictly capped to orange core, yellow tips, and red-orange edges (zero pure white).
  * Tongues are distinct, tall, flickering, and narrower than the pile's width + 40%.
  */
-function BurningPileFlames({ ignitedAt, reducedMotion }) {
+function BurningPileFlames({ demoTime, ignitedAt, reducedMotion }) {
   const groupRef = useRef(null)
   const flameMaterial = SHARED_FLAME_MATERIAL
   useFrame(({ clock }) => {
-    const progress = burnFraction(ignitedAt, Date.now())
+    const progress = burnFraction(ignitedAt, (demoTime ?? Date.now()))
     const group = groupRef.current
     group.visible = progress < 1 && !window.__wes_debug?.disableTourEffects
     const pulse = reducedMotion ? 1 : 1 + Math.sin(clock.elapsedTime * 9 + ignitedAt % 31) * .07
@@ -137,7 +137,7 @@ function BurningPileFlames({ ignitedAt, reducedMotion }) {
  * Charring Burning Pile Cone with animated incandescent glowing cracks and ash progression
  * Driven directly by burnProgress per pile (straw -> black char -> glowing cracks -> powdery grey ash)
  */
-function CharringPileCone({ isBurning, burnProgress = 0, ignitedAt, reducedMotion }) {
+function CharringPileCone({ demoTime, isBurning, burnProgress = 0, ignitedAt, reducedMotion }) {
   const materialRef = useRef(null)
   const cone = useRef(null)
   const scorch = useRef(null)
@@ -196,7 +196,7 @@ function CharringPileCone({ isBurning, burnProgress = 0, ignitedAt, reducedMotio
 
   useEffect(() => () => charShader.dispose(), [charShader])
   useFrame(({ clock }) => {
-    const p = isBurning ? burnFraction(ignitedAt, Date.now()) : 1
+    const p = isBurning ? burnFraction(ignitedAt, (demoTime ?? Date.now())) : 1
     const uniforms = materialRef.current.uniforms
     uniforms.uTime.value = reducedMotion ? 0 : clock.elapsedTime
     uniforms.uIsBurning.value = isBurning ? 1 : 0
@@ -287,7 +287,7 @@ export default function StrawPiles() {
     harvestState,
     seasonPhase,
     pileTourRef,
-    ignitedAtMapRef
+    demoTime, ignitedAtMapRef
   } = useGame3D()
   const { camera } = useThree()
   const isHigh = quality === 'high'
@@ -306,9 +306,9 @@ export default function StrawPiles() {
   useEffect(() => {
     const debug = window.__wes_debug ??= {}
     debug.isFlameMeshMounted = () => burnState === 'burning' && !debug.disableTourEffects &&
-      ignitedPiles.some(id => burnFraction(ignitedAtMapRef.current[id], Date.now()) < 1)
+      ignitedPiles.some(id => burnFraction(ignitedAtMapRef.current[id], (demoTime ?? Date.now())) < 1)
     return () => { delete debug.isFlameMeshMounted }
-  }, [burnState, ignitedPiles, ignitedAtMapRef])
+  }, [burnState, ignitedPiles, ignitedAtMapRef, demoTime])
 
   // Expose debug hook and drive per-pile compost darkening/shrinking with zero React re-renders
   useFrame(() => {
@@ -458,7 +458,7 @@ export default function StrawPiles() {
         // Per-pile burn progress driven by time since THIS pile ignited
         const ignitedAt = ignitedAtMapRef?.current?.[pile.id]
         const perPileBurnProg = isBurnt
-          ? (burnState === 'burning' ? burnFraction(ignitedAt, Date.now()) : 1)
+          ? (burnState === 'burning' ? burnFraction(ignitedAt, (demoTime ?? Date.now())) : 1)
           : 0
 
         // Palette: Rich golden straw normally, charred ash when burnt
@@ -499,7 +499,7 @@ export default function StrawPiles() {
           >
             {/* 1. Main straw mound: Charring with glowing cracks and ash progression during burn */}
             {isBurnt ? (
-              <CharringPileCone ignitedAt={ignitedAt} reducedMotion={reducedMotion}
+              <CharringPileCone demoTime={demoTime} ignitedAt={ignitedAt} reducedMotion={reducedMotion}
                 isBurning={(burnState === 'burning' || burnState === 'lighting') && isIgnited}
                 burnProgress={perPileBurnProg}
               />
@@ -556,7 +556,7 @@ export default function StrawPiles() {
 
             {/* 3. Layered Leaping Flames on Ignited Pile (On Every Tier) */}
             {isIgnited && burnState === 'burning' && (
-              <BurningPileFlames ignitedAt={ignitedAt} reducedMotion={reducedMotion} />
+              <BurningPileFlames demoTime={demoTime} ignitedAt={ignitedAt} reducedMotion={reducedMotion} />
             )}
 
             {/* 4. Pulsing Target Beacon on Nearest Straw Pile */}

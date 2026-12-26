@@ -28,37 +28,6 @@ async function waitForServer(url, timeoutMs = 15000) {
   throw new Error(`Preview server did not start at ${url}`)
 }
 
-async function hideAllHud(page) {
-  await page.evaluate(() => {
-    const styleId = 'capture-hide-hud'
-    if (document.getElementById(styleId)) return
-    const style = document.createElement('style')
-    style.id = styleId
-    style.textContent = `
-      canvas { visibility: visible !important; }
-      [data-testid="in-world-choice-panel"],
-      [data-testid="skip-tour-button"],
-      [data-testid="watch-village-button"],
-      [data-testid="continue-to-report-button"],
-      button,
-      [role="dialog"],
-      [role="status"] {
-        opacity: 0 !important;
-        pointer-events: none !important;
-      }
-      div[style*="z-index: 40"],
-      div[style*="z-index: 50"],
-      div[style*="z-index: 60"],
-      div[style*="z-index: 70"],
-      div[style*="z-index: 80"],
-      div[style*="z-index: 90"] {
-        opacity: 0 !important;
-      }
-    `
-    document.head.appendChild(style)
-  })
-}
-
 async function exportWebpVariants(pngBuffer, baseName, maxBytes = 80 * 1024) {
   const widths = baseName === 'hero' ? [1280] : [1280, 640]
   for (const w of widths) {
@@ -80,118 +49,36 @@ async function exportWebpVariants(pngBuffer, baseName, maxBytes = 80 * 1024) {
   }
 }
 
-async function enterDecision(page, baseUrl) {
-  await page.addInitScript(() => {
-    try {
-      sessionStorage.setItem('wes_no_fps_fallback', '1')
-    } catch {}
-  })
-  await page.goto(`${baseUrl}/?noFpsFallback=1`, { waitUntil: 'domcontentloaded' })
-  const startBtn = page.locator('[data-testid="start-quick-play-button"], [data-testid="start-3d-button"]').first()
-  await startBtn.waitFor({ state: 'visible', timeout: 45000 })
-  await page.waitForFunction(
-    () => {
-      const btn = document.querySelector('[data-testid="start-quick-play-button"], [data-testid="start-3d-button"]')
-      return Boolean(btn && !btn.disabled)
-    },
-    null,
-    { timeout: 45000 }
-  )
-  await startBtn.click()
-  console.log('[capture] Clicked start button, waiting for choice panel...')
-  for (let i = 0; i < 60; i++) {
-    const choiceVisible = await page.locator('[data-testid="in-world-choice-panel"]').isVisible().catch(() => false)
-    if (choiceVisible) {
-      console.log('[capture] Choice panel visible')
-      return
-    }
-    const skipBtn = page.locator('button:has-text("Skip for now"), [data-testid="skip-quiz-button"]').first()
-    if (await skipBtn.isVisible().catch(() => false)) {
-      await skipBtn.click({ force: true })
-      console.log('[capture] Dismissed pre-check quiz')
-    }
-    await page.waitForTimeout(500)
+const shots = { hero: 11900, 'step-burn': 17400, 'step-smoke': 24400, 'step-seeder': 41300 }
+fs.mkdirSync(outDir, { recursive: true })
+async function render(capture) {
+  for (const [name, ms] of Object.entries(shots)) {
+    await exportWebpVariants(await capture(ms), name, (name === 'hero' ? 100 : 80) * 1024)
   }
-  await page.locator('[data-testid="in-world-choice-panel"]').waitFor({ state: 'visible', timeout: 10000 })
 }
 
-async function main() {
-  fs.mkdirSync(outDir, { recursive: true })
-  const port = 4181
-  const baseUrl = `http://127.0.0.1:${port}`
-  const viteBin = path.join(rootDir, 'node_modules', 'vite', 'bin', 'vite.js')
-  const server = spawn(process.execPath, [viteBin, 'preview', '--host', '127.0.0.1', '--port', String(port), '--strictPort'], {
-    cwd: rootDir,
-    stdio: 'ignore',
-  })
-
+if (process.argv[2] === '--from') {
+  await render(ms => fs.readFileSync(path.join(process.argv[3], 'demo-' + ms + '.png')))
+} else {
+  const base = 'http://127.0.0.1:4181'
+  const server = spawn(process.execPath, [path.join(rootDir, 'node_modules/vite/bin/vite.js'),
+    'preview', '--host', '127.0.0.1', '--port', '4181', '--strictPort'], { cwd: rootDir })
+  let browser
   try {
-    await waitForServer(baseUrl, 20000)
-    const browser = await chromium.launch({
-      headless: true,
-      args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-webgl'],
+    await waitForServer(base)
+    browser = await chromium.launch({ executablePath: process.env.CHROME_PATH })
+    const page = await browser.newPage({ viewport: { width: 1280, height: 720 } })
+    await page.addInitScript(() => localStorage.setItem('wes_3d_quality','high'))
+    await page.goto(base + '/demo?demo=1')
+    await page.getByTestId('demo-pause').click()
+    await page.addStyleTag({ content: '.farm-demo{opacity:0!important}' })
+    await render(async ms => {
+      await page.locator('.demo-clock input').fill(String(ms))
+      await page.waitForTimeout(1100)
+      return page.screenshot()
     })
-
-    // 1. Hero & Burn + Village Smoke captures
-    {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
-      const page = await context.newPage()
-      await page.route('**/api/**', (route) =>
-        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' }) })
-      )
-      await enterDecision(page, baseUrl)
-
-      // Hero: clean calm farm scene before action
-      await hideAllHud(page)
-      await page.waitForTimeout(800)
-      const heroPng = await page.screenshot({ type: 'png' })
-      await exportWebpVariants(heroPng, 'hero', 100 * 1024)
-      await page.close()
-
-      // Reload cleanly to trigger Burn
-      const page2 = await context.newPage()
-      await page2.route('**/api/**', (route) =>
-        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' }) })
-      )
-      await enterDecision(page2, baseUrl)
-      await page2.locator('[data-testid="choice-option-burn"]').click({ force: true })
-      await page2.locator('[data-testid="confirm-choice-button"]').click({ force: true })
-      await page2.waitForTimeout(4500)
-      await hideAllHud(page2)
-      const burnPng = await page2.screenshot({ type: 'png' })
-      await exportWebpVariants(burnPng, 'step-burn', 80 * 1024)
-
-      // Wait for smoke to reach village
-      await page2.waitForTimeout(8500)
-      const smokePng = await page2.screenshot({ type: 'png' })
-      await exportWebpVariants(smokePng, 'step-smoke', 80 * 1024)
-      await context.close()
-    }
-
-    // 2. Happy Seeder capture
-    {
-      const context = await browser.newContext({ viewport: { width: 1280, height: 720 } })
-      const page = await context.newPage()
-      await page.route('**/api/**', (route) =>
-        route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'ok' }) })
-      )
-      await enterDecision(page, baseUrl)
-      await page.locator('[data-testid="choice-option-happy_seeder"]').click({ force: true })
-      await page.locator('[data-testid="confirm-choice-button"]').click({ force: true })
-      await page.waitForTimeout(4500)
-      await hideAllHud(page)
-      const seederPng = await page.screenshot({ type: 'png' })
-      await exportWebpVariants(seederPng, 'step-seeder', 80 * 1024)
-      await context.close()
-    }
-
-    await browser.close()
   } finally {
     server.kill()
+    await browser?.close()
   }
 }
-
-main().catch((err) => {
-  console.error(err)
-  process.exit(1)
-})

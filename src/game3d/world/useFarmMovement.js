@@ -4,7 +4,7 @@ import { integratePlayerPosition } from '../utils/movement'
 import { buildObstacles, fieldAvailable, overlaps, pickupTime, pileVisible, PLAYER_RADIUS } from './farmObstacles'
 import { loadRapier, createMovementWorld } from './rapierMovement'
 
-export function useFarmMovement({ treeCount, harvestState, seasonPhase, activeAlternative, alternativeProgress, bales }) {
+export function useFarmMovement({ interactive = true, treeCount, harvestState, seasonPhase, activeAlternative, alternativeProgress, bales }) {
   const [engine, setEngine] = useState(null)
   const world = useRef(null)
   const progress = alternativeProgress || 0
@@ -21,6 +21,7 @@ export function useFarmMovement({ treeCount, harvestState, seasonPhase, activeAl
     bales.filter((_, i) => looseMask & (1 << i))), [treeCount, parked, pileMask, looseMask, bales])
 
   useEffect(() => {
+    if (!interactive) return
     let mounted = true
     loadRapier().then(module => {
       if (mounted) setEngine(module)
@@ -28,7 +29,7 @@ export function useFarmMovement({ treeCount, harvestState, seasonPhase, activeAl
       // Keep the existing sub-stepped collision fallback on devices without WASM.
     })
     return () => { mounted = false }
-  }, [])
+  }, [interactive])
 
   useLayoutEffect(() => {
     if (!engine) return

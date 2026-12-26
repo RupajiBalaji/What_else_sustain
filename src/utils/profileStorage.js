@@ -53,6 +53,12 @@ export function saveUserProfile(profile) {
     updatedAt: new Date().toISOString()
   }
 
+  const previousCode = safeStorage.getItem('wes_student_class_code')
+  if (previousCode && (isUnder13 || (normalized.role === 'student' && normalized.classCode !== previousCode))) {
+    safeStorage.removeItem('wes_student_class_code')
+    safeStorage.removeItem(SESSION_ID_KEY)
+    safeStorage.removeItem('wes_quiz_sessions_v1')
+  }
   safeStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(normalized))
 
   // Pre-fill existing Your Farm / Scenario Director config for Farmer so they are not asked twice

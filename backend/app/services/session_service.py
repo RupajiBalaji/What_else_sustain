@@ -69,6 +69,8 @@ def init_or_get_session(db: Session, req: SessionInitRequest) -> SessionInitResp
         session_id=sid,
         class_code=code,
         scenario=req.scenario,
+        role="student" if code and req.student_age_band else None,
+        age_band=req.student_age_band if code else None,
         device_class=req.device_class,
         quality_tier=req.quality_tier
     )
@@ -140,6 +142,8 @@ def add_session_event(db: Session, session_id: str, req: SessionEventCreate) -> 
 
 
 def record_quiz_attempt(db: Session, session_id: str, req: QuizAttemptCreate) -> QuizAttemptResponse:
+    if req.score > req.total:
+        raise HTTPException(status_code=422, detail="Score exceeds question count")
     session = db.query(SessionRecord).filter(SessionRecord.session_id == session_id).first()
     if not session:
         session = SessionRecord(session_id=session_id)
@@ -249,6 +253,17 @@ def validate_class(db: Session, code: str) -> ClassValidateResponse:
     return ClassValidateResponse(valid=True, class_code=cls.class_code, name=cls.name)
 
 
+def _class_scores(db: Session, session_ids):
+    # A retry should not give a student extra weight in the dashboard or CSV.
+    rows = db.query(QuizAttemptRecord.session_id, QuizAttemptRecord.stage, QuizAttemptRecord.score).filter(
+        QuizAttemptRecord.session_id.in_(session_ids)
+    ).order_by(QuizAttemptRecord.id)
+    pre, post = {}, {}
+    for sid, stage, score in rows:
+        (pre if stage == "pre" else post)[sid] = score
+    return pre, post
+
+
 def get_class_dashboard(db: Session, class_code: str, token: str) -> ClassDashboardResponse:
     code = class_code.strip().upper()
     cls = db.query(ClassRecord).filter(ClassRecord.class_code == code).first()
@@ -288,13 +303,12 @@ def get_class_dashboard(db: Session, class_code: str, token: str) -> ClassDashbo
             if ch and ch != "burn":
                 alts_count[ch] = alts_count.get(ch, 0) + 1
 
-    # Quiz statistics
-    pre_scores = [q.score for q in db.query(QuizAttemptRecord).filter(QuizAttemptRecord.session_id.in_(session_ids), QuizAttemptRecord.stage == "pre").all()]
-    post_scores = [q.score for q in db.query(QuizAttemptRecord).filter(QuizAttemptRecord.session_id.in_(session_ids), QuizAttemptRecord.stage == "post").all()]
-
-    avg_pre = round(sum(pre_scores) / len(pre_scores), 2) if pre_scores else 0.0
-    avg_post = round(sum(post_scores) / len(post_scores), 2) if post_scores else 0.0
-    avg_delta = round(avg_post - avg_pre, 2)
+    # Compare only players who completed both checks, once per session.
+    pre, post = _class_scores(db, session_ids)
+    paired = pre.keys() & post.keys()
+    avg_pre = round(sum(pre.values()) / len(pre), 2) if pre else 0.0
+    avg_post = round(sum(post.values()) / len(post), 2) if post else 0.0
+    avg_delta = round(sum(post[sid] - pre[sid] for sid in paired) / len(paired), 2) if paired else 0.0
 
     # Rank distribution
     ranks = {"S": 0, "A": 0, "B": 0, "C": 0}
@@ -324,6 +338,7 @@ def get_class_dashboard(db: Session, class_code: str, token: str) -> ClassDashbo
         first_choice_burn_count=burn_count,
         first_choice_burn_percentage=burn_pct,
         alternatives_tried_counts=alts_count,
+        quiz_pairs=len(paired), quiz_pre_count=len(pre), quiz_post_count=len(post),
         avg_quiz_pre=avg_pre,
         avg_quiz_post=avg_post,
         avg_quiz_delta=avg_delta,
@@ -345,10 +360,7 @@ def export_class_csv(db: Session, class_code: str, token: str) -> str:
     sessions = db.query(SessionRecord).filter(SessionRecord.class_code == code).all()
     session_ids = [s.session_id for s in sessions]
 
-    # Pre-fetch quiz attempts
-    quizzes = db.query(QuizAttemptRecord).filter(QuizAttemptRecord.session_id.in_(session_ids)).all()
-    pre_map = {q.session_id: q.score for q in quizzes if q.stage == "pre"}
-    post_map = {q.session_id: q.score for q in quizzes if q.stage == "post"}
+    pre_map, post_map = _class_scores(db, session_ids)
 
     output = io.StringIO()
     writer = csv.writer(output)

@@ -1,3 +1,4 @@
+import { getOrCreateSessionId } from '../../utils/profileStorage'
 import { labelFor } from './labels'
 import { useLanguage } from '../../context/LanguageContext'
 import LanguagePicker from '../../components/LanguagePicker'
@@ -165,7 +166,7 @@ export default function QuizModal({
       // Completed all 5 questions
       const durationMs = Date.now() - startTime
       const score = calculateQuizScore(updatedAnswers, quizQuestions)
-      const sessionId = storedData?.sessionId || `wes_${Date.now()}`
+      const sessionId = getOrCreateSessionId()
 
       if (viewState === 'pre') {
         const sessionPayload = {
@@ -232,9 +233,7 @@ export default function QuizModal({
   const handleConfirmSkip = () => {
     sound.initAudio()
     sound.playTap()
-    const sessionId = storedData?.sessionId || `wes_${Date.now()}`
-    const durationMs = Date.now() - startTime
-
+    const sessionId = getOrCreateSessionId()
     if (viewState === 'pre') {
       const sessionPayload = {
         ...storedData,
@@ -247,14 +246,7 @@ export default function QuizModal({
         setStoredData(sessionPayload)
       } catch {}
 
-      offlineQueue.sendQuizAttempt(sessionId, {
-        stage: 'pre',
-        score: 0,
-        total: 5,
-        duration_ms: durationMs,
-        skipped: true,
-        answers: {}
-      }).catch(() => {})
+
     } else if (viewState === 'post') {
       const sessionPayload = {
         ...storedData,
@@ -267,14 +259,7 @@ export default function QuizModal({
         setStoredData(sessionPayload)
       } catch {}
 
-      offlineQueue.sendQuizAttempt(sessionId, {
-        stage: 'post',
-        score: 0,
-        total: 5,
-        duration_ms: durationMs,
-        skipped: true,
-        answers: {}
-      }).catch(() => {})
+
     }
 
     onSkip?.({ mode: viewState, skipped: true })

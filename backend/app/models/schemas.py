@@ -99,6 +99,7 @@ class StatsResponse(BaseModel):
 # --- Task P3-02 Session Architecture Schemas ---
 
 class SessionInitRequest(BaseModel):
+    student_age_band: Optional[str] = Field(default=None, pattern="^(13_17|18_24|25_plus)$")
     session_id: Optional[str] = None
     class_code: Optional[str] = None
     scenario: str = "farm_crop_residue"
@@ -107,6 +108,7 @@ class SessionInitRequest(BaseModel):
 
 
 class SessionUnifiedRequest(BaseModel):
+    student_age_band: Optional[str] = Field(default=None, pattern="^(13_17|18_24|25_plus)$")
     choice: Optional[str] = None
     scenario: Optional[str] = None
     session_id: Optional[str] = None
@@ -206,6 +208,9 @@ class ClassDashboardResponse(BaseModel):
     first_choice_burn_count: int
     first_choice_burn_percentage: float
     alternatives_tried_counts: Dict[str, int]
+    quiz_pairs: int = 0
+    quiz_pre_count: int = 0
+    quiz_post_count: int = 0
     avg_quiz_pre: float
     avg_quiz_post: float
     avg_quiz_delta: float

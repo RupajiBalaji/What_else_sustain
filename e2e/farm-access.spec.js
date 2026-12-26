@@ -73,6 +73,10 @@ test('farm setup fits the screen and a cleared class code stays cleared', async 
   const slow = new Promise(resolve => { finish = resolve })
   await page.route('**/api/**', async route => {
     const url = route.request().url()
+    if (url.endsWith('/sessions')) {
+      const code = route.request().postDataJSON().class_code
+      return route.fulfill({json: {session_id: 'test-session', class_code: code}})
+    }
     if (url.endsWith('/classes/SLOW')) await slow
     if (url.endsWith('/classes/DOWN')) return route.fulfill({ status: 503 })
     return route.fulfill({ json: { valid: true, name: 'Field club' } })
@@ -90,6 +94,7 @@ test('farm setup fits the screen and a cleared class code stays cleared', async 
   const saved = () => page.evaluate(() => localStorage.getItem('wes_student_class_code'))
   await code.fill('ABCD')
   await expect.poll(saved).toBe('ABCD')
+  expect(await page.evaluate(() => localStorage.getItem('wes_session_id'))).toBe('test-session')
   const started = page.waitForRequest('**/api/classes/SLOW')
   await code.fill('slow')
   await started

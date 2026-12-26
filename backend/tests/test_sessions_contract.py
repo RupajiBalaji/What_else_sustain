@@ -156,3 +156,20 @@ def test_class_teacher_flow_and_csv_export(client):
     assert "Session ID,Created At,First Choice,Rank" in csv_text
     assert "burn" in csv_text
     assert "happy_seeder" in csv_text
+
+
+def test_class_scores_use_one_pair_per_student(client):
+    cls = client.post("/api/classes", json={"name": "Quiz group"}).json()
+    code = cls["class_code"]
+    for checks in [[("pre", 1), ("post", 3), ("post", 4)], [("pre", 5)], [("post", 1)]]:
+        sid = client.post("/api/sessions", json={"class_code": code, "student_age_band": "13_17"}).json()["session_id"]
+        for stage, score in checks:
+            assert client.post(f"/api/sessions/{sid}/quiz", json={"stage": stage, "score": score}).status_code == 201
+    assert client.post(f"/api/sessions/{sid}/quiz", json={"stage": "post", "score": 6}).status_code == 422
+    stats = client.get(f"/api/classes/{code}/dashboard", params={"token": cls["teacher_token"]}).json()
+    assert stats["role_counts"] == {"student": 3}
+    assert stats["quiz_pairs"] == 1
+    assert stats["avg_quiz_delta"] == 3
+    assert stats["avg_quiz_pre"] == 3
+    assert stats["avg_quiz_post"] == 2.5
+    assert client.post("/api/sessions", json={"class_code": code, "student_age_band": "under_13"}).status_code == 422

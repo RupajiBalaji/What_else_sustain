@@ -55,40 +55,48 @@ export default function TeacherDashboard({ onExitToGame }) {
   const [copied, setCopied] = useState(false)
 
   // Fetch Dashboard Metrics
-  const fetchDashboard = useCallback(async (code, token) => {
+  const fetchDashboard = useCallback(async (code, token, signal) => {
     if (!code || !token) return
     setIsLoading(true)
     setError(null)
     try {
-      const res = await fetch(`/api/classes/${code}/dashboard?token=${encodeURIComponent(token)}`)
+      const res = await fetch(`/api/classes/${code}/dashboard?token=${encodeURIComponent(token)}`, { signal })
       if (!res.ok) {
+        if (res.status === 503) throw new Error('Class results are temporarily unavailable. Retrying automatically.')
         throw new Error(`Failed to load dashboard (HTTP ${res.status})`)
       }
       const data = await res.json()
-      setDashboardData(data)
+      if (!signal.aborted && data.class_code === code) setDashboardData(data)
     } catch (err) {
-      setError(err.message)
+      if (!signal.aborted) setError(err.message)
     } finally {
-      setIsLoading(false)
+      if (!signal.aborted) setIsLoading(false)
     }
   }, [])
 
   useEffect(() => {
     if (activeCode && activeToken) {
-      fetchDashboard(activeCode, activeToken)
+      let request
+      const refresh = () => {
+        request?.abort()
+        request = new AbortController()
+        fetchDashboard(activeCode, activeToken, request.signal)
+      }
+      refresh()
       const interval = setInterval(() => {
         if (typeof document !== 'undefined' && document.hidden) return
-        fetchDashboard(activeCode, activeToken)
+        refresh()
       }, 10000)
 
       const handleVisibilityChange = () => {
         if (typeof document !== 'undefined' && !document.hidden) {
-          fetchDashboard(activeCode, activeToken)
+          refresh()
         }
       }
       document.addEventListener('visibilitychange', handleVisibilityChange)
 
       return () => {
+        request?.abort()
         clearInterval(interval)
         document.removeEventListener('visibilitychange', handleVisibilityChange)
       }
@@ -109,7 +117,7 @@ export default function TeacherDashboard({ onExitToGame }) {
         body: JSON.stringify({ name: newClassName.trim() })
       })
       if (!res.ok) {
-        throw new Error('Failed to create class')
+        throw new Error(res.status === 503 ? 'Class creation is temporarily unavailable. You can still play independently.' : 'Could not create the class. Please try again.')
       }
       const created = await res.json()
       const newEntry = {
@@ -213,6 +221,8 @@ export default function TeacherDashboard({ onExitToGame }) {
           </span>
         </div>
 
+        {error && <div role="alert" style={{color:'#ffcc92'}}>{error}</div>}
+        {isLoading && !dashboardData && <div role="status">Loading class results…</div>}
         {/* Create Class Section */}
         <div
           style={{
@@ -348,7 +358,7 @@ export default function TeacherDashboard({ onExitToGame }) {
               type="button"
               data-testid="export-csv-btn"
               onClick={handleDownloadCsv}
-              disabled={!dashboardData || dashboardData.total_players === 0}
+              disabled={dashboardData?.class_code !== activeCode || !dashboardData?.total_players}
               style={{
                 padding: '10px 18px',
                 backgroundColor: 'rgba(255, 241, 118, 0.12)',
@@ -370,7 +380,7 @@ export default function TeacherDashboard({ onExitToGame }) {
         )}
 
         {/* Dashboard Content */}
-        {dashboardData && (
+        {dashboardData?.class_code === activeCode && dashboardData && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             {/* Empty State */}
             {dashboardData.total_players === 0 ? (
@@ -420,10 +430,11 @@ export default function TeacherDashboard({ onExitToGame }) {
                   <div style={{ backgroundColor: 'rgba(20, 26, 32, 0.96)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.12)', padding: '16px' }}>
                     <div style={{ fontSize: '0.72rem', color: '#90A4AE', textTransform: 'uppercase', fontWeight: 800 }}>Avg Quiz Score Delta</div>
                     <div data-testid="metric-quiz-delta" style={{ fontSize: '1.8rem', fontWeight: 900, color: '#81C784', marginTop: '4px' }}>
-                      +{dashboardData.avg_quiz_delta}
+                      {dashboardData.quiz_pairs ? (dashboardData.avg_quiz_delta > 0 ? '+' : '') + dashboardData.avg_quiz_delta : '—'}
                     </div>
                     <div style={{ fontSize: '0.70rem', color: '#78909C' }}>
-                      Pre: {dashboardData.avg_quiz_pre}/5 ➔ Post: {dashboardData.avg_quiz_post}/5
+                      Pre: {dashboardData.quiz_pre_count ? dashboardData.avg_quiz_pre + '/5' : '—'} · Post: {dashboardData.quiz_post_count ? dashboardData.avg_quiz_post + '/5' : '—'}
+                      <div>{dashboardData.quiz_pairs} completed both checks</div>
                     </div>
                   </div>
 

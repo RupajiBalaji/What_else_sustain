@@ -116,7 +116,13 @@ export default function ModeChoice({
     pendingClass.current?.abort()
     setClassCode(clean)
     setClassStatus(null)
-    safeStorage.removeItem('wes_student_class_code')
+    // Switching or clearing a code must never move past scores to another class.
+    if (safeStorage.getItem('wes_student_class_code')) {
+      safeStorage.removeItem('wes_student_class_code')
+      safeStorage.removeItem('wes_session_id')
+      safeStorage.removeItem('wes_quiz_sessions_v1')
+      if (profile?.role === 'student') saveUserProfile({ ...profile, classCode: null })
+    }
     if (clean.length < 4) return
     const request = new AbortController()
     pendingClass.current = request
@@ -131,6 +137,23 @@ export default function ModeChoice({
       const data = res.ok ? await res.json() : null
       if (request.signal.aborted) return
       if (data?.valid) {
+        const joined = await fetch('/api/sessions', {
+          method: 'POST', signal: request.signal,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            class_code: clean,
+            student_age_band: profile?.role === 'student' ? profile.ageBand : undefined
+          })
+        })
+        const session = joined.ok ? await joined.json() : null
+        if (request.signal.aborted) return
+        if (session?.class_code !== clean || !session.session_id) {
+          setClassStatus({ unavailable: true })
+          return
+        }
+        safeStorage.setItem('wes_session_id', session.session_id)
+        safeStorage.removeItem('wes_quiz_sessions_v1')
+        if (profile?.role === 'student') saveUserProfile({ ...profile, classCode: clean })
         setClassStatus({ valid: true, name: data.name })
         safeStorage.setItem('wes_student_class_code', clean)
         return
@@ -355,6 +378,7 @@ export default function ModeChoice({
                     {t('modechoice.classCodePlaceholder')}
                   </label>
                   <input
+                    disabled={profile?.ageBand === 'under_13'}
                     id="mode-choice-class-code"
                     type="text"
                     data-testid="student-class-code-input"

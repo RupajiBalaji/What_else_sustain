@@ -100,6 +100,7 @@ const FARMER_START = [-1.2, 0, 10.0]
 export default function FarmerPlayer({ bales, initialPosition = FARMER_START }) {
   const {
     quality,
+    demoTime,
     qualityConfig,
     alternativeProgress,
     seasonPhase,
@@ -120,6 +121,7 @@ export default function FarmerPlayer({ bales, initialPosition = FARMER_START }) 
   } = useGame3D()
   const { camera } = useThree()
   const movement = useFarmMovement({
+    interactive: demoTime == null,
     treeCount: qualityConfig.treeCount, harvestState, seasonPhase,
     activeAlternative, alternativeProgress, bales
   })

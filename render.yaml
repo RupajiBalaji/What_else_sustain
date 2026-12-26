@@ -4,9 +4,8 @@
 version: "1"
 
 databases:
-  - name: what-else-sustain-db
-    databaseName: what_else_sustain
-    user: sustain_user
+  - name: what-else-sustain-classroom
+    databaseName: what_else_sustain_classroom
     region: oregon
     plan: free
 
@@ -31,7 +30,7 @@ services:
         value: "https://what-else-sustain.onrender.com,http://localhost:5173,http://127.0.0.1:5173"
       - key: DATABASE_URL
         fromDatabase:
-          name: what-else-sustain-db
+          name: what-else-sustain-classroom
           property: connectionString
       # Secure secret keys configured in the Render Dashboard modal on launch
       - key: GEMINI_API_KEY

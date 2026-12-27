@@ -49,7 +49,7 @@ async function exportWebpVariants(pngBuffer, baseName, maxBytes = 80 * 1024) {
   }
 }
 
-const shots = { hero: 11900, 'step-burn': 17400, 'step-smoke': 24400, 'step-seeder': 41300 }
+const shots = { hero: 11900, 'step-burn': 17400, 'step-smoke': 24400, 'step-seeder': 39400 }
 fs.mkdirSync(outDir, { recursive: true })
 async function render(capture) {
   for (const [name, ms] of Object.entries(shots)) {

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { flameHeat, nearPlume } from '../../src/game3d/world/burnEffects.js'
-import { runs, seederPose, discStart, trailLength, mulchSpread } from '../../src/game3d/world/residue.js'
+import { seederCoverage, runs, seederPose, discStart, trailLength, mulchSpread } from '../../src/game3d/world/residue.js'
 
 test('individual piles warm up and cool before the smoke clears', () => {
   assert.equal(flameHeat(0), 0)
@@ -43,4 +43,21 @@ test('turns are continuous and mulch reaches all piles in sequence', () => {
   assert.ok(mulchSpread(.4, 0) > mulchSpread(.4, 4))
   assert.equal(mulchSpread(0, 0), 0)
   assert.equal(mulchSpread(1, 7), 1)
+})
+
+test('coverage only advances on the field and follows rewinds', () => {
+  assert.equal(seederCoverage(0).percent, 0)
+  for (const [i, run] of runs.entries()) {
+    const end = seederCoverage(run.end)
+    assert.equal(end.pass, i + 1)
+    assert.equal(end.percent, Math.floor((i + 1) * 100 / runs.length))
+    const next = runs[i + 1]
+    if (next) {
+      assert.deepEqual(seederCoverage((run.end + next.start) / 2), end)
+      assert.equal(seederCoverage(next.start).pass, i + 2)
+    }
+  }
+  assert.equal(seederCoverage(1).percent, 100)
+  assert.equal(seederCoverage(runs.at(-1).end - .0001).percent, 99)
+  assert.equal(seederCoverage(runs[3].end).percent, 50)
 })

@@ -25,6 +25,19 @@ export const discStart = run => run.x - Math.sign(run.to - run.x) * hitch
 export const trailLength = (run, p) => (run.to - run.x) * clamp((p - run.start) / (run.end - run.start)) || 0
 export const seederDistance = p => distance * clamp(p / drillEnd)
 
+// Measure drilled ground only. The tractor travels farther during headland turns.
+export function seederCoverage(progress) {
+  let pass = 1
+  let planted = 0
+  for (const [i, run] of runs.entries()) {
+    if (progress < run.start) break
+    pass = i + 1
+    planted += Math.abs(trailLength(run, progress))
+  }
+  const percent = Math.floor(100 * planted / (length * runs.length))
+  return { pass, total: runs.length, percent }
+}
+
 export function seederPose(p) {
   for (const [index, run] of runs.entries()) {
     const direction = Math.sign(run.to - run.x)

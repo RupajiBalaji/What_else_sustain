@@ -1,3 +1,5 @@
+import SeederStatus from './SeederStatus'
+import { seederCoverage } from '../world/residue'
 import React from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { useGame3D } from '../context/Game3DContext'
@@ -25,6 +27,7 @@ export default function RupeeCounterHUD() {
   const amount = method === 'bale_sell' && !altCompleted ? rupeeCount : decisionRevenue
   const phase = method === 'bale_sell' && !altCompleted
     ? labels[progress < .38 ? 0 : progress < .7 ? 1 : 2] : title
+  const coverage = method === 'happy_seeder' ? seederCoverage(progress) : null
   const timeLapse = method === 'compost' || method === 'happy_seeder'
   return (
     <div data-testid="rupee-counter-hud" style={{
@@ -39,8 +42,9 @@ export default function RupeeCounterHUD() {
       </div>
       <div style={{ color: '#b6d7be', fontSize: '.69rem' }}>{labels[3]}{timeLapse && ' · ' + labels[4]}</div>
       <div style={{ marginTop: 4 }}>{description}</div>
+      {coverage && <SeederStatus coverage={coverage} language={language} />}
       {!altCompleted && <div style={{ height: 3, background: '#455c4f', marginTop: 7 }}>
-        <div style={{ width: Math.round(progress * 100) + '%', height: '100%', background: '#97d8a4' }} />
+        <div style={{ width: (coverage?.percent ?? Math.round(progress * 100)) + '%', height: '100%', background: '#97d8a4' }} />
       </div>}
     </div>
   )

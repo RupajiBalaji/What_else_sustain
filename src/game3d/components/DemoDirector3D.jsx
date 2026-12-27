@@ -1,3 +1,5 @@
+import SeederStatus from './SeederStatus'
+import { seederCoverage } from '../world/residue'
 import { useEffect, useRef, useState } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Game3DContext, useGame3D } from '../context/Game3DContext'
@@ -39,8 +41,8 @@ export function DemoCamera() {
   useEffect(() => {
     if (frame.demoStopped) invalidate()
   }, [frame.demoStopped, frame.demoTime, invalidate])
-  useFrame(({ camera }) => {
-    const [position, target] = demoShot(frame, camera.aspect)
+  useFrame(({ camera, size }) => {
+    const [position, target] = demoShot(frame, camera.aspect, size.height)
     // Pull back on narrow phones to keep the implement and the crop in view.
     const zoomOut = frame.demoTime >= 40150 ? 1 : Math.min(1.48, Math.max(1, 1 / camera.aspect))
     camera.position.set(...position)
@@ -113,7 +115,10 @@ export default function DemoDirector3D({ children, onPlay, onExit }) {
           </option>)}
           </select>
         </div>
-        <span aria-live="polite"><strong>{sceneTitle(current)}</strong> · {current.split(' · ')[1]}</span>
+        <div style={{ flex: 1 }}>
+          <span aria-live="polite"><strong>{sceneTitle(current)}</strong> · {current.split(' · ')[1]}</span>
+          {frame.chapter === 5 && <SeederStatus coverage={seederCoverage(frame.alternativeProgress)} language={language} />}
+        </div>
       </div>
       <div className="demo-clock">
         <input aria-label={words[5]} type="range" min="0" max={duration} step="100"

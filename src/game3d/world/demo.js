@@ -31,7 +31,7 @@ export function demoFrame(ms) {
   }
 }
 
-export function demoShot(frame, aspect = 1.78) {
+export function demoShot(frame, aspect = 1.78, viewportHeight = 720) {
   const { chapter, demoTime, harvestProgress, alternativeProgress } = frame
   const z = cutterZ(harvestProgress)
   const tractor = seederPose(alternativeProgress)
@@ -45,13 +45,19 @@ export function demoShot(frame, aspect = 1.78) {
     case 5:
       if (seconds < 2.15) return [[tractor.x - 4, 4.5, tractor.z - 8], [tractor.x, 1, tractor.z]]
       // Keep the camera still while the tractor changes direction.
-      return fieldShot(aspect)
-    default: return fieldShot(aspect)
+      return fieldShot(aspect, viewportHeight)
+    default: return fieldShot(aspect, viewportHeight)
 
   }
 }
 
-function fieldShot(aspect) {
+function fieldShot(aspect, viewportHeight) {
+  // Reserve room below the field for playback controls on short screens.
+  if (aspect >= 1 && viewportHeight <= 470) {
+    const height = aspect < 1.75 ? 65 : 54
+    const aim = aspect < 1.75 ? 5 : 12
+    return [[-14, height, aim - height * .36], [-14, 0, aim]]
+  }
   const height = Math.max(47, 46 / Math.max(.4, aspect))
   const aim = aspect < 1 ? 20 - height * .115 : 16
   return [[-14, height, aim - height * .36], [-14, 0, aim]]

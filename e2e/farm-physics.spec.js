@@ -16,6 +16,8 @@ test('Rapier loads with the farm, a loose bale rolls, loads and clears on rewind
     localStorage.setItem('wes_3d_quality', 'medium')
   })
   await page.goto('/?noFpsFallback=1')
+  await expect(page.getByTestId('skip-quiz-button')).toBeVisible()
+  expect(requests).toHaveLength(0)
   await page.getByTestId('skip-quiz-button').click()
   await page.waitForFunction(() => window.__wes_debug?.physicsReady?.(), null, { timeout: 15000 })
   expect(requests.length).toBeGreaterThan(0)
@@ -49,7 +51,7 @@ test('Rapier loads with the farm, a loose bale rolls, loads and clears on rewind
       }
       await new Promise(requestAnimationFrame)
       const group = d.scene.getObjectByName('BalerAndBiomassTruckGroup')
-      const mesh = group.children[0]
+      const mesh = group.getObjectByName('FieldBale-0')
       return { start, end:bale(), visible:mesh.visible, meshZ:mesh.position.z, rotation:mesh.children[0].rotation.x }
     } finally {
       d.resetPlayerInput()

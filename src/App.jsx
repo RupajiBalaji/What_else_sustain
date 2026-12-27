@@ -13,7 +13,8 @@ import Footer from './components/Footer'
 import scenariosData from './data/scenarios.json'
 
 // 3D Game World Mode (Code-split; not mounted until Enter/ProfileGate completes)
-const FarmScene = lazy(() => import('./game3d/FarmScene'))
+const FarmDemo = lazy(() => import('./game3d/FarmScene'))
+const PlayFarm = lazy(() => import('./game3d/PlayFarm'))
 const IntroPage = lazy(() => import('./components/intro/IntroPage'))
 const ProfileGate = lazy(() => import('./components/intro/ProfileGate'))
 const ModeChoice = lazy(() => import('./components/intro/ModeChoice'))
@@ -324,12 +325,14 @@ function MainContent() {
 
   // 1. PRIMARY 3D GAME MODE (Scene: The Farm - Fullscreen fixed 100dvh)
   if (mode === '3d' && !page.lite) {
+    const demo = location.pathname === '/demo' || ['1','true'].includes(new URLSearchParams(location.search).get('demo'))
+    const FarmScene = demo ? FarmDemo : PlayFarm
     return (
       <div style={{ position: 'fixed', inset: 0, width: '100vw', height: '100dvh', overflow: 'hidden' }}>
         <Suspense fallback={<LoadingFallback />}>
           <FarmScene
             key={page.key}
-            demo={location.pathname === '/demo' || ['1','true'].includes(new URLSearchParams(location.search).get('demo'))}
+            demo={demo}
             onPlay={() => go('/farm/quick')}
             onExitDemo={home}
             onSwitchToLite={handleSwitchToLite}

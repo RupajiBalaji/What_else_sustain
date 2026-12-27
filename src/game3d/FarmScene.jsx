@@ -17,8 +17,6 @@ import VillageHousesInstanced from './components/VillageHousesInstanced'
 import WindFlag from './components/WindFlag'
 import FarmerPlayer from './components/FarmerPlayer'
 import FpsMonitor from './components/FpsMonitor'
-import HUDOverlay from './components/HUDOverlay'
-import LoadingScreen from './components/LoadingScreen'
 import FireSmokeSystem from './components/FireSmokeSystem'
 import Villagers from './components/Villagers'
 import BirdsFlying from './components/BirdsFlying'
@@ -101,7 +99,7 @@ function SceneContent({ hasStarted }) {
       <SoilCutawayCrossSection position={SOIL_CUTAWAY_POS} rotation={SOIL_CUTAWAY_ROT} />
       <InWorldStatusProps />
       <WindFlag />
-      <FarmerPlayer bales={bales} initialPosition={FARMER_START} />
+      <FarmerPlayer hasStarted={hasStarted} bales={bales} initialPosition={FARMER_START} />
       {/* Render camera after FarmerPlayer to guarantee camera reads post-movement player position in same frame */}
       {demoTime == null ? <CinematicCamera /> : <DemoCamera />}
       <FireSmokeSystem />
@@ -120,7 +118,7 @@ function GraphicsRecovery({ onFallback }) {
   return null
 }
 
-function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite }) {
+function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite, HUDOverlay, LoadingScreen }) {
   recordComponentRender('FarmScene')
   const { language } = useLanguage()
   const { demoStopped, qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData, setSceneStarted } = useGame3D()
@@ -276,7 +274,7 @@ function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite }) {
   )
 }
 
-export default function FarmScene({ demo = false, onPlay, onExitDemo, onSwitchToLite, onFallbackToLite }) {
+export default function FarmScene({ demo = false, onPlay, onExitDemo, onSwitchToLite, onFallbackToLite, HUDOverlay, LoadingScreen }) {
   // Probe only on entering the farm. Three.js requires WebGL 2.
   const [webglSupported, setWebglSupported] = useState(false)
   useEffect(() => {
@@ -304,7 +302,8 @@ export default function FarmScene({ demo = false, onPlay, onExitDemo, onSwitchTo
         <DemoDirector3D onPlay={onPlay} onExit={onExitDemo}>
           <FarmSceneInner demo onFallbackToLite={onFallbackToLite} />
         </DemoDirector3D>
-      ) : <FarmSceneInner onSwitchToLite={onSwitchToLite} onFallbackToLite={onFallbackToLite} />}
+      ) : <FarmSceneInner HUDOverlay={HUDOverlay} LoadingScreen={LoadingScreen}
+        onSwitchToLite={onSwitchToLite} onFallbackToLite={onFallbackToLite} />}
     </Game3DProvider>
   )
 }

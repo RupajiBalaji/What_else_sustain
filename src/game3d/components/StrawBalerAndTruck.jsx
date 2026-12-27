@@ -372,6 +372,7 @@ export default function StrawBalerAndTruck({ bales }) {
       {TARGET_PILES.map((pile, idx) => (
         <group
           key={pile.id}
+          name={'FieldBale-' + idx}
           ref={(el) => {
             fieldBaleRefs.current[idx] = el
           }}

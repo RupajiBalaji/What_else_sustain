@@ -3,8 +3,10 @@ import { test, expect } from '@playwright/test'
 test('one minute demo follows one clock without changing saved gameplay', async ({page}, info) => {
   test.setTimeout(120000)
   const errors = []
-  const physics = []
-  page.on('request', req => { if (req.url().includes('/rapier.es-')) physics.push(req.url()) })
+  const interactiveAssets = []
+  page.on('request', req => {
+    if (/\/(rapier\.es-|PlayFarm[-.])/.test(req.url())) interactiveAssets.push(req.url())
+  })
   page.on('pageerror', error => errors.push(error.message))
   await page.route('**/api/**', route => route.fulfill({status:503,json:{}}))
   await page.goto('/')
@@ -44,7 +46,7 @@ test('one minute demo follows one clock without changing saved gameplay', async 
   expect(await page.evaluate(()=>localStorage.getItem('wes_season_save'))).toBe(saved)
   await toggle.click()
   await expect(time).toHaveText(/^[01]s /)
-  expect(physics).toEqual([])
+  expect(interactiveAssets).toEqual([])
   await page.getByTestId('demo-play').click()
   await expect(page).toHaveURL(/\/farm\/quick$/)
   await expect(time).toHaveCount(0)

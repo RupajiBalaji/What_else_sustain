@@ -1,7 +1,7 @@
 import FieldPreview from './FieldPreview'
 import LanguagePicker from '../LanguagePicker'
 import { entryText } from './entryText'
-import React, { useState, useEffect, useMemo } from 'react'
+import React, { useState, useEffect, useMemo, useRef } from 'react'
 import scenariosData from '../../data/scenarios.json'
 import { useLanguage } from '../../context/LanguageContext'
 import { logSessionEvent } from '../../utils/profileStorage'
@@ -64,6 +64,16 @@ export default function IntroPage({
   onOpenPrivacy,
 }) {
   const { language, t } = useLanguage()
+  const activities = useRef(null)
+  const [showArt, setShowArt] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    if (showArt || !activities.current) return
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setShowArt(true)
+    }, { rootMargin: '320px 0px' })
+    observer.observe(activities.current)
+    return () => observer.disconnect()
+  }, [showArt])
   const copy = entryText[language]
   const tryChoice = { en: 'Try a choice', te: 'ఒక ఎంపిక ప్రయత్నించండి', hi: 'एक विकल्प आज़माएँ' }[language]
   const [backendReady, setBackendReady] = useState(true)
@@ -354,7 +364,7 @@ export default function IntroPage({
               </p>
             </div>
 
-            <div className="l1-areas-stack">
+            <div className="l1-areas-stack" ref={activities}>
               {AREAS.map((area) => {
                 const items = PLANNED_MISTAKES.filter((m) => m.area === area.id)
                 return (
@@ -372,7 +382,7 @@ export default function IntroPage({
                             className="l1-mistake-card illustrated-activity"
                             onClick={() => handlePlayableMistake(item)}
                           >
-                            <ActivityArt id={item.id} />
+                            {showArt ? <ActivityArt id={item.id} /> : <span className="activity-art" aria-hidden="true" />}
                             <div className="l1-card-top">
                               <span className="l1-h3">{itemTitle}</span>
                               <span className="l1-badge l1-badge-playable">{t('landing.playableNow')}</span>

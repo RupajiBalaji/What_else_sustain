@@ -29,10 +29,7 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 1400,
-    modulePreload: {
-      resolveDependencies: (_filename, deps) =>
-        deps.filter((d) => !/vendor-three|vendor-r3f|FarmScene/i.test(d))
-    },
+    // Keep Vite's parallel dependency loading for dynamically imported 3D routes.
     rollupOptions: {
       output: {
         manualChunks(id) {

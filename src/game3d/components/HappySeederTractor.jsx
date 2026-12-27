@@ -1,10 +1,33 @@
-import { runs, seederPose, discStart, trailLength } from '../world/residue'
+import { runs, seederDistance, seederPose, discStart, trailLength } from '../world/residue'
 import React, { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import ModelWithFallback from '../assets/ModelLoader'
 
-function ProceduralTractorBody({ isHigh }) {
+function SeederWheel({ side, front, distance, isHigh }) {
+  const radius = front ? .55 : 1
+  const width = front ? .4 : .6
+  return <group position={[side * (front ? .85 : 1), radius, front ? 1.5 : -.8]}
+    rotation={[distance / radius, 0, 0]}>
+    <mesh rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
+      <cylinderGeometry args={[radius, radius, width, 18]} />
+      <meshStandardMaterial color="#262626" roughness={.95} />
+    </mesh>
+    <mesh position={[side * width / 2, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+      <cylinderGeometry args={[radius * .56, radius * .56, .08, 16]} />
+      <meshStandardMaterial color="#e4a72e" metalness={.28} />
+    </mesh>
+    <mesh position={[side * (width / 2 + .045), 0, 0]}>
+      <boxGeometry args={[.025, radius * .88, radius * .16]} />
+      <meshStandardMaterial color="#624221" />
+    </mesh>
+  </group>
+}
+
+function ProceduralTractorBody() {
+  const { alternativeProgress, qualityConfig } = useGame3D()
+  const isHigh = qualityConfig.shadows
+  const distance = seederDistance(alternativeProgress)
   return (
     <group position={[0, 0, 0]}>
       {/* Engine Hood (Front) - Classic farm green */}
@@ -43,33 +66,10 @@ function ProceduralTractorBody({ isHigh }) {
         <meshStandardMaterial color="#424242" metalness={0.8} roughness={0.4} />
       </mesh>
 
-      {/* Big Rear Wheels & Yellow Rims */}
-      <mesh position={[-1.0, 1.0, -0.8]} rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
-        <cylinderGeometry args={[1.0, 1.0, 0.6, 12]} />
-        <meshStandardMaterial color="#262626" roughness={0.95} />
-      </mesh>
-      <mesh position={[1.0, 1.0, -0.8]} rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
-        <cylinderGeometry args={[1.0, 1.0, 0.6, 12]} />
-        <meshStandardMaterial color="#262626" roughness={0.95} />
-      </mesh>
-      <mesh position={[-1.05, 1.0, -0.8]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.5, 0.5, 0.65, 8]} />
-        <meshStandardMaterial color="#FBC02D" metalness={0.4} roughness={0.4} />
-      </mesh>
-      <mesh position={[1.05, 1.0, -0.8]} rotation={[0, 0, Math.PI / 2]}>
-        <cylinderGeometry args={[0.5, 0.5, 0.65, 8]} />
-        <meshStandardMaterial color="#FBC02D" metalness={0.4} roughness={0.4} />
-      </mesh>
-
-      {/* Smaller Front Wheels */}
-      <mesh position={[-0.85, 0.55, 1.5]} rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
-        <cylinderGeometry args={[0.55, 0.55, 0.4, 10]} />
-        <meshStandardMaterial color="#262626" roughness={0.95} />
-      </mesh>
-      <mesh position={[0.85, 0.55, 1.5]} rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
-        <cylinderGeometry args={[0.55, 0.55, 0.4, 10]} />
-        <meshStandardMaterial color="#262626" roughness={0.95} />
-      </mesh>
+      {[-1, 1].map(side => <group key={side}>
+        <SeederWheel side={side} front={false} distance={distance} isHigh={isHigh} />
+        <SeederWheel side={side} front distance={distance} isHigh={isHigh} />
+      </group>)}
     </group>
   )
 }
@@ -114,7 +114,7 @@ export default function HappySeederTractor() {
       {/* 1. Working Tractor Body with Model Support */}
       <ModelWithFallback
         assetId="tractor"
-        fallback={() => <ProceduralTractorBody isHigh={isHigh} />}
+        fallback={ProceduralTractorBody}
       />
 
       {/* 2. Rear-Hitch Mounted Happy Seeder Machine */}

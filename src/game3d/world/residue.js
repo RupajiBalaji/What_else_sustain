@@ -8,6 +8,20 @@ export const clamp = n => Math.min(1, Math.max(0, n))
 export const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t))
 export const discStart = run => run.x - Math.sign(run.to - run.x) * 2.6
 export const trailLength = (run, p) => p <= run.start ? 0 : (run.to - run.x) * clamp((p - run.start) / (run.end - run.start))
+// Arc length along straight rows and semicircular turns, independent of frame rate.
+export function seederDistance(p) {
+  let distance = 0
+  for (const [index, run] of runs.entries()) {
+    distance += Math.abs(trailLength(run, p))
+    const next = runs[index + 1]
+    if (next && p > run.end) {
+      const turn = clamp((p - run.end) / (next.start - run.end))
+      distance += Math.PI * Math.abs(next.z - run.z) * turn / 2
+    }
+  }
+  return distance
+}
+
 export function seederPose(p) {
   for (const [index, run] of runs.entries()) {
     const direction = Math.sign(run.to - run.x)

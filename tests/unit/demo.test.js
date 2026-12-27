@@ -1,3 +1,4 @@
+import {seederDistance} from '../../src/game3d/world/residue.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {demoFrame, demoShot, duration, starts} from '../../src/game3d/world/demo.js'
@@ -24,4 +25,14 @@ test('rewinding clears fire before the seeder and replay returns to harvest', ()
   assert.equal(demoFrame(41000).activeAlternative, 'happy_seeder')
   assert.equal(demoFrame(0).activeAlternative, null)
   assert.equal(demoFrame(0).harvestProgress, 0)
+})
+
+test('tractor wheels cover every straight pass and both turns without jumping', () => {
+  assert.equal(seederDistance(0), 0)
+  assert.equal(seederDistance(.35), 7)
+  assert.ok(Math.abs(seederDistance(1) - (20 + Math.PI * 2.25)) < 1e-8)
+  for (let i = 1; i <= 1000; i++) {
+    const step = seederDistance(i / 1000) - seederDistance((i - 1) / 1000)
+    assert.ok(step >= 0 && step < .06)
+  }
 })

@@ -123,7 +123,7 @@ function GraphicsRecovery({ onFallback }) {
 function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite }) {
   recordComponentRender('FarmScene')
   const { language } = useLanguage()
-  const { qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData, setSceneStarted } = useGame3D()
+  const { demoStopped, qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData, setSceneStarted } = useGame3D()
   const [hasStarted, setHasStarted] = useState(demo)
   useEffect(() => {
     setSceneStarted?.(hasStarted)
@@ -176,13 +176,14 @@ function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite }) {
     >
       {/* 3D Canvas with ACES Filmic Tone Mapping and Tuned Exposure */}
       <Canvas
+        frameloop={demoStopped ? 'demand' : 'always'}
         shadows={qualityConfig.shadows}
         dpr={dpr}
         camera={{ position: [5.0, 24.0, 58.0], fov: 50, near: 0.1, far: 220 }}
         gl={{
           antialias: qualityConfig.tier !== 'low',
           powerPreference: 'high-performance',
-          preserveDrawingBuffer: true,
+          preserveDrawingBuffer: false,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 0.88
         }}

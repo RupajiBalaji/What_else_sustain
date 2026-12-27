@@ -29,7 +29,7 @@ test('one minute demo follows one clock without changing saved gameplay', async 
   const chapters = new Set()
   while (previous < 60 && Date.now()-start < 70000) {
     const [seconds,chapter,overflow] = await page.getByTestId('demo-mode-pill').evaluate(el =>
-      [parseInt(el.querySelector('span').innerText), el.dataset.chapter, el.scrollWidth > el.clientWidth + 1])
+      [parseInt(el.querySelector('[data-testid=demo-time]').innerText), el.dataset.chapter, el.scrollWidth > el.clientWidth + 1])
     expect(seconds).toBeGreaterThanOrEqual(previous)
     expect(overflow).toBe(false)
     if (chapter === '2' && !chapters.has(chapter)) await page.screenshot({path:info.outputPath('demo.png'),scale:'css'})

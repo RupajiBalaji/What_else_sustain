@@ -6,7 +6,16 @@
   font: 500 clamp(14px,2vw,17px)/1.4 system-ui,sans-serif;
   box-shadow: 0 8px 26px #0004;
 }
-.demo-story b {color:#ffd188; margin-right:6px}
+.demo-story {display:flex;align-items:center;gap:10px;min-height:46px}
+.demo-picker {position:relative;display:grid;place-items:center;min-height:44px;padding:0 10px;color:#ffd188;background:#253733;border:1px solid #ffffff38;border-radius:9px}
+.demo-picker select {position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.demo-picker:focus-within {outline:2px solid #ffca76;outline-offset:2px}
+.demo-story strong {color:#ffd188}
+.demo-story span {flex:1;overflow-wrap:anywhere}
+.farm-demo :focus-visible {outline:2px solid #ffca76;outline-offset:2px}
+.demo-actions button {min-width:0;overflow-wrap:break-word}
+@media(max-width:430px){.demo-story{gap:6px}.demo-actions button span{display:none}.demo-picker{padding:0 7px}}
+@media(max-height:470px){.demo-story{font-size:13px}}
 .demo-clock,.demo-actions { display:flex; align-items:center; gap:8px }
 .demo-clock input {flex:1; min-width:0; height:32px; accent-color:#ffca76; cursor:pointer}
 .demo-clock span {font-variant-numeric:tabular-nums; font-size:14px}
@@ -14,7 +23,7 @@
 .demo-actions button:last-child {margin-left:auto; background:#ffcc79; color:#162321; font-weight:700}
 @media(max-width:430px),(max-height:470px){
   .farm-demo {padding:8px 10px; bottom:max(5px,env(safe-area-inset-bottom)); font-size:14px}
-  .demo-actions button {padding:4px 8px}
+  .demo-actions button {padding:4px 6px}
 }
 @media(max-height:470px) and (min-width:680px){
   .farm-demo {display:grid;grid-template-columns:1fr auto;column-gap:10px;width:min(940px,96vw)}

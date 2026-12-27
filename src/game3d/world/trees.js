@@ -4,7 +4,7 @@ export const TREE_POSITIONS = [
   { x: -38, z: -15, s: 1.1, type: 'slender' },
   { x: -37, z: -5, s: 1.4, type: 'acacia' },
   { x: -38, z: 5, s: 1.2, type: 'round' },
-  { x: -36, z: 15, s: 1.3, type: 'slender' },
+  { x: -37.5, z: 15, s: 1.3, type: 'slender' },
   { x: -38, z: 25, s: 1.5, type: 'round' },
   // Around the farmhouse (X = 14 to 28, Z = -20 to -6)
   { x: 12, z: -20, s: 1.3, type: 'round' },
@@ -15,8 +15,8 @@ export const TREE_POSITIONS = [
   { x: 12, z: 10, s: 1.2, type: 'slender' },
   { x: 12, z: 22, s: 1.3, type: 'round' },
   { x: 11, z: 32, s: 1.4, type: 'acacia' },
-  { x: 0, z: 34, s: 1.1, type: 'slender' },
-  { x: -14, z: 32, s: 1.3, type: 'round' },
+  { x: 0, z: 39, s: 1.1, type: 'slender' },
+  { x: -14, z: 39, s: 1.3, type: 'round' },
   // Far boundary trees
   { x: -28, z: -35, s: 1.4, type: 'round' },
   { x: -10, z: -32, s: 1.2, type: 'acacia' },

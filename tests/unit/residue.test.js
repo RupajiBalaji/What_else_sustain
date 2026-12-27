@@ -35,7 +35,7 @@ test('drill trails terminate at the trailing discs in both directions', () => {
 })
 
 test('turns are continuous and mulch reaches all piles in sequence', () => {
-  for (const p of [.35, .45, .78, .84]) {
+  for (const p of runs.flatMap(run => [run.start, run.end])) {
     const a = seederPose(p - .000001)
     const b = seederPose(p + .000001)
     assert.ok(Math.hypot(a.x - b.x, a.z - b.z) < .001)

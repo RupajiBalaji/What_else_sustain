@@ -40,9 +40,9 @@ export function DemoCamera() {
     if (frame.demoStopped) invalidate()
   }, [frame.demoStopped, frame.demoTime, invalidate])
   useFrame(({ camera }) => {
-    const [position, target] = demoShot(frame)
+    const [position, target] = demoShot(frame, camera.aspect)
     // Pull back on narrow phones to keep the implement and the crop in view.
-    const zoomOut = Math.min(1.48, Math.max(1, 1 / camera.aspect))
+    const zoomOut = frame.demoTime >= 40150 ? 1 : Math.min(1.48, Math.max(1, 1 / camera.aspect))
     camera.position.set(...position)
     if (zoomOut > 1) {
       camera.position.x += (position[0] - target[0]) * (zoomOut - 1)

@@ -11,6 +11,8 @@ export function demoFrame(ms) {
   const harvest = chapter === 0
   const smoke = chapter === 2 || chapter === 3
   const seed = chapter >= 5
+  // A slow first close-up, then a time lapse across the entire plot.
+  const t = clamp((ms - starts[5]) / (starts[6] - starts[5]))
   const harvestProgress = clamp(ms / PASS_MS)
   return {
     chapter, demoTime: ms,
@@ -23,13 +25,13 @@ export function demoFrame(ms) {
     ignitedAtMapRef: { current: fires },
     isWatchingVillage: chapter === 3,
     activeAlternative: seed ? 'happy_seeder' : null,
-    alternativeProgress: clamp((ms - starts[5]) / (starts[6] - starts[5])),
+    alternativeProgress: t < .15 ? t * .24 : .036 + (t - .15) * .964 / .85,
     altCompleted: chapter === 6,
     isFlyoverActive: false, isChoicePanelOpen: false, isAnyModalOpen: true,
   }
 }
 
-export function demoShot(frame) {
+export function demoShot(frame, aspect = 1.78) {
   const { chapter, demoTime, harvestProgress, alternativeProgress } = frame
   const z = cutterZ(harvestProgress)
   const tractor = seederPose(alternativeProgress)
@@ -40,7 +42,17 @@ export function demoShot(frame) {
     case 2: return [[-7 + seconds * .23, 3.8, 6], [-2, 1.4, 14]]
     case 3: return [[-9 + seconds * .48, 9, 26], [0, 3, 44]]
     case 4: return [[-5, 3.3, 4 + seconds * .18], [-1, 1, 13]]
-    case 5: return [[tractor.x - 4, 3.9, tractor.z - 7], [tractor.x, 1, tractor.z]]
-    default: return [[-10, 6 + seconds * .3, 6], [-3, 1, 17]]
+    case 5:
+      if (seconds < 2.15) return [[tractor.x - 4, 4.5, tractor.z - 8], [tractor.x, 1, tractor.z]]
+      // Keep the camera still while the tractor changes direction.
+      return fieldShot(aspect)
+    default: return fieldShot(aspect)
+
   }
+}
+
+function fieldShot(aspect) {
+  const height = Math.max(47, 46 / Math.max(.4, aspect))
+  const aim = aspect < 1 ? 20 - height * .115 : 16
+  return [[-14, height, aim - height * .36], [-14, 0, aim]]
 }

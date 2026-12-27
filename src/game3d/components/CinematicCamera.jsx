@@ -448,9 +448,9 @@ export default function CinematicCamera() {
     const distMult = isPortrait ? Math.min(1.28, 0.90 / Math.max(0.42, aspectVal)) : 1.0
 
     if (activeAlternative === 'happy_seeder') {
-      targetYawRef.current = -0.22
-      targetPitchRef.current = isPortrait ? .52 : .44
-      targetDistanceRef.current = 18.2 * distMult
+      targetYawRef.current = 0
+      targetPitchRef.current = 1.12
+      targetDistanceRef.current = Math.max(44, 49 / aspectVal)
     } else if (activeAlternative === 'bale_sell') {
       targetYawRef.current = -.62
       targetPitchRef.current = isPortrait ? .45 : .40
@@ -750,8 +750,7 @@ export default function CinematicCamera() {
       _lookTarget.set(-3.5, 2.0, 44.0)
     } else if (activeAlternative) {
       if (activeAlternative === 'happy_seeder') {
-        const tractor = window.__wes_alt_targets?.happy_seeder
-        _lookTarget.set(tractor ? tractor.x * .7 - .78 : -2.6, 1, tractor ? tractor.z - .4 : 13)
+        _lookTarget.set(-14, 0, 19)
       } else if (activeAlternative === 'bale_sell') {
         const altTarget = typeof window !== 'undefined' ? window.__wes_alt_targets?.bale_sell : null
         if (altTarget) {
@@ -848,6 +847,7 @@ export default function CinematicCamera() {
     for (let i = 0; i < STRAW_PILES_DATA.length; i++) {
       const pile = STRAW_PILES_DATA[i]
       // Treat ignited pile as a target to frame, not as an obstacle to avoid
+      if (activeAlternative === 'happy_seeder') continue
       if (isBurnActive && (ignitedPiles?.includes(pile.id) || pile.id === 'straw_1')) {
         continue
       }

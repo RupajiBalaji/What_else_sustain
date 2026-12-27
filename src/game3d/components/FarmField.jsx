@@ -1,3 +1,4 @@
+import { field } from '../world/residue'
 import React, { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
@@ -207,7 +208,7 @@ export default function FarmField() {
       const t = THREE.MathUtils.clamp((n1 + n2 + n3 + 1.0) * 0.5, 0, 1)
 
       // Cultivated crop field boundary (X: -30 to 2, Z: 5 to 36)
-      const isInsideField = x >= -30 && x <= 2 && worldZ >= 5 && worldZ <= 36
+      const isInsideField = x >= field.west && x <= field.east && worldZ >= field.south && worldZ <= field.north
       const distToBorder = Math.hypot(Math.max(-30 - x, 0, x - 2), Math.max(5 - worldZ, 0, worldZ - 36))
 
       // Faked ambient occlusion near farmhouse (X: 18, Z: -12) and village (Z: 44)
@@ -308,7 +309,7 @@ export default function FarmField() {
       <mesh
         rotation={[-Math.PI / 2, 0, Math.PI / 2]}
         geometry={path}
-        position={[-18, 0.014, 10]}
+        position={[-18, 0.014, 2.5]}
         receiveShadow={isShadows}
       >
         <meshStandardMaterial

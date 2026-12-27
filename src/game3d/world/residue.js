@@ -1,26 +1,29 @@
-// World-space passes. Each strip begins at the trailing seed discs.
-export const runs = [
-  { start: 0, end: .35, x: .5, to: -6.5, z: 13 },
-  { start: .45, end: .78, x: -6.5, to: .5, z: 15.5 },
-  { start: .84, end: 1, x: .5, to: -5.5, z: 17.5 }
-]
+// Shared cultivated footprint in world coordinates. Eight adjoining swaths.
+export const field = { west: -30, east: 2, south: 5, north: 36 }
 export const clamp = n => Math.min(1, Math.max(0, n))
 export const ease = t => clamp(t) ** 2 * (3 - 2 * clamp(t))
-export const discStart = run => run.x - Math.sign(run.to - run.x) * 2.6
-export const trailLength = (run, p) => p <= run.start ? 0 : (run.to - run.x) * clamp((p - run.start) / (run.end - run.start))
-// Arc length along straight rows and semicircular turns, independent of frame rate.
-export function seederDistance(p) {
-  let distance = 0
-  for (const [index, run] of runs.entries()) {
-    distance += Math.abs(trailLength(run, p))
-    const next = runs[index + 1]
-    if (next && p > run.end) {
-      const turn = clamp((p - run.end) / (next.start - run.end))
-      distance += Math.PI * Math.abs(next.z - run.z) * turn / 2
-    }
+const passCount = 8
+const hitch = 2.6
+const width = (field.north - field.south) / passCount
+const radius = width / 2
+const length = field.east - field.west
+const arc = Math.PI * radius
+const stride = length + arc + 2 * hitch
+const distance = stride * (passCount - 1) + length
+// Leave the final 6% of the time lapse for germination.
+export const drillEnd = .94
+export const discOffsets = Array.from({length: 10}, (_, i) => (i - 4.5) * width / 10)
+export const runs = Array.from({length: passCount}, (_, i) => {
+  const direction = i % 2 ? 1 : -1
+  const x = (i % 2 ? field.west : field.east) + direction * hitch
+  return {
+    x, to: x + length * direction, z: field.south + (i + .5) * width,
+    start: drillEnd * (i * stride / distance), end: drillEnd * ((i * stride + length) / distance)
   }
-  return distance
-}
+})
+export const discStart = run => run.x - Math.sign(run.to - run.x) * hitch
+export const trailLength = (run, p) => (run.to - run.x) * clamp((p - run.start) / (run.end - run.start)) || 0
+export const seederDistance = p => distance * clamp(p / drillEnd)
 
 export function seederPose(p) {
   for (const [index, run] of runs.entries()) {
@@ -30,12 +33,17 @@ export function seederPose(p) {
     }
     const next = runs[index + 1]
     if (p < next.start) {
-      const angle = Math.PI * (p - run.end) / (next.start - run.end)
-      const radius = (next.z - run.z) / 2
-      return { x: run.to + direction * radius * Math.sin(angle),
+      // Turn outside the plot, then drive in until the trailing discs reach the edge.
+      const d = (p - run.end) / (next.start - run.end) * (arc + 2 * hitch)
+      const angle = Math.min(Math.PI, d / radius)
+      return { x: run.to + direction * (radius * Math.sin(angle) - Math.max(0, d - arc)),
         z: run.z + radius * (1 - Math.cos(angle)), yaw: direction * (Math.PI / 2 - angle) }
     }
   }
+}
+
+export function seedGrowth(progress, planted) {
+  return ease((progress - planted) / (1 - drillEnd))
 }
 
 export function mulchSpread(progress, index) {

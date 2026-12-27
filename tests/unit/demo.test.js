@@ -1,4 +1,4 @@
-import {seederDistance} from '../../src/game3d/world/residue.js'
+import {seederDistance, runs, discStart, discOffsets, field, seedGrowth, drillEnd} from '../../src/game3d/world/residue.js'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {demoFrame, demoShot, duration, starts} from '../../src/game3d/world/demo.js'
@@ -29,10 +29,29 @@ test('rewinding clears fire before the seeder and replay returns to harvest', ()
 
 test('tractor wheels cover every straight pass and both turns without jumping', () => {
   assert.equal(seederDistance(0), 0)
-  assert.equal(seederDistance(.35), 7)
-  assert.ok(Math.abs(seederDistance(1) - (20 + Math.PI * 2.25)) < 1e-8)
+  const expected = 8 * 32 + 7 * (Math.PI * 31 / 16 + 5.2)
+  assert.ok(Math.abs(seederDistance(1) - expected) < 1e-8)
   for (let i = 1; i <= 1000; i++) {
     const step = seederDistance(i / 1000) - seederDistance((i - 1) / 1000)
-    assert.ok(step >= 0 && step < .06)
+    assert.ok(step >= 0 && step <= expected / (1000 * drillEnd) + 1e-9)
   }
+})
+
+test('drill discs tile the full cultivated plot with no missing ends or skipped rows', () => {
+  assert.deepEqual(field, {west:-30, east:2, south:5, north:36})
+  assert.equal(runs.length, 8)
+  const spacing = 31 / 80
+  let row = 0
+  for (const run of runs) {
+    const first = discStart(run)
+    const last = first + (run.to - run.x)
+    assert.equal(Math.min(first, last), field.west)
+    assert.equal(Math.max(first, last), field.east)
+    for (const offset of discOffsets) {
+      assert.ok(Math.abs(run.z + offset - (field.south + (row++ + .5) * spacing)) < 1e-8)
+    }
+    assert.equal(seedGrowth(run.start, run.start), 0)
+    assert.equal(seedGrowth(demoFrame(starts[6]).alternativeProgress, run.end), 1)
+  }
+  assert.equal(row, 80)
 })

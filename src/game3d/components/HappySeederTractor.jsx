@@ -1,5 +1,6 @@
-import { runs, seederDistance, seederPose, discStart, trailLength } from '../world/residue'
-import React, { useRef } from 'react'
+import { runs, discOffsets, seederDistance, seederPose, discStart, trailLength } from '../world/residue'
+import { Object3D } from 'three'
+import React, { useLayoutEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import ModelWithFallback from '../assets/ModelLoader'
@@ -74,6 +75,33 @@ function ProceduralTractorBody() {
   )
 }
 
+// Two draw calls for all furrows and the emerging green crop, including on phones.
+function DrillRows({ progress, green = false }) {
+  const ref = useRef(null)
+  useLayoutEffect(() => {
+    const row = new Object3D()
+    let count = 0
+    for (const run of runs) {
+      const length = trailLength(run, progress)
+      if (!length) continue
+      row.rotation.x = -Math.PI / 2
+      row.scale.set(Math.abs(length), green ? .17 : .26, 1)
+      for (const offset of discOffsets) {
+        row.position.set(discStart(run) + length / 2, green ? .048 : .035, run.z + offset)
+        row.updateMatrix()
+        ref.current.setMatrixAt(count++, row.matrix)
+      }
+    }
+    ref.current.count = count
+    ref.current.instanceMatrix.needsUpdate = true
+  }, [progress, green])
+  return <instancedMesh ref={ref} frustumCulled={false} args={[null, null, runs.length * discOffsets.length]}
+    name={green ? 'EmergingCrop' : 'SeedDrillTrail'}>
+    <planeGeometry args={[1, 1]} />
+    <meshStandardMaterial color={green ? '#608d32' : '#46301d'} roughness={1} />
+  </instancedMesh>
+}
+
 export default function HappySeederTractor() {
   const { activeAlternative, alternativeProgress, qualityConfig } = useGame3D()
   const tractorRef = useRef(null)
@@ -97,19 +125,8 @@ export default function HappySeederTractor() {
 
   return (
     <group name="HappySeederSystem">
-      {runs.map(run => {
-        const length = trailLength(run, alternativeProgress)
-        if (!length) return null
-        return <group key={run.z} name="SeedDrillTrail"
-          position={[discStart(run) + length / 2, .035, run.z]} scale={[Math.abs(length), 1, 1]}>
-          {[-.8, -.4, 0, .4, .8].map(offset => (
-            <mesh key={offset} position={[0, 0, offset]} rotation={[-Math.PI / 2, 0, 0]}>
-              <planeGeometry args={[1, .13]} />
-              <meshStandardMaterial color="#46301d" roughness={1} />
-            </mesh>
-          ))}
-        </group>
-      })}
+      <DrillRows progress={alternativeProgress} />
+      <DrillRows progress={Math.max(0, alternativeProgress - .025)} green />
       <group ref={tractorRef} name="HappySeederTractor">
       {/* 1. Working Tractor Body with Model Support */}
       <ModelWithFallback
@@ -124,10 +141,10 @@ export default function HappySeederTractor() {
           <meshStandardMaterial color="#424242" metalness={0.8} />
         </mesh>
         <mesh position={[0, 1.0, 0]} castShadow={isHigh}>
-          <boxGeometry args={[2.2, 0.7, 0.9]} />
+          <boxGeometry args={[3.9, 0.7, 0.9]} />
           <meshStandardMaterial color="#D32F2F" roughness={0.5} />
         </mesh>
-        {[-0.8, -0.4, 0, 0.4, 0.8].map((dx, idx) => (
+        {discOffsets.map((dx, idx) => (
           <group key={idx} position={[dx, 0.35, -0.2]}>
             <mesh rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
               <cylinderGeometry args={[0.35, 0.35, 0.08, 10]} />
@@ -136,7 +153,7 @@ export default function HappySeederTractor() {
           </group>
         ))}
         <mesh position={[0, 0.25, -0.7]} rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
-          <cylinderGeometry args={[0.25, 0.25, 2.0, 12]} />
+          <cylinderGeometry args={[0.25, 0.25, 3.9, 12]} />
           <meshStandardMaterial color="#212121" roughness={0.9} />
         </mesh>
       </group>

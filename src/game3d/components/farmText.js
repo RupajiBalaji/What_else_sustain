@@ -1,7 +1,9 @@
 export const farmText = {
   en: {
     title: 'What will you do with the straw?', suggested: 'Suggested', tried: 'Tried',
-    back: 'Back to choices', confirm: 'Try this choice', hint: 'Choose an option to see the cost and effort.',
+    back: 'Back to choices', confirm: 'Try this choice', hint: 'Select to review the estimated farm total.',
+    total: 'Estimated net change for your farm',
+    impact: { burn: 'Smoke reaches homes', happy_seeder: 'Sow through straw', bale_sell: 'Sell bundled straw', mulch: 'Hold moisture in soil', compost: 'Break down straw slowly' },
     estimate: 'Game estimate per acre', cost: 'Upfront cost', net: 'Net in Punjab', later: 'Later cost',
     effort: 'Effort', low: 'Low', medium: 'Medium', mixed: 'Low to medium',
     model: 'Game model, not a measurement', settings: 'Settings', advice: 'Regional advice', close: 'Dismiss advice',
@@ -14,7 +16,9 @@ export const farmText = {
   },
   te: {
     title: 'ఈ గడ్డితో ఏం చేస్తారు?', suggested: 'సూచన', tried: 'ప్రయత్నించారు',
-    back: 'ఎంపికలకు తిరిగి', confirm: 'ఇది ప్రయత్నించండి', hint: 'ఖర్చు, శ్రమ తెలుసుకోవడానికి ఒక మార్గం ఎంచుకోండి.',
+    back: 'ఎంపికలకు తిరిగి', confirm: 'ఇది ప్రయత్నించండి', hint: 'మొత్తం పొలానికి అంచనా లాభం లేదా నష్టం. వివరాల కోసం ఒక పద్ధతిని ఎంచుకోండి.',
+    total: 'మొత్తం పొలానికి అంచనా లాభం లేదా నష్టం',
+    impact: { burn: 'పొగ ఇళ్లకు చేరుతుంది', happy_seeder: 'గడ్డిలోనే విత్తండి', bale_sell: 'గడ్డి కట్టలు అమ్మండి', mulch: 'నేలలో తేమ నిలుస్తుంది', compost: 'గడ్డి నెమ్మదిగా కుళ్లుతుంది' },
     estimate: 'ఆటలో ఎకరానికి అంచనా', cost: 'ముందస్తు ఖర్చు', net: 'పంజాబ్‌లో నికర ఫలితం', later: 'తర్వాతి ఖర్చు',
     effort: 'శ్రమ', low: 'తక్కువ', medium: 'మధ్యస్థం', mixed: 'తక్కువ నుంచి మధ్యస్థం',
     model: 'ఆటలోని నమూనా, నిజమైన కొలత కాదు', settings: 'సెట్టింగులు', advice: 'స్థానిక సలహా', close: 'సలహా మూసివేయండి',
@@ -27,7 +31,9 @@ export const farmText = {
   },
   hi: {
     title: 'आप पराली का क्या करेंगे?', suggested: 'सुझाव', tried: 'आज़माया',
-    back: 'विकल्पों पर लौटें', confirm: 'इसे आज़माएँ', hint: 'खर्च और मेहनत जानने के लिए एक विकल्प चुनें।',
+    back: 'विकल्पों पर लौटें', confirm: 'इसे आज़माएँ', hint: 'पूरे खेत का अनुमानित लाभ या नुकसान। पहले विवरण देखने के लिए तरीका चुनें।',
+    total: 'पूरे खेत का अनुमानित लाभ या नुकसान',
+    impact: { burn: 'धुआँ घरों तक पहुँचता है', happy_seeder: 'पराली में ही बुवाई', bale_sell: 'गट्ठर बनाकर बेचें', mulch: 'मिट्टी में नमी बनी रहती है', compost: 'पराली धीरे-धीरे गलती है' },
     estimate: 'खेल में प्रति एकड़ अनुमान', cost: 'शुरुआती खर्च', net: 'पंजाब में शुद्ध आय', later: 'बाद का खर्च',
     effort: 'मेहनत', low: 'कम', medium: 'मध्यम', mixed: 'कम से मध्यम',
     model: 'खेल का मॉडल, वास्तविक माप नहीं', settings: 'सेटिंग्स', advice: 'स्थानीय सलाह', close: 'सलाह बंद करें',

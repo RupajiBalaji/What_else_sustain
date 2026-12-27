@@ -36,6 +36,17 @@
 .farm-terms dl,.farm-terms dd {margin:0}
 .farm-terms dl div {padding-top:7px}
 .farm-terms dd {font-weight:700}
+.farm-pick [data-testid="season-goal-banner"] {padding:7px 10px; border-inline-start:3px solid #a6e8b8; background:#1b332f; color:#e0f8e9}
+.farm-impact {display:block; font-size:.84rem; color:#c7d4df; font-weight:450}
+.farm-amount,.farm-total strong {white-space:nowrap; font-variant-numeric:tabular-nums; color:#ffcd80}
+.farm-total {display:flex; align-items:center; gap:12px; justify-content:space-between; padding:10px; background:#27313c; border-radius:10px}
+.farm-pick .farm-actions {position:sticky; bottom:0; background:#0d1218; box-shadow:0 18px #0d1218; padding:8px 0; margin-bottom:0; grid-template-columns:repeat(2,minmax(0,1fr))}
+.farm-pick:has(.farm-actions) {scroll-padding-bottom:90px}
+@media(max-width:440px) {
+  .farm-list button {gap:7px; padding:7px}
+  .farm-amount {font-size:.9rem}
+  .farm-list button > svg {display:none}
+}
 .farm-actions button:first-child {background:#efb459; color:#10151b; border-color:#efb459}
 .farm-model {display:block; color:#bdc9d6; font-size:.875rem}
 @media (max-width: 679px) and (orientation:portrait) {
@@ -121,11 +132,17 @@
 @media (max-width:679px) and (orientation:portrait) {
   .farm-hud[data-deciding=true] .farm-camera {flex-direction:row; right:8px; max-width:calc(100vw - 26px)}
   .farm-pick {
-    max-height:min(72dvh, calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+    max-height:min(80dvh, calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
   }
   .farm-pick:has(.farm-actions) {max-height:calc(100dvh - 130px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
   .farm-actions {grid-template-columns:repeat(2,minmax(0,1fr)); margin-bottom:2px}
   .farm-actions button {overflow-wrap:anywhere}
+}
+@media (max-height:720px) and (orientation:portrait) {
+  .farm-pick .farm-list {margin:6px 0; gap:5px}
+  .farm-list button {padding:5px 7px}
+  .farm-pick h2,.farm-pick p {margin:5px 0}
+  .farm-pick [data-testid="season-goal-banner"] {padding:5px 8px}
 }
 @media (max-height:500px) and (orientation:landscape) {
   .farm-pick {right:calc(68px + env(safe-area-inset-right)); top:calc(62px + env(safe-area-inset-top)); max-height:calc(100dvh - 70px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}

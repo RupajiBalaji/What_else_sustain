@@ -11,6 +11,7 @@ import { loadUserProfile, getRoleFraming } from '../../utils/profileStorage'
 
 import LanguagePicker from '../../components/LanguagePicker'
 import { farmText } from './farmText'
+import { formatSignedRupees } from '../../utils/formatCurrency'
 import './farm-choice.css'
 
 const icons = { burn: Flame, happy_seeder: Sprout, bale_sell: Package, mulch: Leaf, compost: Recycle }
@@ -158,7 +159,10 @@ export default function InWorldChoicePanel({ advice, notice }) {
   if (!isVisible || typeof document === 'undefined') return null
   if (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('hideUi') === '1') return null
 
-  const fin = activeOption && computeChoiceFinancials(activeOption.id, { acres: 1, seasonIndex, crmSubsidyMode })
+  const estimate = (id, acres = farmConfig?.acres || 5) =>
+    computeChoiceFinancials(id, { acres, seasonIndex, crmSubsidyMode })
+  const net = id => formatSignedRupees(estimate(id).decisionRevenue)
+  const fin = activeOption && estimate(activeOption.id, 1)
   const featured = scenarioData?.featuredAlternatives?.[0]
   return createPortal(
     <section ref={panel} data-testid="in-world-choice-panel" data-interactive="true"
@@ -172,6 +176,10 @@ export default function InWorldChoicePanel({ advice, notice }) {
         <>
           <MethodScene method={activeOption.id} label={text[activeOption.id][0]} />
           <p>{text[activeOption.id][1]}</p>
+          <div className="farm-total">
+            <span>{text.total}</span>
+            <strong data-testid="choice-net">{net(activeOption.id)}</strong>
+          </div>
           <div className="farm-terms">
             <strong>{text.estimate}</strong>
             <dl>
@@ -190,6 +198,7 @@ export default function InWorldChoicePanel({ advice, notice }) {
         </>
       ) : (
         <>
+          <p data-testid="season-goal-banner">{seasonGoal}</p>
           <p className="farm-hint">{text.hint}</p>
           <div className="farm-list">
             {orderedOptions.map((opt, idx) => {
@@ -203,7 +212,9 @@ export default function InWorldChoicePanel({ advice, notice }) {
                   <span className="farm-name">{text[opt.id][0]}
                     {suggested && <small data-testid="suggested-badge">{text.suggested}</small>}
                     {triedChoices.includes(opt.id) && <small>{text.tried}</small>}
+                    <span className="farm-impact">{text.impact[opt.id]}</span>
                   </span>
+                  <span className="farm-amount" data-testid={'choice-net-' + opt.id}>{net(opt.id)}</span>
                   <kbd className="farm-key" aria-hidden="true">{idx + 1}</kbd>
                   <ChevronRight aria-hidden="true" size={16} />
                 </button>
@@ -211,7 +222,6 @@ export default function InWorldChoicePanel({ advice, notice }) {
             })}
           </div>
           {advice}
-          <p data-testid="season-goal-banner">{seasonGoal}</p>
         </>
       )}
       {!activeOption && <small className="farm-model">{text.model}</small>}

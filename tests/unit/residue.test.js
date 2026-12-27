@@ -1,7 +1,32 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { flameHeat, nearPlume } from '../../src/game3d/world/burnEffects.js'
-import { seederCoverage, runs, seederPose, discStart, trailLength, mulchSpread } from '../../src/game3d/world/residue.js'
+import { pileVisible } from '../../src/game3d/world/farmObstacles.js'
+import { strawSweep, hitchMotion, seederCoverage, runs, seederPose, discStart, trailLength, mulchSpread } from '../../src/game3d/world/residue.js'
+
+test('drill lifts through every turn, lowers at reentry and parks raised', () => {
+  for (const [i, run] of runs.entries()) {
+    assert.deepEqual(hitchMotion(run.start), { lift: 0, steering: 0 })
+    assert.equal(hitchMotion(run.end).lift, 0)
+    const next = runs[i + 1]
+    if (!next) break
+    const turn = hitchMotion(run.end + (next.start - run.end) * .25)
+    assert.equal(turn.lift, 1)
+    assert.equal(Math.sign(turn.steering), i % 2 ? -1 : 1)
+  }
+  assert.deepEqual(hitchMotion(1), { lift: 1, steering: 0 })
+})
+
+test('straw follows the discs in both directions and resets on rewind', () => {
+  assert.equal(pileVisible(0, 'happy_seeder', 0), false)
+  assert.equal(pileVisible(0, null, 0), true)
+  for (const run of runs) {
+    const x = discStart(run) + (run.to - run.x) / 2
+    assert.equal(strawSweep(run, x, run.end), 1)
+    assert.ok(Math.abs(strawSweep(run, x, (run.start + run.end) / 2) - .5) < 1e-9)
+    assert.equal(strawSweep(run, x, run.start), 0)
+  }
+})
 
 test('individual piles warm up and cool before the smoke clears', () => {
   assert.equal(flameHeat(0), 0)

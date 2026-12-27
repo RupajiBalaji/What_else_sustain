@@ -38,6 +38,28 @@ export function seederCoverage(progress) {
   return { pass, total: runs.length, percent }
 }
 
+// Follow the same distance clock as the tractor, even when the demo seeks backwards.
+export function hitchMotion(p) {
+  for (let i = 0; i < runs.length - 1; i++) {
+    const end = runs[i].end
+    const start = runs[i + 1].start
+    if (p <= end) break
+    if (p >= start) continue
+    const d = (p - end) / (start - end) * (arc + 2 * hitch)
+    const lift = ease(d / 1.3) * ease((arc + 2 * hitch - d) / 1.6)
+    const steering = (i % 2 ? -1 : 1) * .78 * ease(d) * ease(arc - d)
+    return { lift, steering }
+  }
+  return { lift: ease((p - drillEnd) / (1 - drillEnd)), steering: 0 }
+}
+
+// Each piece of loose straw moves only when the corresponding discs reach it.
+export function strawSweep(run, x, p) {
+  const direction = Math.sign(run.to - run.x)
+  const crossed = (discStart(run) + trailLength(run, p) - x) * direction
+  return ease((crossed + .35) / .7)
+}
+
 export function seederPose(p) {
   for (const [index, run] of runs.entries()) {
     const direction = Math.sign(run.to - run.x)

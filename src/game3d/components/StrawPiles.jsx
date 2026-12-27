@@ -441,9 +441,7 @@ export default function StrawPiles() {
 
         // Mulching follows the order of the spreading straw; Compost shrinks/darkens per-pile in useFrame above
         const isMulching = activeAlternative === 'mulch'
-        // The drill passes over loose residue, not a standing stack.
-        const onDrillPath = activeAlternative === 'happy_seeder'
-        let heightScale = onDrillPath ? .012 : 1
+        let heightScale = 1
         if (isMulching) {
           heightScale = 1 - mulchSpread(alternativeProgress, idx) * .94
         } else if (activeAlternative === 'bale_sell' && idx < BALE_COUNT) {
@@ -480,7 +478,7 @@ export default function StrawPiles() {
               pileGroupRefs.current[idx] = el
             }}
             position={[pile.x, 0, pile.z]}
-            scale={[pile.scale * (onDrillPath ? 1.5 : 1), pile.scale * heightScale, pile.scale]}
+            scale={[pile.scale, pile.scale * heightScale, pile.scale]}
             onClick={(e) => {
               e.stopPropagation()
               if (isSelected && burnState === 'idle') {

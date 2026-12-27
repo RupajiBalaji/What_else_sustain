@@ -1,15 +1,15 @@
-import { runs, discOffsets, seederDistance, seederPose, discStart, trailLength } from '../world/residue'
+import { runs, discOffsets, hitchMotion, seederDistance, seederPose, discStart, trailLength } from '../world/residue'
 import { Object3D } from 'three'
 import React, { useLayoutEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { useGame3D } from '../context/Game3DContext'
 import ModelWithFallback from '../assets/ModelLoader'
 
-function SeederWheel({ side, front, distance, isHigh }) {
+function SeederWheel({ side, front, distance, steering = 0, isHigh }) {
   const radius = front ? .55 : 1
   const width = front ? .4 : .6
   return <group position={[side * (front ? .85 : 1), radius, front ? 1.5 : -.8]}
-    rotation={[distance / radius, 0, 0]}>
+    rotation={[distance / radius, steering, 0, 'YXZ']}>
     <mesh rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
       <cylinderGeometry args={[radius, radius, width, 18]} />
       <meshStandardMaterial color="#262626" roughness={.95} />
@@ -29,6 +29,7 @@ function ProceduralTractorBody() {
   const { alternativeProgress, qualityConfig } = useGame3D()
   const isHigh = qualityConfig.shadows
   const distance = seederDistance(alternativeProgress)
+  const { steering } = hitchMotion(alternativeProgress)
   return (
     <group position={[0, 0, 0]}>
       {/* Engine Hood (Front) - Classic farm green */}
@@ -69,7 +70,7 @@ function ProceduralTractorBody() {
 
       {[-1, 1].map(side => <group key={side}>
         <SeederWheel side={side} front={false} distance={distance} isHigh={isHigh} />
-        <SeederWheel side={side} front distance={distance} isHigh={isHigh} />
+        <SeederWheel side={side} front steering={steering} distance={distance} isHigh={isHigh} />
       </group>)}
     </group>
   )
@@ -135,7 +136,8 @@ export default function HappySeederTractor() {
       />
 
       {/* 2. Rear-Hitch Mounted Happy Seeder Machine */}
-      <group position={[0, 0, -2.4]} name="HappySeederImplement">
+      <group position={[0, .5, -1.55]} rotation={[.52 * hitchMotion(alternativeProgress).lift, 0, 0]}>
+      <group position={[0, -.5, -.85]} name="HappySeederImplement">
         <mesh position={[0, 0.5, 0.4]}>
           <boxGeometry args={[0.4, 0.15, 0.9]} />
           <meshStandardMaterial color="#424242" metalness={0.8} />
@@ -156,6 +158,7 @@ export default function HappySeederTractor() {
           <cylinderGeometry args={[0.25, 0.25, 3.9, 12]} />
           <meshStandardMaterial color="#212121" roughness={0.9} />
         </mesh>
+      </group>
       </group>
       </group>
     </group>

@@ -18,6 +18,7 @@ export function createBales() {
 
 // The same thresholds drive the visible straw, physics and loading sequence.
 export function pileVisible(i, action, progress) {
+  if (action === 'happy_seeder') return false // Loose straw has no solid pile collider.
   if (action !== 'bale_sell') return true
   return i < BALE_COUNT ? progress < baleSpawn(i) + .025 : progress <= .45
 }

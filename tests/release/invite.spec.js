@@ -1,0 +1,37 @@
+import { test, expect } from '@playwright/test'
+
+test('teacher invite links a student and refreshes participation', async ({page, browser, baseURL}, info) => {
+  await page.goto('/')
+  await page.getByRole('link',{name:'Teacher dashboard',exact:true}).click()
+  await page.getByTestId('create-class-name-input').fill('Science workshop')
+  await page.getByTestId('create-class-submit-btn').click()
+  const code = await page.getByTestId('active-class-code').innerText()
+  const invite = await page.getByTestId('student-invite-link').inputValue()
+  expect(invite).toBe(baseURL + '/profile/student?class=' + code)
+  const participation = page.getByTestId('class-participation')
+  await expect(participation).toContainText('0 joined')
+  const student = await browser.newContext({baseURL, viewport:info.project.use.viewport})
+  try {
+    const learner = await student.newPage()
+    await learner.goto(invite)
+    const field = learner.getByTestId('profile-class-code-input')
+    await expect(field).toHaveValue(code)
+    await field.fill('000000')
+    await learner.getByTestId('profile-consent-checkbox').check()
+    const submit = learner.getByTestId('profile-submit-button')
+    await submit.click()
+    await expect(learner.getByRole('alert')).toContainText('teacher')
+    expect(await learner.evaluate(() => localStorage.getItem('wes_student_class_code'))).toBeNull()
+    await field.fill(code.toLowerCase())
+    await submit.click()
+    await expect(learner.getByTestId('hub-page')).toBeVisible()
+    await expect(learner.getByTestId('student-class-badge')).toContainText(code)
+    await page.getByRole('button',{name:'Refresh now'}).click()
+    await expect(participation).toContainText('1 joined')
+    await expect(page.getByTestId('export-csv-btn')).toBeEnabled()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await page.screenshot({path:info.outputPath('teacher.png'),scale:'css'})
+  } finally {
+    await student.close()
+  }
+})

@@ -1,4 +1,5 @@
 import LanguagePicker from '../LanguagePicker'
+import { safeStorage } from '../../utils/safeStorage'
 import { entryText, displayName, formMessage } from './entryText'
 import React, { useState } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
@@ -8,12 +9,19 @@ import {
   VALID_FARMER_CROPS,
   VALID_PLACE_TYPES,
   validateProfileForm,
+  normalizeProfile,
   saveUserProfile,
   getOrCreateSessionId,
   logSessionEvent
 } from '../../utils/profileStorage'
 
 const VALID_INITIAL_ROLES = new Set(['farmer', 'student', 'citizen', 'homemaker'])
+
+const joinText = {
+  en: ['Check the six-character code with your teacher.', 'Could not confirm your class. Retry or clear the code to play independently.', 'Checking class…', 'Clear code'],
+  hi: ['शिक्षक से छह अक्षरों या अंकों वाला कोड जाँचें।', 'कक्षा की पुष्टि नहीं हुई। फिर कोशिश करें या अकेले खेलने के लिए कोड हटाएँ।', 'कक्षा की जाँच हो रही है…', 'कोड हटाएँ'],
+  te: ['ఆరు అక్షరాలు లేదా అంకెల కోడ్‌ను మీ ఉపాధ్యాయుడితో సరిచూసుకోండి.', 'తరగతిని నిర్ధారించలేకపోయాం. మళ్లీ ప్రయత్నించండి లేదా ఒంటరిగా ఆడటానికి కోడ్ తీసివేయండి.', 'తరగతిని తనిఖీ చేస్తున్నాం…', 'కోడ్ తీసివేయండి']
+}
 
 export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, onComplete, onOpenPrivacy }) {
   const { language, t } = useLanguage()
@@ -26,7 +34,7 @@ export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, 
     crop: 'Paddy (Rice)',
     acres: 5,
     ageBand: '13_17',
-    classCode: '',
+    classCode: resolvedInitial === 'student' ? (new URLSearchParams(location.search).get('class') || '').trim().toUpperCase() : '',
     placeType: 'City',
     nickname: 'Guest',
     consentAccepted: false
@@ -34,6 +42,11 @@ export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, 
   React.useEffect(() => { if (draft) draft.form = form }, [draft, form])
   const [errors, setErrors] = useState({})
   const [submitting, setSubmitting] = useState(false)
+  const pending = React.useRef(null)
+  const joinAttempt = React.useRef(null)
+  React.useEffect(() => () => { pending.current?.abort(); pending.current = null }, [])
+  const messages = joinText[language] || joinText.en
+  const joinCode = role === 'student' && form.ageBand !== 'under_13' ? form.classCode.trim().toUpperCase() : ''
 
   const isUnder13 = (role === 'student' || role === 'citizen' || role === 'homemaker') && form.ageBand === 'under_13'
 
@@ -52,22 +65,45 @@ export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, 
       setErrors(check.errors)
       return
     }
+    if (submitting) return
+    if (joinCode && !/^[A-Z0-9]{6}$/.test(joinCode)) {
+      setErrors({ join: 0 })
+      return
+    }
+    setErrors({})
     setSubmitting(true)
-    const saved = saveUserProfile({
-      role,
-      ...form,
-      language
-    })
+    const profile = { role, ...form, language }
+    const saved = joinCode ? normalizeProfile(profile) : saveUserProfile(profile)
     if (!saved) {
       setSubmitting(false)
       setErrors({ submit: 'Could not save your profile. Please check your entries and try again.' })
       return
     }
 
-    const sessionId = getOrCreateSessionId()
+    const changingClass = joinCode && safeStorage.getItem('wes_student_class_code') !== joinCode
+    // A retry after a lost response must not add a second participant.
+    if (changingClass && joinAttempt.current?.code !== joinCode) {
+      const bytes = crypto.getRandomValues(new Uint8Array(16))
+      joinAttempt.current = { code: joinCode, id: 'wes_' + Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('') }
+    }
+    const sessionId = changingClass ? joinAttempt.current.id : getOrCreateSessionId()
+    const controller = new AbortController()
+    pending.current = controller
+    const timeout = setTimeout(() => controller.abort(), 12000)
     // Sync profile to backend (Under-13 sends no nickname or optional fields)
     try {
-      await fetch('/api/sessions/profile', {
+      if (joinCode) {
+        const res = await fetch('/api/classes/' + joinCode, { signal: controller.signal, cache: 'no-store' })
+        if (!res.ok) throw new Error('Class unavailable')
+        const result = await res.json()
+        if (result.valid === false) {
+          setErrors({ join: 0 })
+          return
+        }
+        if (!result.valid || result.class_code !== joinCode) throw new Error('Unconfirmed class')
+      }
+      const response = await fetch('/api/sessions/profile', {
+        signal: controller.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -83,12 +119,27 @@ export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, 
           nickname: isUnder13 ? null : saved.nickname
         })
       })
+      if (joinCode) {
+        if (!response.ok) throw new Error('Profile unavailable')
+        const result = await response.json()
+        if (result.status !== 'saved' || result.session_id !== sessionId || controller.signal.aborted) throw new Error('Unconfirmed session')
+        saveUserProfile(profile)
+        if (changingClass) safeStorage.removeItem('wes_quiz_sessions_v1')
+        safeStorage.setItem('wes_session_id', sessionId)
+      }
     } catch {
-      // Offline / non-blocking
+      if (pending.current !== controller) return
+      if (joinCode) {
+        setErrors({ join: 1 })
+        return
+      }
+    } finally {
+      clearTimeout(timeout)
+      pending.current = null
+      setSubmitting(false)
     }
 
     logSessionEvent('game_started', { role: saved.role, age_band: saved.ageBand })
-    setSubmitting(false)
     onComplete(saved)
   }
 
@@ -291,7 +342,8 @@ export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, 
                   id="profile-age-band"
                   data-testid="profile-age-select"
                   value={form.ageBand}
-                  onChange={(e) => setForm((p) => ({ ...p, ageBand: e.target.value }))}
+                  disabled={submitting}
+                  onChange={(e) => { setErrors({}); setForm((p) => ({ ...p, ageBand: e.target.value })) }}
                   style={inputStyle}
                 >
                   {VALID_AGE_BANDS.map((band) => (
@@ -318,12 +370,20 @@ export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, 
                   id="profile-class-code"
                   data-testid="profile-class-code-input"
                   type="text"
-                  maxLength={8}
+                    maxLength={8}
+                    disabled={submitting}
+                    aria-invalid={errors.join != null}
                   placeholder="ECO101"
                   value={form.classCode}
-                  onChange={(e) => setForm((p) => ({ ...p, classCode: e.target.value.toUpperCase() }))}
+                    onChange={(e) => { setErrors({}); setForm((p) => ({ ...p, classCode: e.target.value.toUpperCase() })) }}
                   style={inputStyle}
                 />
+                  {submitting && joinCode && <p role="status">{messages[2]}</p>}
+                  {errors.join != null && <div role="alert" style={{color:'#ffd08b', marginTop:8}}>
+                    {messages[errors.join]}
+                    <button type="button" style={{display:'block', minHeight:44, color:'inherit', textDecoration:'underline'}}
+                      onClick={() => { setForm(p => ({...p, classCode:''})); setErrors({}) }}>{messages[3]}</button>
+                  </div>}
               </div>
             )}
 
@@ -368,6 +428,7 @@ export default function ProfileGate({ initialRole, draft, onSelectRole, onBack, 
                 <input
                   type="checkbox"
                   data-testid="profile-consent-checkbox"
+                    disabled={submitting}
                   checked={form.consentAccepted}
                   onChange={(e) => setForm((p) => ({ ...p, consentAccepted: e.target.checked }))}
                   style={{ marginTop: '3px', width: '18px', height: '18px', accentColor: '#E09F3E' }}

@@ -30,14 +30,14 @@ export function loadUserProfile() {
   }
 }
 
-export function saveUserProfile(profile) {
+export function normalizeProfile(profile) {
   if (!profile || !VALID_ROLES.includes(profile.role)) return null
   const isUnder13 = profile.ageBand === 'under_13'
   const cleanNickname = isUnder13
     ? null
     : String(profile.nickname || 'Guest').trim().slice(0, 20) || 'Guest'
 
-  const normalized = {
+  return {
     role: profile.role,
     ageBand: VALID_AGE_BANDS.includes(profile.ageBand) ? profile.ageBand : null,
     state: profile.role === 'farmer' && VALID_FARMER_STATES.includes(profile.state) ? profile.state : null,
@@ -53,6 +53,12 @@ export function saveUserProfile(profile) {
     updatedAt: new Date().toISOString()
   }
 
+}
+
+export function saveUserProfile(profile) {
+  const normalized = normalizeProfile(profile)
+  if (!normalized) return null
+  const isUnder13 = normalized.ageBand === 'under_13'
   const previousCode = safeStorage.getItem('wes_student_class_code')
   if (previousCode && (isUnder13 || (normalized.role === 'student' && normalized.classCode !== previousCode))) {
     safeStorage.removeItem('wes_student_class_code')

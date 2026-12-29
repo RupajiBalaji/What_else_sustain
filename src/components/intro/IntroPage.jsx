@@ -489,6 +489,14 @@ export default function IntroPage({
         <div className="l1-container">
           <div className="l1-footer-inner">
             <div>{t('landing.companyName')}</div>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              <a className="l1-btn l1-btn-secondary" href="/teacher">
+                {{ en:'Teacher dashboard', hi:'शिक्षक डैशबोर्ड', te:'ఉపాధ్యాయుల డ్యాష్‌బోర్డ్' }[language]}
+              </a>
+              <a className="l1-btn l1-btn-quiet" href="/profile/student">
+                {{ en:'Join a class', hi:'कक्षा में जुड़ें', te:'తరగతిలో చేరండి' }[language]}
+              </a>
+            </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '12px' }}>
               <button
                 type="button"

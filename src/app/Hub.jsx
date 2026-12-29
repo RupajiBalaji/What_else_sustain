@@ -1,4 +1,5 @@
 import CommunityButton from './CommunityButton'
+import { safeStorage } from '../utils/safeStorage'
 import PassportButton from '../components/PassportButton'
 import PageLinks from '../components/PageLinks'
 import LanguagePicker from '../components/LanguagePicker'
@@ -53,6 +54,7 @@ export default function Hub({
 }) {
   const { language, t } = useLanguage()
   const copy = entryText[language]
+  const classCode = role === 'student' && safeStorage.getItem('wes_student_class_code')
   const mistakes = getMistakes()
   const isFarmer = role === 'farmer'
   const rewards = getRoleRewards(role)
@@ -190,6 +192,9 @@ export default function Hub({
 
         <main>
           <div className="l2-title-block">
+            {classCode && <p data-testid="student-class-badge" style={{color:'#ace1b9',fontWeight:700}}>
+              {{ en:'Class', hi:'कक्षा', te:'తరగతి' }[language]} · {classCode}
+            </p>}
             <h1 data-testid="hub-heading" className="l2-h1">
               {t('hub.heading')}
             </h1>

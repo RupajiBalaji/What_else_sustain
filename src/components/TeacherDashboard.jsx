@@ -19,7 +19,7 @@ export default function TeacherDashboard({ onExitToGame }) {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const code = params.get('code')
-      if (code) return code.toUpperCase()
+      if (/^[a-z0-9]{6}$/i.test(code || '') && params.get('token')) return code.toUpperCase()
     }
     const raw = safeStorage.getItem(TEACHER_CLASSES_KEY)
     if (raw) {
@@ -35,7 +35,7 @@ export default function TeacherDashboard({ onExitToGame }) {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search)
       const token = params.get('token')
-      if (token) return token
+      if (token && /^[a-z0-9]{6}$/i.test(params.get('code') || '')) return token
     }
     const raw = safeStorage.getItem(TEACHER_CLASSES_KEY)
     if (raw) {
@@ -52,7 +52,17 @@ export default function TeacherDashboard({ onExitToGame }) {
   const [error, setError] = useState(null)
   const [newClassName, setNewClassName] = useState('')
   const [isCreating, setIsCreating] = useState(false)
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState('')
+  const [updated, setUpdated] = useState('')
+  const [refreshId, setRefreshId] = useState(0)
+  const invite = activeCode ? new URL('/profile/student?class=' + encodeURIComponent(activeCode), window.location.origin).href : ''
+  const current = dashboardData?.class_code === activeCode ? dashboardData : null
+  useEffect(() => {
+    if (!copied) return
+    const timer = setTimeout(() => setCopied(''), 3500)
+    return () => clearTimeout(timer)
+  }, [copied])
+  useEffect(() => { setCopied(''); setUpdated(''); setDashboardData(null) }, [activeCode, activeToken])
 
   // Fetch Dashboard Metrics
   const fetchDashboard = useCallback(async (code, token, signal) => {
@@ -66,7 +76,10 @@ export default function TeacherDashboard({ onExitToGame }) {
         throw new Error(`Failed to load dashboard (HTTP ${res.status})`)
       }
       const data = await res.json()
-      if (!signal.aborted && data.class_code === code) setDashboardData(data)
+      if (!signal.aborted && data.class_code === code) {
+        setDashboardData(data)
+        setUpdated(new Date().toLocaleTimeString())
+      }
     } catch (err) {
       if (!signal.aborted) setError(err.message)
     } finally {
@@ -101,7 +114,7 @@ export default function TeacherDashboard({ onExitToGame }) {
         document.removeEventListener('visibilitychange', handleVisibilityChange)
       }
     }
-  }, [activeCode, activeToken, fetchDashboard])
+  }, [activeCode, activeToken, fetchDashboard, refreshId])
 
   // Create New Class
   const handleCreateClass = async (e) => {
@@ -143,11 +156,13 @@ export default function TeacherDashboard({ onExitToGame }) {
     setActiveToken(cls.token)
   }
 
-  const handleCopyCode = () => {
-    if (!activeCode) return
-    navigator.clipboard?.writeText(activeCode)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2500)
+  const copyInvite = async (kind) => {
+    try {
+      await navigator.clipboard.writeText(kind === 'link' ? invite : activeCode)
+      setCopied(kind)
+    } catch {
+      setCopied('manual')
+    }
   }
 
   const handleDownloadCsv = () => {
@@ -217,7 +232,7 @@ export default function TeacherDashboard({ onExitToGame }) {
         >
           <span>🛡️</span>
           <span>
-            <strong>Student Privacy Guaranteed:</strong> No student names, emails, or personal tracking are collected. All telemetry is fully anonymized.
+            Share only the student link or code. The dashboard groups results by session. CSV files include session IDs, choices and quiz scores. Keep exports and teacher access private.
           </span>
         </div>
 
@@ -239,12 +254,14 @@ export default function TeacherDashboard({ onExitToGame }) {
             <input
               type="text"
               data-testid="create-class-name-input"
+              aria-label="Class name"
               placeholder="Class Name (e.g. Grade 9 Science - Period 3)"
               value={newClassName}
               onChange={(e) => setNewClassName(e.target.value)}
               style={{
                 flex: 1,
-                minWidth: '240px',
+                minWidth: 'min(240px, 100%)',
+                boxSizing: 'border-box',
                 padding: '10px 14px',
                 borderRadius: '10px',
                 border: '1px solid rgba(255, 255, 255, 0.2)',
@@ -323,18 +340,18 @@ export default function TeacherDashboard({ onExitToGame }) {
               gap: '16px'
             }}
           >
-            <div>
+            <div style={{width:'100%', minWidth:0}}>
               <div style={{ fontSize: '0.74rem', textTransform: 'uppercase', color: '#81C784', fontWeight: 800 }}>
                 Active Student Invite Code
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
+              <div style={{ display: 'flex', flexWrap:'wrap', alignItems: 'center', gap: '10px', marginTop: '4px' }}>
                 <span data-testid="active-class-code" style={{ fontSize: '2rem', fontWeight: 900, letterSpacing: '0.08em', color: '#FFD700' }}>
                   {activeCode}
                 </span>
                 <button
                   type="button"
                   data-testid="copy-class-code-btn"
-                  onClick={handleCopyCode}
+                  onClick={() => copyInvite('code')}
                   style={{
                     padding: '6px 12px',
                     backgroundColor: 'rgba(255, 255, 255, 0.1)',
@@ -346,13 +363,37 @@ export default function TeacherDashboard({ onExitToGame }) {
                     cursor: 'pointer'
                   }}
                 >
-                  {copied ? '✓ Copied!' : 'Copy Code'}
+                  {copied === 'code' ? 'Copied!' : 'Copy Code'}
                 </button>
               </div>
-              <div style={{ fontSize: '0.78rem', color: '#90A4AE', marginTop: '4px' }}>
-                Students enter this code on the 3D start screen to link their anonymous progress.
+              <div style={{fontSize:'.94rem', color:'#d2dce2', margin:'10px 0'}}>
+                Students aged 13+ can open this link, review their profile and join. They can also enter the code on the student profile.
+              </div>
+              <div style={{display:'flex', gap:8, flexWrap:'wrap'}}>
+                <textarea rows={2} aria-label="Student invite link" data-testid="student-invite-link" readOnly value={invite} onFocus={e => e.target.select()}
+                  style={{flex:'1 1 220px',minWidth:0,background:'#0f151b',border:'1px solid #53636d',borderRadius:9,padding:10,color:'#eff5fa',overflowWrap:'anywhere',font:'14px/1.4 system-ui'}} />
+                <button type="button" data-testid="copy-student-link" onClick={() => copyInvite('link')}
+                  style={{background:'#ffca79',color:'#10151b',minHeight:44,fontWeight:700,borderRadius:9,padding:'8px 14px'}}>
+                  {copied === 'link' ? 'Link copied' : 'Copy student link'}
+                </button>
+              </div>
+              {copied === 'manual' && <p role="status">Select the link or code above and copy it manually.</p>}
+            </div>
+            <div style={{width:'100%',borderTop:'1px solid #41515b',paddingTop:14}}>
+              {current && <div data-testid="class-participation">
+                <strong>{current.total_players} joined · {current.quiz_pairs || 0} finished both quizzes</strong>
+                <progress aria-label="Both quizzes completed" value={current.quiz_pairs || 0} max={current.total_players || 1}
+                  style={{width:'100%',accentColor:'#95dcb1',display:'block',margin:'8px 0'}} />
+                <span>Before play {current.quiz_pre_count || 0} · After play {current.quiz_post_count || 0}</span>
+              </div>}
+              <div style={{color:'#bdccd5',fontSize:'.86rem',marginTop:8}}>
+                {updated && 'Last updated ' + updated + ' · '}Refreshes every 10 seconds while open.
               </div>
             </div>
+            <button type="button" disabled={isLoading || !activeToken} onClick={() => setRefreshId(id => id + 1)}
+              style={{borderRadius:10,padding:'10px 16px',background:'#26473b',color:'#d8f5e6',fontWeight:700,minHeight:44}}>
+              {isLoading ? 'Refreshing…' : 'Refresh now'}
+            </button>
 
             <button
               type="button"
@@ -400,7 +441,7 @@ export default function TeacherDashboard({ onExitToGame }) {
                   No students have joined this class yet
                 </h4>
                 <p style={{ margin: 0, fontSize: '0.82rem', maxWidth: '420px', marginInline: 'auto', lineHeight: 1.4 }}>
-                  Give code <strong style={{ color: '#FFD700' }}>{activeCode}</strong> to your students to enter on the loading screen. Real-time metrics will update automatically.
+                  Share the student link or give your class the code <strong style={{ color: '#FFD700' }}>{activeCode}</strong>. Results appear after students join.
                 </p>
               </div>
             ) : (
@@ -409,7 +450,7 @@ export default function TeacherDashboard({ onExitToGame }) {
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '12px' }}>
                   {/* Total Players */}
                   <div style={{ backgroundColor: 'rgba(20, 26, 32, 0.96)', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.12)', padding: '16px' }}>
-                    <div style={{ fontSize: '0.72rem', color: '#90A4AE', textTransform: 'uppercase', fontWeight: 800 }}>Total Students</div>
+                    <div style={{ fontSize: '0.72rem', color: '#90A4AE', textTransform: 'uppercase', fontWeight: 800 }}>Joined sessions</div>
                     <div data-testid="metric-total-players" style={{ fontSize: '1.8rem', fontWeight: 900, color: '#FFFFFF', marginTop: '4px' }}>
                       {dashboardData.total_players}
                     </div>

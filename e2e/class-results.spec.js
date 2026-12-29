@@ -19,4 +19,39 @@ test('teacher sees service outages and paired quiz scores after retry', async ({
   await create.click()
   await expect(page.getByTestId('metric-quiz-delta')).toHaveText('-1')
   await expect(page.getByText('1 completed both checks')).toBeVisible()
+  await expect(page.getByTestId('student-invite-link')).toHaveValue(/\/profile\/student\?class=WES482$/)
+  await expect(page.getByTestId('class-participation')).toContainText('3 joined')
+})
+
+test('a failed profile save can be retried without duplicating enrollment', async ({page}) => {
+  const attempts = []
+  await page.route('**/api/classes/WES482', route => route.fulfill({json:{valid:true, class_code:'WES482'}}))
+  await page.route('**/api/sessions/profile', route => {
+    const {session_id} = route.request().postDataJSON()
+    attempts.push(session_id)
+    return attempts.length === 1 ? route.fulfill({status:503}) : route.fulfill({json:{session_id,status:'saved'}})
+  })
+  await page.goto('/profile/student?class=WES482')
+  await page.getByTestId('profile-consent-checkbox').check()
+  const submit = page.getByTestId('profile-submit-button')
+  await submit.click()
+  await expect(page.getByRole('alert')).toContainText('Retry')
+  expect(await page.evaluate(() => localStorage.getItem('wes_student_class_code'))).toBeNull()
+  await submit.click()
+  await expect(page.getByTestId('hub-page')).toBeVisible()
+  expect(attempts).toEqual([attempts[0], attempts[0]])
+})
+
+test('under-13 profile ignores an invite and sends no class code', async ({page}) => {
+  let checked = false
+  await page.route('**/api/classes/**', route => { checked = true; return route.abort() })
+  await page.goto('/profile/student?class=WES482')
+  await page.getByTestId('profile-age-select').selectOption('under_13')
+  await expect(page.getByTestId('profile-class-code-input')).toHaveCount(0)
+  await page.getByTestId('profile-consent-checkbox').check()
+  const profile = page.waitForRequest('**/api/sessions/profile')
+  await page.getByTestId('profile-submit-button').click()
+  expect((await profile).postDataJSON().class_code).toBeNull()
+  await expect(page.getByTestId('hub-page')).toBeVisible()
+  expect(checked).toBe(false)
 })

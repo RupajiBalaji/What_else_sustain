@@ -839,3 +839,10 @@ button.l1-mistake-card:hover {
   .harvest-home .l1-hero-actions .l1-btn { min-height: 44px; padding: 8px 16px; }
   .harvest-down { bottom: 5px; }
 }
+
+/* Leave room for both play options and the role link on short screens. */
+@media (max-width: 540px) and (max-height: 740px) {
+  .harvest-home .l1-hero { padding-block: clamp(128px, 25svh, 182px) 74px; }
+  .harvest-home .l1-hero-actions { gap: 6px; }
+  .harvest-home .l1-subline { margin-block: 12px 16px; }
+}

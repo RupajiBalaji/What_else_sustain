@@ -36,8 +36,10 @@ function gzipSize(filePath) {
   return zlib.gzipSync(buf, { level: 9 }).length
 }
 
-function hasThreeReference(filePath) {
-  const text = fs.readFileSync(filePath, 'utf8')
+function hasThreeReference(source) {
+  // Vite records filenames for lazy routes in an inert dependency table.
+  // Exclude only that string array. Static imports and renderer code still count.
+  const text = source.replace(/^(const __vite__mapDeps=.{0,90}?m\.f=)\[(?:"assets\/[\w./-]+",?)+\]/, '$1[]')
   return /vendor-three|vendor-r3f|@react-three|THREE\.WebGLRenderer/i.test(text)
 }
 
@@ -82,7 +84,7 @@ export function measureDistBudgets(distDir = path.join(rootDir, 'dist')) {
     for (const f of list) {
       const full = path.join(assetsDir, f)
       bytes += gzipSize(full)
-      if (f.endsWith('.js') && hasThreeReference(full)) hasThree = true
+      if (hasThreeReference(f) || (f.endsWith('.js') && hasThreeReference(fs.readFileSync(full, 'utf8')))) hasThree = true
     }
     return { bytes, files: list, hasThree }
   }
@@ -95,6 +97,11 @@ export function measureDistBudgets(distDir = path.join(rootDir, 'dist')) {
 }
 
 function runSelfTests() {
+  const table = 'const __vite__mapDeps=(i,m=__vite__mapDeps,d=(m.f||(m.f=["assets/vendor-three-demo.js"])))=>i.map(i=>d[i]);'
+  if (hasThreeReference(table) || !hasThreeReference(table + 'import "./vendor-three-demo.js";') ||
+      !hasThreeReference('import "@react-three/fiber";') || !hasThreeReference('new THREE.WebGLRenderer()')) {
+    throw new Error('Failed to distinguish lazy route metadata from 3D imports')
+  }
   const over = evaluateBudgets({
     intro: { bytes: 160 * 1024, hasThree: false },
     finder: { bytes: 20 * 1024, hasThree: false },

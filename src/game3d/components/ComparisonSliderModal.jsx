@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import { useLanguage } from '../../context/LanguageContext'
 import { useGame3D } from '../context/Game3DContext'
 import { computeChoiceFinancials } from '../config/economy'
+import { formatSignedRupees } from '../../utils/formatCurrency'
 import { sound } from '../../game/soundManager'
 import MethodScene from './MethodScene'
 import { farmText } from './farmText'
@@ -37,6 +38,9 @@ export default function ComparisonSliderModal() {
   if (!showComparison) return null
   const text = farmText[language]
   const [title, compare, slide, net, retry, keep, close] = words[language]
+  const acres = Number(farmConfig?.acres) || 5
+  const totals = id => computeChoiceFinancials(id, { acres, seasonIndex:persistentState?.seasonIndex || 1, crmSubsidyMode })
+  const difference = totals(other).decisionRevenue - totals('burn').decisionRevenue
   function finish(action) {
     sound.initAudio()
     sound.playTap()
@@ -53,11 +57,6 @@ export default function ComparisonSliderModal() {
         {methods.map(id => <option key={id} value={id}>{text[id][0]}</option>)}
       </select>
     </label>
-    <button type="button" data-testid="compare-futures" aria-haspopup="dialog"
-      style={{ width: '100%', marginBottom: 12, color: '#99e9bc', background: '#18372e' }}
-      onClick={() => setExplore(true)}>{futureText[language].title} →</button>
-    {explore && <VillageFutures start={decisionStart || persistentState} acres={farmConfig?.acres}
-      crmSubsidyMode={crmSubsidyMode} initialMethod={other} onClose={() => setExplore(false)} />}
     <div className="method-split">
       <MethodScene method={other} label={text[other][0]} />
       <div style={{clipPath:'inset(0 ' + (100-position) + '% 0 0)'}}>
@@ -68,18 +67,28 @@ export default function ComparisonSliderModal() {
     <label>{slide}
       <input type="range" min="0" max="100" value={position} onChange={e => move(Number(e.target.value))} />
     </label>
-    <small>{text.model} · {text.estimate}</small>
+    <p style={{background:'#20332e',padding:12,borderRadius:10,margin:'8px 0'}} aria-live="polite">
+      {text[other][0]} · {{en:'Net difference vs burning',te:'కాల్చడంతో పోలిస్తే నికర తేడా',hi:'जलाने की तुलना में शुद्ध अंतर'}[language]}
+      {' '}({acres} {{en:'acres',te:'ఎకరాలు',hi:'एकड़'}[language]}){' '}
+      <strong data-testid="comparison-difference">{formatSignedRupees(difference)}</strong>
+    </p>
+    <small>{text.model} · {text.total}</small>
     <div className="method-columns">
       {['burn', other].map(id => {
-        const financials = computeChoiceFinancials(id, { acres:1, seasonIndex:persistentState?.seasonIndex || 1, crmSubsidyMode })
+        const financials = totals(id)
         return <section key={id}>
           <h3>{text[id][0]}</h3>
           <dl>{[[text.cost, financials.upfrontCost],[net, financials.decisionRevenue]].map(([label,n]) =>
-            <div key={label}><dt>{label}</dt><dd>{n < 0 ? '−' : ''}₹{Math.abs(n).toLocaleString('en-IN')}</dd></div>)}</dl>
+            <div key={label}><dt>{label}</dt><dd>{label === net ? formatSignedRupees(n) : '₹' + n.toLocaleString('en-IN')}</dd></div>)}</dl>
           <p>{text[id][1]}</p>
         </section>
       })}
     </div>
+    <button type="button" data-testid="compare-futures" aria-haspopup="dialog"
+      style={{ width: '100%', marginBottom: 12, color: '#99e9bc', background: '#18372e' }}
+      onClick={() => setExplore(true)}>{futureText[language].title} →</button>
+    {explore && <VillageFutures start={decisionStart || persistentState} acres={farmConfig?.acres}
+      crmSubsidyMode={crmSubsidyMode} initialMethod={other} onClose={() => setExplore(false)} />}
     <footer>
       <button data-testid="comparison-try-another-button" onClick={() => finish(triggerRewind)}>{retry}</button>
       {other === activeAlternative && <button data-testid="comparison-keep-choice-button"

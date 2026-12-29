@@ -47,7 +47,7 @@ function LoadingFallback() {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '40px 20px',
+        position: 'fixed', inset: 0, zIndex: 1000, padding: '40px 20px',
         color: '#efb459', background: '#10151b',
         fontSize: '0.95rem',
         fontWeight: 800,
@@ -191,6 +191,7 @@ function MainContent() {
               setExistingProfile(null)
               go('/profile')
             }}
+            onQuickPlay={() => go('/farm/quick', { draft: { directPlay: true } })}
             onWatchDemo={() => go('/demo?demo=1')}
             onOpenPrivacy={() => setShowPrivacyModal(true)}
           />
@@ -333,7 +334,8 @@ function MainContent() {
           <FarmScene
             key={page.key}
             demo={demo}
-            onPlay={() => go('/farm/quick')}
+            directPlay={page.draft.directPlay && !existingProfile?.classCode}
+            onPlay={() => go('/farm/quick', { draft: { directPlay: true } })}
             onExitDemo={home}
             onSwitchToLite={handleSwitchToLite}
             onFallbackToLite={handleFallbackToLite}

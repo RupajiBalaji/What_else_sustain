@@ -199,7 +199,7 @@ export default function InWorldChoicePanel({ advice, notice }) {
       ) : (
         <>
           <p data-testid="season-goal-banner">{seasonGoal}</p>
-          <p className="farm-hint">{text.hint}</p>
+          <p className="farm-hint">{{en:'Pick a method to see the cost. You can go back before you decide.',te:'ఖర్చు చూడటానికి ఒక పద్ధతి ఎంచుకోండి. నిర్ణయానికి ముందు వెనక్కి వెళ్లవచ్చు.',hi:'खर्च देखने के लिए तरीका चुनें। फैसला लेने से पहले वापस जा सकते हैं।'}[language]}</p>
           <div className="farm-list">
             {orderedOptions.map((opt, idx) => {
               const Icon = icons[opt.id]
@@ -221,7 +221,10 @@ export default function InWorldChoicePanel({ advice, notice }) {
               )
             })}
           </div>
-          {advice}
+          {advice && <details>
+            <summary style={{cursor:'pointer',color:'#b9e8c2',paddingBlock:12}}>{text.advice}</summary>
+            {advice}
+          </details>}
         </>
       )}
       {!activeOption && <small className="farm-model">{text.model}</small>}

@@ -62,6 +62,30 @@ function ProceduralTractorBody() {
         <meshStandardMaterial color="#212121" roughness={0.9} />
       </mesh>
 
+      {/* Roll frame, canopy and seated operator, facing the direction of travel. */}
+      <mesh position={[0,3.16,-.68]} castShadow={isHigh}>
+        <boxGeometry args={[2.05,.12,1.84]} />
+        <meshStandardMaterial color="#e8c484" />
+      </mesh>
+      <group name="SeederOperator" position={[0,1.68,-.82]}>
+        <mesh position={[0,.4,0]} rotation={[.12,0,0]}>
+          <capsuleGeometry args={[.28,.38,4,10]} />
+          <meshStandardMaterial color="#f3e5cc" />
+        </mesh>
+        <mesh position={[0,1,.08]}>
+          <sphereGeometry args={[.225,12,8]} />
+          <meshStandardMaterial color="#92542e" />
+        </mesh>
+        <mesh position={[0,1.15,.08]}>
+          <cylinderGeometry args={[.22,.32,.15,14]} />
+          <meshStandardMaterial color="#d38a30" />
+        </mesh>
+        <mesh position={[0,.41,.58]} rotation={[.68,0,0]}>
+          <torusGeometry args={[.25,.035,6,16]} />
+          <meshStandardMaterial color="#222629" />
+        </mesh>
+      </group>
+
       {/* Exhaust Pipe */}
       <mesh position={[0.65, 2.1, 1.2]} castShadow={isHigh}>
         <cylinderGeometry args={[0.08, 0.08, 1.6, 6]} />
@@ -69,6 +93,22 @@ function ProceduralTractorBody() {
       </mesh>
 
       {[-1, 1].map(side => <group key={side}>
+        <mesh position={[side*.65,2.08,-1.28]}>
+          <boxGeometry args={[.08,2.08,.08]} />
+          <meshStandardMaterial color="#30383c" />
+        </mesh>
+        <mesh position={[side*.255,2.15,-.52]} rotation={[-1.23,0,0]}>
+          <capsuleGeometry args={[.085,.48,3,8]} />
+          <meshStandardMaterial color="#f3e5cc" />
+        </mesh>
+        <mesh position={[side*.16,1.73,-.42]}>
+          <boxGeometry args={[.24,.22,.72]} />
+          <meshStandardMaterial color="#434a50" />
+        </mesh>
+        <mesh position={[side*.49,1.28,1.93]}>
+          <circleGeometry args={[.115,12]} />
+          <meshStandardMaterial color="#fff1c6" />
+        </mesh>
         <SeederWheel side={side} front={false} distance={distance} isHigh={isHigh} />
         <SeederWheel side={side} front steering={steering} distance={distance} isHigh={isHigh} />
       </group>)}
@@ -146,8 +186,16 @@ export default function HappySeederTractor() {
           <boxGeometry args={[3.9, 0.7, 0.9]} />
           <meshStandardMaterial color="#D32F2F" roughness={0.5} />
         </mesh>
+        <mesh position={[0,1.37,0]}>
+          <boxGeometry args={[3.96,.08,.95]} />
+          <meshStandardMaterial color="#922825" />
+        </mesh>
         {discOffsets.map((dx, idx) => (
           <group key={idx} position={[dx, 0.35, -0.2]}>
+            <mesh position={[0,.2,.08]} rotation={[.4,0,0]}>
+              <cylinderGeometry args={[.055,.04,.46,6]} />
+              <meshStandardMaterial color="#373c40" />
+            </mesh>
             <mesh rotation={[0, 0, Math.PI / 2]} castShadow={isHigh}>
               <cylinderGeometry args={[0.35, 0.35, 0.08, 10]} />
               <meshStandardMaterial color="#9E9E9E" metalness={0.9} roughness={0.2} />

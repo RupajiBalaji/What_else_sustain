@@ -118,7 +118,7 @@ function GraphicsRecovery({ onFallback }) {
   return null
 }
 
-function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite, HUDOverlay, LoadingScreen }) {
+function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite, directPlay, HUDOverlay, LoadingScreen }) {
   recordComponentRender('FarmScene')
   const { language } = useLanguage()
   const { demoStopped, qualityConfig, startHarvestSequence, isFlyoverActive, skipFlyover, dprScale, jumpToDecisionPhase, farmConfig, setFarmConfig, scenarioData, setSceneStarted } = useGame3D()
@@ -253,7 +253,7 @@ function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite, HUDOverlay, Lo
       <MemoryStatsOverlay />
 
       {/* 2D HUD UI Overlay */}
-      {hasStarted && !demo && <HUDOverlay onSwitchToLite={onSwitchToLite} />}
+      {hasStarted && !demo && <HUDOverlay directPlay={directPlay} onSwitchToLite={onSwitchToLite} />}
 
       {/* Initial Loading Screen */}
       {!hasStarted && (
@@ -264,7 +264,7 @@ function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite, HUDOverlay, Lo
           onStart={(mode) => {
             setHasStarted(true)
             if (mode === 'decision') {
-              jumpToDecisionPhase(false)
+              jumpToDecisionPhase(Boolean(directPlay))
             }
           }}
           onSwitchToLite={onSwitchToLite}
@@ -274,7 +274,7 @@ function FarmSceneInner({ demo, onSwitchToLite, onFallbackToLite, HUDOverlay, Lo
   )
 }
 
-export default function FarmScene({ demo = false, onPlay, onExitDemo, onSwitchToLite, onFallbackToLite, HUDOverlay, LoadingScreen }) {
+export default function FarmScene({ demo = false, onPlay, onExitDemo, onSwitchToLite, onFallbackToLite, directPlay, HUDOverlay, LoadingScreen }) {
   // Probe only on entering the farm. Three.js requires WebGL 2.
   const [webglSupported, setWebglSupported] = useState(false)
   useEffect(() => {
@@ -302,7 +302,7 @@ export default function FarmScene({ demo = false, onPlay, onExitDemo, onSwitchTo
         <DemoDirector3D onPlay={onPlay} onExit={onExitDemo}>
           <FarmSceneInner demo onFallbackToLite={onFallbackToLite} />
         </DemoDirector3D>
-      ) : <FarmSceneInner HUDOverlay={HUDOverlay} LoadingScreen={LoadingScreen}
+      ) : <FarmSceneInner directPlay={directPlay} HUDOverlay={HUDOverlay} LoadingScreen={LoadingScreen}
         onSwitchToLite={onSwitchToLite} onFallbackToLite={onFallbackToLite} />}
     </Game3DProvider>
   )

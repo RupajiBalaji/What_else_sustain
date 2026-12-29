@@ -10,7 +10,6 @@ import React, { useState, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { useGame3D } from '../context/Game3DContext'
-import { GAME_BALANCE } from '../config/gameBalance'
 import { sound } from '../../game/soundManager'
 import { shareOrDownloadCard } from '../../utils/shareCard'
 import { loadUserProfile, getRoleFraming } from '../../utils/profileStorage'
@@ -29,17 +28,10 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
   } = useGame3D()
 
   const [advisorOpen, setAdvisorOpen] = useState(false)
-  const [counterAnim, setCounterAnim] = useState(0)
 
   useEffect(() => {
     sound.initAudio()
     sound.playWin()
-
-    const timer = setInterval(() => {
-      setCounterAnim((c) => Math.min(100, c + 5))
-    }, 30)
-
-    return () => clearInterval(timer)
   }, [])
 
   if (!seasonReportData || typeof document === 'undefined') return null
@@ -53,7 +45,6 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
     netSeasonBalance = 0,
     soilDelta = 0,
     villageDelta = 0,
-    xpGained = 50,
     streak = 0,
     seasonGoal = '',
     summaryText = 'Clean air maintained across the village.'
@@ -70,11 +61,6 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
       document.body
     )
   }
-
-  const currentLevel = GAME_BALANCE.LEVELS.find((l) => l.level === (persistentState?.farmerLevel || 1)) || GAME_BALANCE.LEVELS[0]
-  const nextLevel = GAME_BALANCE.LEVELS.find((l) => l.level === (persistentState?.farmerLevel || 1) + 1)
-  const xpNeeded = nextLevel ? nextLevel.xpNeeded : 9999
-  const currentXP = persistentState?.farmerXP || 0
 
   const handleShare = async () => {
     sound.initAudio()
@@ -103,7 +89,7 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
         padding: '16px',
         backdropFilter: 'blur(6px)',
         fontFamily: 'system-ui, -apple-system, sans-serif',
-        overflowY: 'auto',
+        overflow: 'hidden',
         pointerEvents: 'auto'
       }}
     >
@@ -113,7 +99,7 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
         style={{
           width: '100%',
           maxWidth: '520px',
-          maxHeight: '92vh',
+          maxHeight: '92dvh',
           backgroundColor: '#10171e', color: '#f4f6fa', boxSizing: 'border-box',
           borderRadius: '24px',
           border: '3px solid #e6edf4',
@@ -123,6 +109,7 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
           flexDirection: 'column'
         }}
       >
+        <div style={{overflowY:'auto',overscrollBehavior:'contain',minHeight:0}}>
         {/* Top Header Banner: Title and Rank Badge in clean horizontal layout (Zero overlap!) */}
         <div
           style={{
@@ -148,9 +135,8 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
           {/* Letter Rank Badge: Cleanly right-aligned without covering title */}
           <div
             style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '50%',
+              minWidth: '60px', padding: '6px 8px',
+              borderRadius: '14px',
               backgroundColor: '#383026',
               color: '#e6edf4',
               display: 'flex',
@@ -182,48 +168,38 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
               lineHeight: 1.35
             }}
           >
-            <strong>{label('What changed:')}</strong> {farmText[language][seasonReportData.choiceKey]?.[1] || summaryText}
-            <p style={{ margin: '8px 0', fontWeight: 500 }}>
-              {tip.text}
-            </p>
-            <button type="button" onClick={() => setAdvisorOpen(true)}
-              style={{ background: '#B9E8C2', color: '#14322B', border: 0, borderRadius: 8, padding: '10px 14px', cursor: 'pointer', fontWeight: 700 }}>
-              {t('advisor.title')}
-            </button>
+            <strong style={{color:'#ffd18a'}}>{farmText[language][seasonReportData.choiceKey]?.[0] || label('What changed:')}</strong>
+            <div>{farmText[language][seasonReportData.choiceKey]?.[1] || summaryText}</div>
+            <div style={{display:'flex', justifyContent:'space-between', gap:8, marginTop:8, fontSize:'1rem'}}>
+              {label('Net Season Balance:')}
+              <strong data-testid="season-balance" style={{color:netSeasonBalance < 0 ? '#ffbfa7' : '#b9e8c2'}}>
+                {formatSignedRupees(netSeasonBalance)}
+              </strong>
+            </div>
           </div>
 
-          {/* Economics Breakdown */}
-          <div
-            style={{
-              backgroundColor: '#202b36',
-              border: '1px solid #516172',
-              borderRadius: '12px',
-              padding: '8px 12px'
-            }}
-          >
-            <div style={{ fontSize: '0.9rem', fontWeight: 900, color: '#e6edf4', textTransform: 'uppercase', marginBottom: '4px' }}>
-              {label('Financial Results (Game Estimate)')}
-            </div>
+          <details data-testid="season-costs" style={{background:'#202b36', borderRadius:12, padding:'0 12px'}}>
+            <summary style={{paddingBlock:12, cursor:'pointer', color:'#ffd18a'}}>{label('Financial Results (Game Estimate)')}</summary>
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#e6edf4', marginBottom: '3px' }}>
               <span>{label('Crop Harvest Sale:')}</span>
-              <strong style={{ color: '#e6edf4' }}>{formatSignedRupees(Math.round(cropRevenue * (counterAnim / 100)))}</strong>
+              <strong style={{ color: '#e6edf4' }}>{formatSignedRupees(cropRevenue)}</strong>
             </div>
             {operatingCost > 0 && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#e6edf4', marginBottom: '3px' }}>
                 <span>{label('Season Operating Cost:')}</span>
-                <strong style={{ color: '#ffbfa7' }}>-₹{Math.round(operatingCost * (counterAnim / 100)).toLocaleString('en-IN')}</strong>
+                <strong style={{ color: '#ffbfa7' }}>-₹{operatingCost.toLocaleString('en-IN')}</strong>
               </div>
             )}
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#e6edf4', marginBottom: '3px' }}>
               <span>{label('Residue Choice Balance:')}</span>
               <strong style={{ color: decisionRevenue >= 0 ? '#e6edf4' : '#ffbfa7' }}>
-                {decisionRevenue >= 0 ? '+' : ''}₹{Math.round(decisionRevenue * (counterAnim / 100)).toLocaleString('en-IN')}
+                {formatSignedRupees(decisionRevenue)}
               </strong>
             </div>
             {setback && (
               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#ffbfa7', marginBottom: '3px' }}>
                 <span>{label(setback.id === 'equipment_repair' ? 'Equipment repair' : 'Lower sale price')}</span>
-                <strong>-₹{Math.round(Math.abs(setback.amount) * (counterAnim / 100)).toLocaleString('en-IN')}</strong>
+                <strong>-₹{Math.abs(setback.amount).toLocaleString('en-IN')}</strong>
               </div>
             )}
             {Boolean(seasonReportData.eventCash) && (
@@ -232,18 +208,12 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
                 <strong>{formatSignedRupees(seasonReportData.eventCash)}</strong>
               </div>
             )}
-            <div style={{ borderTop: '1px solid #516172', paddingTop: '4px', marginTop: '4px', display: 'flex', justifyContent: 'space-between', fontSize: '0.88rem', fontWeight: 900 }}>
-              <span style={{ color: '#e6edf4' }}>{label('Net Season Balance:')}</span>
-              <span style={{ color: netSeasonBalance >= 0 ? '#e6edf4' : '#ffbfa7' }}>
-                {netSeasonBalance >= 0 ? '+' : ''}₹{Math.round(netSeasonBalance * (counterAnim / 100)).toLocaleString('en-IN')}
-              </span>
-            </div>
             {seasonGoal && (
               <div style={{ marginTop: '4px', fontSize: '0.9rem', color: '#e6edf4', fontWeight: 700 }}>
                 {farmText[language].goal[(persistentState.seasonIndex || 1) === 1 ? 0 : persistentState.seasonIndex <= 3 ? 1 : persistentState.seasonIndex <= 7 ? 2 : 3]}
               </div>
             )}
-          </div>
+          </details>
 
           {/* Carry-over Metrics Grid */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '6px' }}>
@@ -276,38 +246,22 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
                 {streak}
               </div>
               <div style={{ fontSize: '0.9rem', fontWeight: 800, color: '#e6edf4' }}>
-                {label(streak > 1 ? 'No burning' : 'Seasons')}
+                {label('No burning')}
               </div>
             </div>
           </div>
 
           <SeasonalEventCard />
-
-          {/* Action Buttons: Next Season reachable without scrolling on 360x640 */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '2px' }}>
-            <button
-              type="button"
-              data-testid="next-season-button"
-              onClick={onNextSeason}
-              style={{
-                width: '100%',
-                minHeight: '44px',
-                backgroundColor: '#efb459', color: '#111820',
-                border: 'none',
-                borderRadius: '12px',
-                fontWeight: 900,
-                fontSize: '0.98rem',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(46,125,50,0.3)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px'
-              }}
-            >
-              <span>{label('Next Season ➔')}</span>
+          <details>
+            <summary style={{cursor:'pointer',color:'#b9e8c2',paddingBlock:12}}>{farmText[language].advice}</summary>
+            <p style={{margin:'0 0 8px'}}>{tip.text}</p>
+            <button type="button" onClick={() => setAdvisorOpen(true)}
+              style={{background:'#b9e8c2',color:'#14322b',border:0,borderRadius:8,padding:'12px',cursor:'pointer'}}>
+              {{en:'Explore farm advice',te:'వ్యవసాయ సూచనలు చూడండి',hi:'खेती की सलाह देखें'}[language]}
             </button>
+          </details>
 
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginTop: '2px' }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(100px,1fr))', gap: '6px' }}>
               <button
                 type="button"
@@ -384,6 +338,31 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
             </div>
             <PassportButton farm={persistentState} />
           </div>
+        </div>
+        </div>
+        <div style={{padding:'10px 16px',borderTop:'1px solid #354553',flexShrink:0}}>
+            <button
+              type="button"
+              data-testid="next-season-button"
+              onClick={onNextSeason}
+              style={{
+                width: '100%',
+                minHeight: '44px',
+                backgroundColor: '#efb459', color: '#111820',
+                border: 'none',
+                borderRadius: '12px',
+                fontWeight: 900,
+                fontSize: '0.98rem',
+                cursor: 'pointer',
+                boxShadow: '0 4px 12px rgba(46,125,50,0.3)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+              }}
+            >
+              <span>{label('Next Season ➔')}</span>
+            </button>
         </div>
       </motion.div>
     </div>,

@@ -23,7 +23,7 @@ import AchievementsPanel from './AchievementsPanel'
 import { HINT_TEXTS } from '../../services/directorClient'
 import { recordComponentRender } from '../perf/MemoryStatsOverlay'
 
-export default function HUDOverlay({ onSwitchToLite }) {
+export default function HUDOverlay({ onSwitchToLite, directPlay }) {
   recordComponentRender('HUDOverlay')
   const { t, language = 'en' } = useLanguage()
   const label = labelFor(language)
@@ -86,7 +86,6 @@ export default function HUDOverlay({ onSwitchToLite }) {
   // Mobile virtual joystick state
   const [isTouchDevice, setIsTouchDevice] = useState(false)
   const [isMobile, setIsMobile] = useState(() => (typeof window !== 'undefined' ? window.innerWidth < 640 : false))
-  const [compactAdvice, setCompactAdvice] = useState(() => window.innerWidth < 800)
   const [isShortLandscape, setIsShortLandscape] = useState(() => (typeof window !== 'undefined' ? window.innerHeight < 500 : false))
   const joystickBaseRef = useRef(null)
   const [knobPos, setKnobPos] = useState({ x: 0, y: 0 })
@@ -108,8 +107,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
     setIsTouchDevice('ontouchstart' in window || navigator.maxTouchPoints > 0)
     const handleResize = () => {
       setIsMobile(window.innerWidth < 640)
-      setCompactAdvice(window.innerWidth < 800)
-      setIsShortLandscape(window.innerHeight < 500)
+        setIsShortLandscape(window.innerHeight < 500)
     }
     window.addEventListener('resize', handleResize)
     return () => window.removeEventListener('resize', handleResize)
@@ -254,7 +252,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
     return null
   }
 
-  const inlineAdvice = isChoicePanelOpen && (isShortLandscape || compactAdvice)
+  const inlineAdvice = isChoicePanelOpen
   const advice = !isRewinding && !selectedChoiceId && !dismissedDirectorHint && scenarioData?.localHint && (seasonPhase === 'decision' || harvestState === 'harvested') && burnState === 'idle' && !activeAlternative && !hasMadeChoice && (
           <div
             data-testid="director-local-hint"
@@ -406,7 +404,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
                 whiteSpace: 'nowrap'
               }}
             >
-              <span>🪱</span>
+              <span>{label('SOIL')}</span>
               <span>{Math.round(persistentState?.soilHealth ?? 70)}%</span>
             </div>
 
@@ -429,7 +427,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
                 whiteSpace: 'nowrap'
               }}
             >
-              <span>🏡</span>
+              <span>{{en:'AIR',te:'గాలి',hi:'हवा'}[language]}</span>
               <span>{Math.round(persistentState?.villageHealth ?? 75)}%</span>
             </div>
 
@@ -457,7 +455,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
             </div>
 
             {/* Reputation (Desktop / Tablet only to prevent mobile row clipping) */}
-            {!isMobile && (
+            {!isMobile && !isChoicePanelOpen && (
               <div
                 data-testid="hud-reputation-chip"
                 title="Reputation"
@@ -482,7 +480,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
             )}
 
             {/* Wind Indicator (Desktop / Tablet only to prevent mobile row clipping) */}
-            {!isMobile && (
+            {!isMobile && !isChoicePanelOpen && (
               <div
                 data-testid="hud-wind-chip"
                 style={{
@@ -1149,7 +1147,7 @@ export default function HUDOverlay({ onSwitchToLite }) {
       {showSeasonReport && (
         <SeasonReportModal
           onNextSeason={() => {
-            if (!persistentState?.postCheckCompleted && !persistentState?.postCheckSkipped) {
+            if (!directPlay && !persistentState?.postCheckCompleted && !persistentState?.postCheckSkipped) {
               setShowSeasonReport(false)
               setQuizState({ isOpen: true, mode: 'post', triggerNextSeason: true })
             } else {

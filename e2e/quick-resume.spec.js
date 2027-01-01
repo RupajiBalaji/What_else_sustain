@@ -1,0 +1,107 @@
+import { test, expect } from '@playwright/test'
+
+test.beforeEach(async ({page}) => {
+  await page.route('**/api/**', route => route.fulfill({json:{status:'ok'}}))
+  await page.addInitScript(() => {
+    localStorage.setItem('wes_3d_quality','low')
+    sessionStorage.setItem('wes_no_fps_fallback','1')
+  })
+})
+
+test('direct farm stays quiz-free after refresh and review survives reload', async ({page}) => {
+  const ui = id => page.getByTestId(id)
+  await page.goto('/')
+  await ui('intro-quick-farm').click()
+  await ui('choice-option-happy_seeder').waitFor({timeout:45000})
+  await page.reload()
+  await expect(ui('choice-option-happy_seeder').or(ui('quiz-modal')).first()).toBeVisible({timeout:45000})
+  await expect(ui('quiz-modal')).toHaveCount(0)
+  await ui('choice-option-happy_seeder').click()
+  await ui('confirm-choice-button').waitFor()
+  await page.reload()
+  await expect(ui('confirm-choice-button')).toBeVisible({timeout:30000})
+  await page.goBack()
+  await expect(ui('choice-option-happy_seeder')).toBeVisible()
+  await page.goBack()
+  await expect(ui('intro-quick-farm')).toBeVisible()
+})
+
+test('comparison and report survive refresh without duplicate spending or rewards', async ({page}) => {
+  const ui = id => page.getByTestId(id)
+  const balance = () => page.evaluate(() => {
+    const {money, history, farmerXP, seasonIndex} = JSON.parse(localStorage.getItem('wes_season_save'))
+    return {money, history, farmerXP, seasonIndex}
+  })
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('wes_season_save', JSON.stringify({
+    money: 20000, seasonIndex: 1, history: [], farmerXP: 0
+  })))
+  await ui('intro-quick-farm').click()
+  await ui('choice-option-happy_seeder').click({timeout:45000})
+  await ui('confirm-choice-button').click()
+  await ui('continue-to-report-button').waitFor({timeout:60000})
+  await ui('open-comparison-button').click()
+  await ui('comparison-slider-modal').waitFor()
+  const paid = await balance()
+  expect(paid.money).toBe(13000)
+  await page.reload()
+  await expect(ui('comparison-slider-modal')).toBeVisible({timeout:45000})
+  await page.goBack()
+  await expect(ui('comparison-slider-modal')).toBeHidden()
+  expect(await balance()).toEqual(paid)
+  await ui('continue-to-report-button').click()
+  await ui('season-balance').waitFor()
+  const reported = await balance()
+  expect(reported.history).toHaveLength(1)
+  await page.reload()
+  await expect(ui('season-balance')).toBeVisible({timeout:45000})
+  expect(await balance()).toEqual(reported)
+  await ui('report-quiz-button').click()
+  await ui('skip-quiz-button').click({timeout:10000})
+  await expect(ui('season-balance')).toBeVisible()
+  await expect(ui('continue-to-report-button')).toBeHidden()
+  expect(await balance()).toEqual(reported)
+  await page.goBack()
+  await expect(ui('choice-option-happy_seeder')).toBeVisible()
+  expect(await balance()).toMatchObject({money:20000, history:[], farmerXP:0})
+})
+
+test('returning player continues to the hub in their chosen language', async ({page}) => {
+  const ui = id => page.getByTestId(id)
+  await page.goto('/')
+  await ui('intro-lang-select').selectOption('te')
+  await ui('intro-enter-button').click()
+  await ui('role-card-citizen').click()
+  await ui('profile-consent-checkbox').check()
+  await ui('profile-submit-button').click()
+  await ui('hub-page').waitFor()
+  await page.goto('/')
+  await ui('intro-continue-button').click()
+  await expect(ui('hub-page')).toBeVisible()
+  await expect(page.locator('html')).toHaveAttribute('lang','te')
+  await page.goBack()
+  await expect(ui('intro-continue-button')).toBeVisible()
+})
+
+test('standard farm still has separate pre and post quizzes', async ({page}) => {
+  const ui = id => page.getByTestId(id)
+  const answer = async () => {
+    await ui('quiz-modal').waitFor({timeout:45000})
+    for (let i=0; i<5; i++) {
+      await ui('quiz-option-0').click({timeout:10000})
+      await ui('quiz-next-button').click({timeout:10000})
+    }
+  }
+  await page.goto('/farm')
+  await ui('start-quick-play-button').click()
+  await answer()
+  await ui('choice-option-mulch').click({timeout:20000})
+  await ui('confirm-choice-button').click()
+  await ui('continue-to-report-button').click({timeout:60000})
+  await ui('next-season-button').click()
+  await answer()
+  await expect(ui('quiz-pre-score')).toContainText('/ 5')
+  await expect(ui('quiz-post-score')).toContainText('/ 5')
+  await ui('finish-quiz-results-btn').click()
+  await expect(ui('quiz-modal')).toBeHidden()
+})

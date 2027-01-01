@@ -1144,7 +1144,7 @@ export default function HUDOverlay({ onSwitchToLite, directPlay }) {
       <GrowingTimeLapse onComplete={completeGrowth} />
 
       {/* COMPREHENSIVE SEASON REPORT SCREEN */}
-      {showSeasonReport && (
+      {showSeasonReport && !quizState?.isOpen && (
         <SeasonReportModal
           onNextSeason={() => {
             if (!directPlay && !persistentState?.postCheckCompleted && !persistentState?.postCheckSkipped) {

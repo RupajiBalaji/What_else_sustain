@@ -28,18 +28,27 @@ import { formatSignedRupees } from '../../utils/formatCurrency'
 
 export const Game3DContext = createContext(null)
 
-export function Game3DProvider({ children, onFallbackToLite }) {
+export function Game3DProvider({ children, onFallbackToLite, directPlay }) {
   const game = useGame()
   const { language = 'en' } = useLanguage() || {}
 
   // ==========================================
   // 1. PERSISTENT STATE & STORAGE (Carried over across seasons)
   // ==========================================
+  const [entry] = useState(() => directPlay ? window.history.state?.wes?.key : null)
+  const checkpoint = useRef(null)
   const [persistentState, setPersistentState] = useState(() => {
     try {
       const raw = localStorage.getItem('wes_season_save')
       if (raw) {
         const parsed = JSON.parse(raw)
+        const saved = parsed.quickFarm
+        delete parsed.quickFarm
+        if (saved && saved.entry === entry && entry) checkpoint.current = saved
+        // An unfinished choice belongs only to its own history entry.
+        if (saved && !saved.report && !checkpoint.current) {
+          Object.assign(parsed, restoreDecisionSnapshot(parsed, saved.before))
+        }
         return { ...GAME_BALANCE.INITIAL_STATE, eventDeck: openingDeck(), ...parsed }
       }
     } catch (e) {
@@ -50,7 +59,9 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   const savePersistentState = useCallback((stateToSave) => {
     try {
-      localStorage.setItem('wes_season_save', JSON.stringify(stateToSave))
+      localStorage.setItem('wes_season_save', JSON.stringify({
+        ...stateToSave, quickFarm: checkpoint.current || undefined
+      }))
     } catch (e) {
       console.warn('[Game3D] Failed to persist state to localStorage:', e)
     }
@@ -390,7 +401,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   const [showChoiceWheel, setShowChoiceWheel] = useState(false)
   const [hasMadeChoice, setHasMadeChoice] = useState(false)
   const [useInWorldChoices, setUseInWorldChoices] = useState(true)
-  const [selectedChoiceId, setSelectedChoiceId] = useState(null)
+  const [selectedChoiceId, setSelectedChoiceId] = useState(() =>
+    entry ? window.history.state?.farmReview || null : null)
   const [nearestPileInfo, setNearestPileInfo] = useState(null)
 
   // Player position ref for camera tracking without re-rendering
@@ -701,6 +713,31 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     setHarvestState('harvested')
     setSeasonPhase('decision')
     setInteractionTarget({ id: 'straw_1', x: -3.2, z: 12.5, scale: 1.0, label: 'Nearby Golden Straw Mound' })
+    const saved = checkpoint.current
+    if (skipQuiz && saved) {
+      decisionSnapshotRef.current = saved.before
+      setTriedChoices(saved.tried)
+      setCrmSubsidyMode(saved.subsidy)
+      setHasMadeChoice(true)
+      setSelectedChoiceId(null)
+      setDismissedDirectorHint(true)
+      setSmokeData(saved.smoke)
+      setSeasonPhase(saved.report ? 'season_report' : 'consequence')
+      if (saved.choice === 'burn') {
+        setBurnProgress(1)
+        setBurnState('consequence')
+        setIgnitedPiles(STRAW_PILES_DATA.map(p => p.id))
+      } else {
+        setActiveAlternative(saved.choice)
+        setAlternativeProgress(1)
+        setRupeeCount(saved.rupees)
+        setAltCompleted(true)
+      }
+      if (saved.report) {
+        setSeasonReportData(saved.report)
+        setShowSeasonReport(true)
+      } else setShowComparison(Boolean(window.history.state?.farmCompare))
+    }
     if (!skipQuiz && !persistentState?.preCheckCompleted && !persistentState?.preCheckSkipped) {
       setQuizState({ isOpen: true, mode: 'pre' })
     }
@@ -782,6 +819,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
     }
 
     setSeasonReportData(report)
+    if (checkpoint.current) checkpoint.current.report = report
 
     setPersistentState((prev) => {
       const nextXP = (prev.farmerXP || 0) + xpGained
@@ -827,6 +865,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Step E: Next Season Transition
   const nextSeason = useCallback(() => {
+    checkpoint.current = null
     const nextDeck = drawDeck()
     setDismissedDirectorHint(false)
     setShowSeasonReport(false)
@@ -871,6 +910,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Replay Current Season (Rewind & Try Alternate Choice)
   const replaySeason = useCallback(() => {
+    checkpoint.current = null
     setDismissedDirectorHint(false)
     logSessionEvent('rewind_used', {})
     isRewindingRef.current = true
@@ -909,6 +949,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       setBurnProgress(0)
       setIgnitedPiles([])
       setActiveAlternative(null)
+      setAltCompleted(false)
       setAlternativeProgress(0)
       setRupeeCount(0)
       setSmokeData({
@@ -941,6 +982,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
 
   // Start New Game (Reset all progression)
   const resetNewGame = useCallback(() => {
+    checkpoint.current = null
     try {
       localStorage.removeItem('wes_season_save')
     } catch {
@@ -1243,8 +1285,9 @@ export function Game3DProvider({ children, onFallbackToLite }) {
   }, [activePile, interactionTarget, farmConfig?.acres, savePersistentState, triggerHaptic])
 
   const proceedToSeasonReport = useCallback(() => {
+    if (seasonPhase !== 'consequence') return
     finishSeason(activeAlternative || 'burn')
-  }, [finishSeason, activeAlternative])
+  }, [finishSeason, activeAlternative, seasonPhase])
 
   // Trigger VHS-style Rewind
   const triggerRewind = useCallback(() => {
@@ -1280,7 +1323,8 @@ export function Game3DProvider({ children, onFallbackToLite }) {
           ...prev,
           money: Math.max(0, (prev.money ?? 12000) - upfrontCost)
         }
-        savePersistentState(updated)
+        // Quick play commits the charge with the outcome, never mid-animation.
+        if (!entry) savePersistentState(updated)
         return updated
       })
     }
@@ -1387,7 +1431,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       setAltCompleted(true)
       triggerToast('✅ Sequence complete! Tap Continue to Season Report, or What else? to compare.')
     }, durationMs)
-  }, [game, triggerHaptic, triggerToast, farmConfig?.acres, crmSubsidyMode])
+  }, [game, triggerHaptic, triggerToast, farmConfig?.acres, crmSubsidyMode, entry, savePersistentState, setSeasonPhase])
 
   const handleInteract = useCallback(() => {
     if (!interactionTarget) return
@@ -1446,6 +1490,67 @@ export function Game3DProvider({ children, onFallbackToLite }) {
       }
     }
   }, [])
+
+  // Only method IDs and panel flags belong in browser history. The financial
+  // snapshot stays with the existing season save and is removed on reset.
+  const reviewMethod = useCallback(id => {
+    if (entry && history.state?.wes?.key === entry) {
+      if (!id && history.state.farmReview) {
+        history.back()
+        return
+      }
+      const method = history.state.farmReview ? 'replaceState' : 'pushState'
+      if (id) history[method]({ ...history.state, farmReview: id }, '')
+    }
+    setSelectedChoiceId(id)
+  }, [entry])
+
+  const compareMethods = useCallback(open => {
+    if (entry && history.state?.wes?.key === entry) {
+      if (open && !history.state.farmCompare) {
+        history.pushState({ ...history.state, farmCompare: true }, '')
+      } else if (!open && history.state.farmCompare) history.back()
+    }
+    setShowComparison(open)
+  }, [entry])
+
+  useEffect(() => {
+    if (!entry) return
+    const restorePanel = event => {
+      const state = event.state
+      if (state?.wes?.key !== entry) return
+      if (hasMadeChoice && !state.farmOutcome && !isRewinding) {
+        replaySeason()
+        return
+      }
+      setShowComparison(Boolean(hasMadeChoice && state.farmCompare && !showSeasonReport))
+      if (!hasMadeChoice) setSelectedChoiceId(state.farmReview || null)
+    }
+    window.addEventListener('popstate', restorePanel)
+    return () => window.removeEventListener('popstate', restorePanel)
+  }, [entry, hasMadeChoice, isRewinding, replaySeason, showSeasonReport])
+
+  useEffect(() => {
+    if (!entry || history.state?.wes?.key !== entry || isRewinding) return
+    if (!hasMadeChoice) {
+      if (history.state.farmOutcome && !checkpoint.current) {
+        history.replaceState({ wes: history.state.wes }, '')
+      }
+      return
+    }
+    if (!history.state.farmOutcome) {
+      history.replaceState({ ...history.state, farmReview: null, farmOutcome: true }, '')
+    }
+    if (!altCompleted && burnState !== 'consequence') return
+    checkpoint.current = {
+      entry, before: decisionSnapshotRef.current, choice: activeAlternative || 'burn',
+      smoke: smokeData, tried: triedChoices, rupees: rupeeCount, subsidy: crmSubsidyMode,
+      report: showSeasonReport ? seasonReportData : null
+    }
+    savePersistentState(persistentState)
+  }, [entry, hasMadeChoice, isRewinding, altCompleted, burnState, activeAlternative,
+    smokeData, triedChoices, rupeeCount, crmSubsidyMode, showSeasonReport,
+    seasonReportData, persistentState, savePersistentState])
 
   const isAnyModalOpen = Boolean(
     showSeasonReport ||
@@ -1529,7 +1634,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         useInWorldChoices,
         setUseInWorldChoices,
         selectedChoiceId,
-        setSelectedChoiceId,
+        setSelectedChoiceId: reviewMethod,
         hasMadeChoice,
         nearestPileInfo,
         setNearestPileInfo,
@@ -1573,7 +1678,7 @@ export function Game3DProvider({ children, onFallbackToLite }) {
         setShowOneSeasonModal,
         decisionStart: decisionSnapshotRef.current,
         showComparison,
-        setShowComparison,
+        setShowComparison: compareMethods,
         showPledgeModal,
         setShowPledgeModal,
         colorBlindSafe,

@@ -191,7 +191,7 @@ function MainContent() {
               setExistingProfile(null)
               go('/profile')
             }}
-            onQuickPlay={() => go('/farm/quick', { draft: { directPlay: true } })}
+            onQuickPlay={() => go('/farm/quick', { directPlay: true })}
             onWatchDemo={() => go('/demo?demo=1')}
             onOpenPrivacy={() => setShowPrivacyModal(true)}
           />
@@ -334,8 +334,8 @@ function MainContent() {
           <FarmScene
             key={page.key}
             demo={demo}
-            directPlay={page.draft.directPlay && !existingProfile?.classCode}
-            onPlay={() => go('/farm/quick', { draft: { directPlay: true } })}
+            directPlay={page.directPlay && !existingProfile?.classCode}
+            onPlay={() => go('/farm/quick', { directPlay: true })}
             onExitDemo={home}
             onSwitchToLite={handleSwitchToLite}
             onFallbackToLite={handleFallbackToLite}

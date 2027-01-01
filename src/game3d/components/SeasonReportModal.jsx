@@ -23,7 +23,6 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
     seasonReportData,
     farmConfig,
     persistentState,
-    setShowSeasonReport,
     openQuiz
   } = useGame3D()
 
@@ -283,10 +282,7 @@ export default function SeasonReportModal({ onNextSeason, onRewindSeason, onOpen
               <button
                 type="button"
                 data-testid="report-quiz-button"
-                onClick={() => {
-                  setShowSeasonReport(false)
-                  openQuiz?.('post')
-                }}
+                onClick={() => openQuiz?.('post')}
                 style={{
                   padding: '8px 4px',
                   backgroundColor: '#202b36',

@@ -66,6 +66,7 @@ export function useNavigation() {
   function go(path, options = {}) {
     page.draft.scroll = window.scrollY
     const meta = { key: key(), from: page.stage, target: options.target }
+    if (path === '/farm/quick' && options.directPlay) meta.directPlay = true
     if (options.draft) drafts.set(meta.key, options.draft)
     if (options.replace) {
       meta.from = page.from

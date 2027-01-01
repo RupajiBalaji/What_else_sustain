@@ -297,7 +297,7 @@ export default function FarmScene({ demo = false, onPlay, onExitDemo, onSwitchTo
   }
 
   return (
-    <Game3DProvider onFallbackToLite={onFallbackToLite}>
+    <Game3DProvider directPlay={directPlay} onFallbackToLite={onFallbackToLite}>
       {demo ? (
         <DemoDirector3D onPlay={onPlay} onExit={onExitDemo}>
           <FarmSceneInner demo onFallbackToLite={onFallbackToLite} />
